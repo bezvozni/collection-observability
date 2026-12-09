@@ -3178,7 +3178,7 @@ agentic-carousel#53 и #64). Поручение: внести блок v2026-12-
 (`.github/workflows/agent-rules.yml`, `.github/scripts/check_agent_rules.py`) проверяет имя ветки,
 draft, `Closes #` и версию правил; шаблон PR — `.github/pull_request_template.md`. Основная копия
 `D:/coding-agents/telemetry` остаётся на `main`: из неё работают Grafana и автозапуск до переезда в
-копию запуска `D:/coding-agents/telemetry.run/prod` по правилу «Прод только из `main`» (issue #5).
+копию запуска `D:/coding-agents/collection-observability.run/prod` по правилу «Прод только из `main`» (issue #5).
 
 **Причины.** Одни правила для всех агентов и репозиториев; ревью до слияния; CI ловит нарушения, не
 полагаясь на память агента.
