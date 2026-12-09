@@ -1,0 +1,77 @@
+# Telemetry stack (D-036, D-038, D-046): Loki, Prometheus and Tempo of stack/compose.yaml, on this PC only.
+# No authentication: all listen on 127.0.0.1. Logs, Metrics and Traces Drilldown read them. Links between
+# them: a log line with a trace_id opens its trace, a span opens its logs and metrics, the service map
+# reads Tempo's service graph metrics from Prometheus.
+apiVersion: 1
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://127.0.0.1:3100
+    editable: false
+    jsonData:
+      maxLines: 1000
+      # Loki without authentication answers /drilldown-limits with 401 "no org id" unless the request
+      # names its default single tenant; Logs Drilldown reads those limits. Not a secret.
+      httpHeaderName1: X-Scope-OrgID
+      # OpenTelemetry logs keep the trace id as structured metadata trace_id (D-046). $$ escapes the
+      # provisioning's own variable expansion.
+      derivedFields:
+        - name: Трасса
+          matcherType: label
+          matcherRegex: trace_id
+          datasourceUid: tempo
+          url: "$${__value.raw}"
+          urlDisplayLabel: Открыть трассу
+    secureJsonData:
+      httpHeaderValue1: fake
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:9090
+    editable: false
+    jsonData:
+      httpMethod: POST
+      prometheusType: Prometheus
+      prometheusVersion: 3.16.0
+      # Tempo writes exemplars with its span metrics: a point opens the trace behind it (D-046).
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://127.0.0.1:3200
+    editable: false
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        filterByTraceID: true
+        tags:
+          - key: service.name
+            value: service_name
+      tracesToMetrics:
+        datasourceUid: prometheus
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        tags:
+          - key: service.name
+            value: service
+      serviceMap:
+        datasourceUid: prometheus
+      nodeGraph:
+        enabled: true
+      search:
+        hide: false
+      traceQuery:
+        timeShiftEnabled: true
+        spanStartTimeShift: -30m
+        spanEndTimeShift: 30m
+      streamingEnabled:
+        search: false
+        metrics: false

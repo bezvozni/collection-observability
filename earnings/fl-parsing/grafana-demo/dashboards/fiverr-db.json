@@ -1,0 +1,2366 @@
+{
+  "uid": "fiverr-db",
+  "title": "База Fiverr",
+  "description": "Сбор Fiverr по живой базе сборщика: схема, что пишется сейчас, ритм, словарь таблиц. Только чтение (D-047, D-050).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "period",
+        "label": "Период",
+        "query": "1 ч : 1h,6 ч : 6h,12 ч : 12h,сутки : 24h,неделя : 7d",
+        "current": {
+          "text": "6 ч",
+          "value": "6h"
+        },
+        "options": [
+          {
+            "text": "1 ч",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6 ч",
+            "value": "6h",
+            "selected": true
+          },
+          {
+            "text": "12 ч",
+            "value": "12h",
+            "selected": false
+          },
+          {
+            "text": "сутки",
+            "value": "24h",
+            "selected": false
+          },
+          {
+            "text": "неделя",
+            "value": "7d",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "name": "Сбор стоял",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "fiverr"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "orange",
+        "target": {
+          "refId": "Anno",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "queryText": "WITH s AS (SELECT DISTINCT CAST(t AS INTEGER) AS e FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM gig_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM seller_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM review_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM portfolio_project_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM listing_page_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(done_at) - 2440587.5) * 86400.0) AS t FROM queue WHERE done_at >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') UNION ALL SELECT ((julianday(downloaded_at) - 2440587.5) * 86400.0) AS t FROM files WHERE downloaded_at >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch'))),\ng AS (SELECT lag(e) OVER (ORDER BY e) AS a, e AS z FROM s)\nSELECT a AS time, z AS timeEnd, 'Записей Fiverr не было ' || CASE WHEN CAST(z - a AS INTEGER) < 60 THEN max(0, CAST(z - a AS INTEGER)) || ' с' WHEN CAST(z - a AS INTEGER) < 3600 THEN max(1, CAST(z - a AS INTEGER) / 60) || ' мин' WHEN CAST(z - a AS INTEGER) < 172800 THEN (CAST(z - a AS INTEGER) / 3600) || ' ч ' || (CAST(z - a AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(z - a AS INTEGER) / 86400) || ' д ' || (CAST(z - a AS INTEGER) % 86400 / 3600) || ' ч' END AS text FROM g\nWHERE z - a >= 600 AND z >= (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END))\nUNION ALL\nSELECT max(e) AS time, CAST(strftime('%s','now') AS INTEGER) AS timeEnd, 'Записей Fiverr нет уже ' || CASE WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 60 THEN max(0, CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER)) || ' с' WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 3600 THEN max(1, CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 172800 THEN (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) % 86400 / 3600) || ' ч' END AS text FROM s\nHAVING CAST(strftime('%s','now') AS INTEGER) - max(e) >= 600",
+          "rawQueryText": "WITH s AS (SELECT DISTINCT CAST(t AS INTEGER) AS e FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM gig_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM seller_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM review_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM portfolio_project_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM listing_page_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) UNION ALL SELECT ((julianday(done_at) - 2440587.5) * 86400.0) AS t FROM queue WHERE done_at >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch') UNION ALL SELECT ((julianday(downloaded_at) - 2440587.5) * 86400.0) AS t FROM files WHERE downloaded_at >= strftime('%Y-%m-%dT%H:%M:%S', (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600, 'unixepoch'))),\ng AS (SELECT lag(e) OVER (ORDER BY e) AS a, e AS z FROM s)\nSELECT a AS time, z AS timeEnd, 'Записей Fiverr не было ' || CASE WHEN CAST(z - a AS INTEGER) < 60 THEN max(0, CAST(z - a AS INTEGER)) || ' с' WHEN CAST(z - a AS INTEGER) < 3600 THEN max(1, CAST(z - a AS INTEGER) / 60) || ' мин' WHEN CAST(z - a AS INTEGER) < 172800 THEN (CAST(z - a AS INTEGER) / 3600) || ' ч ' || (CAST(z - a AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(z - a AS INTEGER) / 86400) || ' д ' || (CAST(z - a AS INTEGER) % 86400 / 3600) || ' ч' END AS text FROM g\nWHERE z - a >= 600 AND z >= (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END))\nUNION ALL\nSELECT max(e) AS time, CAST(strftime('%s','now') AS INTEGER) AS timeEnd, 'Записей Fiverr нет уже ' || CASE WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 60 THEN max(0, CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER)) || ' с' WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 3600 THEN max(1, CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 172800 THEN (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) % 86400 / 3600) || ' ч' END AS text FROM s\nHAVING CAST(strftime('%s','now') AS INTEGER) - max(e) >= 600",
+          "queryType": "table",
+          "timeColumns": [
+            "time",
+            "timeEnd"
+          ]
+        },
+        "filter": {
+          "exclude": false,
+          "ids": [
+            7
+          ]
+        }
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Сейчас",
+      "type": "link",
+      "url": "/d/now?kiosk"
+    },
+    {
+      "title": "Сбор",
+      "type": "link",
+      "url": "/d/collection?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Базы",
+      "type": "link",
+      "url": "/d/databases?kiosk"
+    },
+    {
+      "title": "База Trends",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Ветки Trends",
+      "type": "link",
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки Trends",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
+    },
+    {
+      "title": "База Upwork",
+      "type": "link",
+      "url": "/d/upwork-db?kiosk"
+    },
+    {
+      "title": "База FH",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "Логи",
+      "tooltip": "Logs Drilldown",
+      "type": "link",
+      "url": "/a/grafana-lokiexplore-app/explore",
+      "icon": "doc"
+    },
+    {
+      "title": "Метрики",
+      "tooltip": "Metrics Drilldown",
+      "type": "link",
+      "url": "/a/grafana-metricsdrilldown-app/drilldown",
+      "icon": "bolt"
+    },
+    {
+      "title": "Трассы",
+      "tooltip": "Traces Drilldown",
+      "type": "link",
+      "url": "/a/grafana-exploretraces-app/explore",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "description": "",
+      "datasource": null,
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Fiverr: как сборщик собирает гиги украино- и русскоязычных продавцов\n\nСборщик обходит **каталог** Fiverr и читает **выдачи категорий** с фильтром продавца (язык uk или ru, страна UA, RU или BY) по рейтингу и по новизне. Ссылки на **гиги** (услуги продавцов), их **продавцов**, **отзывы** и **портфолио** встают в **очередь**, и работники читают их через **шлюз запросов** — он выводит запрос в интернет и проходит защиту сайта.\n\nПрочитанное ложится в базу `fiverr.sqlite` (картинки и видео — файлами): у каждого вида записей своя таблица и таблица версий, новая версия пишется, только когда запись изменилась. Выдачи перечитываются раз в сутки, гиги, продавцы и отзывы — раз в неделю, портфолио — раз в месяц. Ниже — живые записи базы (только чтение)."
+      },
+      "transparent": true,
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 7
+      }
+    },
+    {
+      "type": "canvas",
+      "title": "Как идёт сбор: живая схема",
+      "description": "Путь данных от площадки до базы. Числа — из базы сборщика за последний час, обновляются вместе со страницей. Цвет стрелок и блока шлюза — состояние потока: «идёт» — запись была за последние 10 минут, «стоит» — дольше.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "fiverr"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "queryText": "WITH k(now, since) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nq AS MATERIALIZED (SELECT kind, sum(done_at >= (SELECT since FROM k)) AS read, sum(status IN ('pending', 'done') AND ready_at <= (SELECT now FROM k)) AS ready,\n  sum(status = 'done' AND ready_at <= (SELECT now FROM k)) AS due, sum(status = 'pending' AND attempts > 0) AS retry,\n  sum(status = 'failed') AS failed, sum(status = 'gone') AS gone, sum(added_at >= (SELECT since FROM k)) AS added, max(done_at) AS last FROM queue GROUP BY kind),\nn AS (SELECT\n  (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS gig_version_all,\n  (SELECT count(*) FROM gig WHERE first_seen_at >= (SELECT since FROM k)) AS gig_version_new,\n  (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS seller_version_all,\n  (SELECT count(*) FROM seller WHERE first_seen_at >= (SELECT since FROM k)) AS seller_version_new,\n  (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS review_version_all,\n  (SELECT count(*) FROM review WHERE first_seen_at >= (SELECT since FROM k)) AS review_version_new,\n  (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS portfolio_project_version_all,\n  (SELECT count(*) FROM portfolio_project WHERE first_seen_at >= (SELECT since FROM k)) AS portfolio_project_version_new,\n  (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS listing_page_version_all,\n  (SELECT count(*) FROM listing_page WHERE first_seen_at >= (SELECT since FROM k)) AS listing_page_version_new),\nf AS (SELECT count(*) AS n, coalesce(sum(bytes), 0) AS bytes FROM files WHERE downloaded_at >= (SELECT since FROM k))\nSELECT\n  replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('directory', 'listing'))), ',', ' ') AS seed,\n  'страниц каталога и выдач прочитано; каждый гиг выдачи — ссылка в очередь' AS seed_note,\n  replace(printf('%,d', (SELECT coalesce(sum(ready), 0) FROM q)), ',', ' ') AS ready,\n  'страниц ждут чтения · из них перечитать: ' || replace(printf('%,d', (SELECT coalesce(sum(due), 0) FROM q)), ',', ' ') || ' · ждут повтора после ошибки: ' || replace(printf('%,d', (SELECT coalesce(sum(retry), 0) FROM q)), ',', ' ') AS queue_note,\n  CASE WHEN ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) IS NULL THEN 'нет данных' WHEN (SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) <= 600 THEN 'идёт' ELSE 'стоит' END AS gateway,\n  CASE WHEN ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) IS NULL THEN 'страниц ещё не читали' ELSE 'последняя страница ' || CASE WHEN CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) < 60 THEN max(0, CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER)) || ' с' WHEN CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) < 3600 THEN max(1, CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) / 60) || ' мин' WHEN CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) < 172800 THEN (CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) / 3600) || ' ч ' || (CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) / 86400) || ' д ' || (CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) % 86400 / 3600) || ' ч' END || ' назад' END\n    || ' · брошено страниц: ' || replace(printf('%,d', (SELECT coalesce(sum(failed), 0) FROM q)), ',', ' ') || ' · снято с сайта: ' || replace(printf('%,d', (SELECT coalesce(sum(gone), 0) FROM q)), ',', ' ') AS gateway_note,\n  'гиги ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('gig'))), ',', ' ') || ' · ' || 'продавцы ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('seller'))), ',', ' ') AS read_1,\n  'отзывы ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('reviews'))), ',', ' ') || ' · ' || 'портфолио ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('portfolio'))), ',', ' ') AS read_2,\n  'выдачи ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('listing'))), ',', ' ') || ' · ' || 'каталог ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('directory'))), ',', ' ') AS read_3,\n  'гиги +' || replace(printf('%,d', n.gig_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.gig_version_all), ',', ' ') || ' · ' || 'продавцы +' || replace(printf('%,d', n.seller_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.seller_version_all), ',', ' ') AS new_1,\n  'отзывы +' || replace(printf('%,d', n.review_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.review_version_all), ',', ' ') AS new_2,\n  'портфолио +' || replace(printf('%,d', n.portfolio_project_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.portfolio_project_version_all), ',', ' ') || ' · ' || 'выдачи +' || replace(printf('%,d', n.listing_page_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.listing_page_version_all), ',', ' ') AS new_3,\n  '+' || replace(printf('%,d', (SELECT coalesce(sum(added), 0) FROM q)), ',', ' ') AS links,\n  'ссылок встало в очередь за час: всё, что нашлось на прочитанных страницах впервые' AS links_note,\n  replace(printf('%,d', f.n), ',', ' ') AS media,\n  CASE WHEN f.n = 0 THEN 'файлов за час не скачано' ELSE CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END || ' скачано за час: картинки, видео и вложения' END AS media_note,\n  CASE WHEN ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) IS NULL THEN 'нет данных' WHEN (SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) <= 600 THEN 'идёт' ELSE 'стоит' END AS flow\nFROM k, n, f",
+          "rawQueryText": "WITH k(now, since) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nq AS MATERIALIZED (SELECT kind, sum(done_at >= (SELECT since FROM k)) AS read, sum(status IN ('pending', 'done') AND ready_at <= (SELECT now FROM k)) AS ready,\n  sum(status = 'done' AND ready_at <= (SELECT now FROM k)) AS due, sum(status = 'pending' AND attempts > 0) AS retry,\n  sum(status = 'failed') AS failed, sum(status = 'gone') AS gone, sum(added_at >= (SELECT since FROM k)) AS added, max(done_at) AS last FROM queue GROUP BY kind),\nn AS (SELECT\n  (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS gig_version_all,\n  (SELECT count(*) FROM gig WHERE first_seen_at >= (SELECT since FROM k)) AS gig_version_new,\n  (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS seller_version_all,\n  (SELECT count(*) FROM seller WHERE first_seen_at >= (SELECT since FROM k)) AS seller_version_new,\n  (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS review_version_all,\n  (SELECT count(*) FROM review WHERE first_seen_at >= (SELECT since FROM k)) AS review_version_new,\n  (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS portfolio_project_version_all,\n  (SELECT count(*) FROM portfolio_project WHERE first_seen_at >= (SELECT since FROM k)) AS portfolio_project_version_new,\n  (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT since FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS listing_page_version_all,\n  (SELECT count(*) FROM listing_page WHERE first_seen_at >= (SELECT since FROM k)) AS listing_page_version_new),\nf AS (SELECT count(*) AS n, coalesce(sum(bytes), 0) AS bytes FROM files WHERE downloaded_at >= (SELECT since FROM k))\nSELECT\n  replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('directory', 'listing'))), ',', ' ') AS seed,\n  'страниц каталога и выдач прочитано; каждый гиг выдачи — ссылка в очередь' AS seed_note,\n  replace(printf('%,d', (SELECT coalesce(sum(ready), 0) FROM q)), ',', ' ') AS ready,\n  'страниц ждут чтения · из них перечитать: ' || replace(printf('%,d', (SELECT coalesce(sum(due), 0) FROM q)), ',', ' ') || ' · ждут повтора после ошибки: ' || replace(printf('%,d', (SELECT coalesce(sum(retry), 0) FROM q)), ',', ' ') AS queue_note,\n  CASE WHEN ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) IS NULL THEN 'нет данных' WHEN (SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) <= 600 THEN 'идёт' ELSE 'стоит' END AS gateway,\n  CASE WHEN ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) IS NULL THEN 'страниц ещё не читали' ELSE 'последняя страница ' || CASE WHEN CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) < 60 THEN max(0, CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER)) || ' с' WHEN CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) < 3600 THEN max(1, CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) / 60) || ' мин' WHEN CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) < 172800 THEN (CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) / 3600) || ' ч ' || (CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) / 86400) || ' д ' || (CAST((SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) AS INTEGER) % 86400 / 3600) || ' ч' END || ' назад' END\n    || ' · брошено страниц: ' || replace(printf('%,d', (SELECT coalesce(sum(failed), 0) FROM q)), ',', ' ') || ' · снято с сайта: ' || replace(printf('%,d', (SELECT coalesce(sum(gone), 0) FROM q)), ',', ' ') AS gateway_note,\n  'гиги ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('gig'))), ',', ' ') || ' · ' || 'продавцы ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('seller'))), ',', ' ') AS read_1,\n  'отзывы ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('reviews'))), ',', ' ') || ' · ' || 'портфолио ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('portfolio'))), ',', ' ') AS read_2,\n  'выдачи ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('listing'))), ',', ' ') || ' · ' || 'каталог ' || replace(printf('%,d', (SELECT coalesce(sum(read), 0) FROM q WHERE kind IN ('directory'))), ',', ' ') AS read_3,\n  'гиги +' || replace(printf('%,d', n.gig_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.gig_version_all), ',', ' ') || ' · ' || 'продавцы +' || replace(printf('%,d', n.seller_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.seller_version_all), ',', ' ') AS new_1,\n  'отзывы +' || replace(printf('%,d', n.review_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.review_version_all), ',', ' ') AS new_2,\n  'портфолио +' || replace(printf('%,d', n.portfolio_project_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.portfolio_project_version_all), ',', ' ') || ' · ' || 'выдачи +' || replace(printf('%,d', n.listing_page_version_new), ',', ' ') || ', версий ' || replace(printf('%,d', n.listing_page_version_all), ',', ' ') AS new_3,\n  '+' || replace(printf('%,d', (SELECT coalesce(sum(added), 0) FROM q)), ',', ' ') AS links,\n  'ссылок встало в очередь за час: всё, что нашлось на прочитанных страницах впервые' AS links_note,\n  replace(printf('%,d', f.n), ',', ' ') AS media,\n  CASE WHEN f.n = 0 THEN 'файлов за час не скачано' ELSE CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END || ' скачано за час: картинки, видео и вложения' END AS media_note,\n  CASE WHEN ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) IS NULL THEN 'нет данных' WHEN (SELECT now FROM k) - ((julianday((SELECT max(last) FROM q)) - 2440587.5) * 86400.0) <= 600 THEN 'идёт' ELSE 'стоит' END AS flow\nFROM k, n, f",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "работает": {
+                  "color": "green",
+                  "index": 0
+                },
+                "идёт": {
+                  "color": "green",
+                  "index": 1
+                },
+                "на паузе": {
+                  "color": "orange",
+                  "index": 2
+                },
+                "техпауза": {
+                  "color": "orange",
+                  "index": 3
+                },
+                "пауза": {
+                  "color": "orange",
+                  "index": 4
+                },
+                "стоит": {
+                  "color": "red",
+                  "index": 5
+                },
+                "нет данных": {
+                  "color": "#8e8e8e",
+                  "index": 6
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "zoomToContent": false,
+        "infinitePan": false,
+        "tooltip": {
+          "mode": "none",
+          "disableForOneClick": true
+        },
+        "root": {
+          "name": "Схема сбора Fiverr",
+          "type": "frame",
+          "elements": [
+            {
+              "type": "rectangle",
+              "name": "seed",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(142, 154, 175, 0.10)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e9aaf"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "queue",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 0.5,
+                "top": 6,
+                "right": 80.5,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "seed: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Каталог и выдачи · за час"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.0,
+                "top": 7.84,
+                "right": 81.0,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "seed: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "seed",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.0,
+                "top": 18.42,
+                "right": 81.0,
+                "bottom": 65.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "seed: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "seed_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.0,
+                "top": 35.44,
+                "right": 81.0,
+                "bottom": 49.38,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "queue",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(87, 148, 242, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#5794f2"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "gateway",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 20.5,
+                "top": 6,
+                "right": 60.5,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "queue: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Очередь ссылок"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 21.0,
+                "top": 7.84,
+                "right": 61.0,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "queue: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "ready",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 21.0,
+                "top": 18.42,
+                "right": 61.0,
+                "bottom": 65.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "queue: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "queue_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 21.0,
+                "top": 35.44,
+                "right": 61.0,
+                "bottom": 49.38,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "gateway",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(184, 119, 217, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#b877d9"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "pages",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 40.5,
+                "top": 6,
+                "right": 40.5,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "gateway: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Шлюз запросов"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 41.0,
+                "top": 7.84,
+                "right": 41.0,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "gateway: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "gateway",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef",
+                  "field": "gateway"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 41.0,
+                "top": 18.42,
+                "right": 41.0,
+                "bottom": 65.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "gateway: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "gateway_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 41.0,
+                "top": 35.44,
+                "right": 41.0,
+                "bottom": 49.38,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "pages",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(115, 191, 105, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#73bf69"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "db",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                },
+                {
+                  "source": {
+                    "x": 0.2,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": -0.5,
+                    "y": 1
+                  },
+                  "targetName": "media",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                },
+                {
+                  "source": {
+                    "x": -0.6,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "targetName": "links",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 60.5,
+                "top": 6,
+                "right": 20.5,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "pages: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Страниц прочитано за час"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 61.0,
+                "top": 7.84,
+                "right": 21.0,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "pages: строка 1",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "read_1",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 61.0,
+                "top": 19.8,
+                "right": 21.0,
+                "bottom": 70.08,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "pages: строка 2",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "read_2",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 61.0,
+                "top": 29.92,
+                "right": 21.0,
+                "bottom": 59.96,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "pages: строка 3",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "read_3",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 61.0,
+                "top": 40.04,
+                "right": 21.0,
+                "bottom": 49.84,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "db",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(115, 191, 105, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#73bf69"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 80.5,
+                "top": 6,
+                "right": 0.5,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "db: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Новое в базе за час"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 81.0,
+                "top": 7.84,
+                "right": 1.0,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "db: строка 1",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "new_1",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 81.0,
+                "top": 19.8,
+                "right": 1.0,
+                "bottom": 70.08,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "db: строка 2",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "new_2",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 81.0,
+                "top": 29.92,
+                "right": 1.0,
+                "bottom": 59.96,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "db: строка 3",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "new_3",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 81.0,
+                "top": 40.04,
+                "right": 1.0,
+                "bottom": 49.84,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "links",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(87, 148, 242, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#5794f2"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": -0.5,
+                    "y": 1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "targetName": "queue",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 20.5,
+                "top": 62,
+                "right": 41.5,
+                "bottom": 4,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "links: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Новые ссылки встают в очередь"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 21.0,
+                "top": 63.36,
+                "right": 42.0,
+                "bottom": 29.16,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "links: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "links",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 21.0,
+                "top": 71.18,
+                "right": 42.0,
+                "bottom": 16.58,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "links: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "links_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 21.0,
+                "top": 83.76,
+                "right": 42.0,
+                "bottom": 5.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "media",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(115, 191, 105, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#73bf69"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 61.5,
+                "top": 62,
+                "right": 0.5,
+                "bottom": 4,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "media: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Файлы · за час"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 62.0,
+                "top": 63.36,
+                "right": 1.0,
+                "bottom": 29.16,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "media: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "media",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 62.0,
+                "top": 71.18,
+                "right": 1.0,
+                "bottom": 16.58,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "media: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "media_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 62.0,
+                "top": 83.76,
+                "right": 1.0,
+                "bottom": 5.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "легенда",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Стрелки — путь ссылки от источника до базы. Бегущий пунктир зелёный: сбор идёт; красный: страниц не читали дольше 10 минут."
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 0.5,
+                "top": 62,
+                "right": 82.5,
+                "bottom": 4,
+                "rotation": 0
+              }
+            }
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            },
+            "width": 0
+          },
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100,
+            "rotation": 0
+          }
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 11
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "row",
+      "title": "Прямо сейчас",
+      "collapsed": false,
+      "panels": [],
+      "id": 3,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Что сборщик делает прямо сейчас",
+      "description": "Последние записи базы вперемешку, свежие сверху. «Запись»: новая — такого в базе ещё не было; изменена — появилась новая версия известной записи; прочитана — выдача или лента прочитана снова; ошибка — страница не прочиталась: сборщик повторит или бросил её; снята — сайт ответил 404 или 410, страницы больше нет. Название открывает страницу на площадке.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "fiverr"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Время"
+              },
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 96
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Что"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "выдача": {
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "свежая выдача": {
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "каталог": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "лента API": {
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "карточка": {
+                        "color": "purple",
+                        "index": 4
+                      },
+                      "гиг": {
+                        "color": "green",
+                        "index": 5
+                      },
+                      "заказ": {
+                        "color": "green",
+                        "index": 6
+                      },
+                      "проект": {
+                        "color": "green",
+                        "index": 7
+                      },
+                      "страница проекта": {
+                        "color": "green",
+                        "index": 8
+                      },
+                      "продавец": {
+                        "color": "blue",
+                        "index": 9
+                      },
+                      "фрилансер": {
+                        "color": "blue",
+                        "index": 10
+                      },
+                      "заказчик": {
+                        "color": "blue",
+                        "index": 11
+                      },
+                      "отзыв": {
+                        "color": "yellow",
+                        "index": 12
+                      },
+                      "отзывы": {
+                        "color": "yellow",
+                        "index": 13
+                      },
+                      "ставка": {
+                        "color": "yellow",
+                        "index": 14
+                      },
+                      "портфолио": {
+                        "color": "orange",
+                        "index": 15
+                      },
+                      "работа": {
+                        "color": "orange",
+                        "index": 16
+                      },
+                      "файл": {
+                        "color": "#8e8e8e",
+                        "index": 17
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Запись"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 108
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "новая": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "изменена": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "прочитана": {
+                        "color": "text",
+                        "index": 2
+                      },
+                      "ошибка": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "снята": {
+                        "color": "purple",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Название"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 101
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Подробно"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 14,
+        "h": 15
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Новые гиги: только что прочитаны",
+      "description": "Последние 40 гигов, чья страница прочитана впервые, свежие сверху. Цена — от, в долларах; «Где найден» — первая выдача с этим гигом: категория, сортировка и фильтр продавца. Гиг открывает его страницу.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "fiverr"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "queryText": "SELECT CAST(strftime('%s', substr(v.observed_at,1,19)) AS INTEGER) AS time, v.title AS \"Гиг\", v.seller_username AS \"Продавец\",\n  CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END AS \"Цена\", v.reviews_count AS \"Отзывов\",\n  coalesce((SELECT replace(substr(l.path, length(rtrim(l.path, replace(l.path, '/', ''))) + 1), '-', ' ') || CASE WHEN l.filters LIKE '%filter=new%' THEN ' · новые' WHEN l.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN l.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(l.filters, instr(l.filters, 'seller_language%3A') + 18, 2) WHEN l.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(l.filters, instr(l.filters, 'seller_location%3A') + 18, 2) ELSE '' END FROM listing_page_gig o JOIN listing_page_version l ON l.version_id = o.version_id\n    WHERE o.gig_id = v.gig_id ORDER BY o.version_id LIMIT 1), 'не из выдачи') AS \"Где найден\", v.url\nFROM gig_version v WHERE NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) ORDER BY v.version_id DESC LIMIT 40",
+          "rawQueryText": "SELECT CAST(strftime('%s', substr(v.observed_at,1,19)) AS INTEGER) AS time, v.title AS \"Гиг\", v.seller_username AS \"Продавец\",\n  CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END AS \"Цена\", v.reviews_count AS \"Отзывов\",\n  coalesce((SELECT replace(substr(l.path, length(rtrim(l.path, replace(l.path, '/', ''))) + 1), '-', ' ') || CASE WHEN l.filters LIKE '%filter=new%' THEN ' · новые' WHEN l.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN l.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(l.filters, instr(l.filters, 'seller_language%3A') + 18, 2) WHEN l.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(l.filters, instr(l.filters, 'seller_location%3A') + 18, 2) ELSE '' END FROM listing_page_gig o JOIN listing_page_version l ON l.version_id = o.version_id\n    WHERE o.gig_id = v.gig_id ORDER BY o.version_id LIMIT 1), 'не из выдачи') AS \"Где найден\", v.url\nFROM gig_version v WHERE NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) ORDER BY v.version_id DESC LIMIT 40",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Когда"
+              },
+              {
+                "id": "unit",
+                "value": "time:HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 53
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Гиг"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Продавец"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Цена"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 63
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Отзывов"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Где найден"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 92
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 14,
+        "y": 19,
+        "w": 10,
+        "h": 15
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "row",
+      "title": "Ритм",
+      "collapsed": false,
+      "panels": [],
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Сколько успевает за каждые 5 минут",
+      "description": "Записи за каждые 5 минут выбранного периода по видам. Ровная линия — сбор идёт; провал до нуля — сбор стоял; промежутки без записей дольше 10 минут отмечены цветной полосой с подписью.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "fiverr"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "queryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nr(kind, t) AS (\n  SELECT 0 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM gig_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 1 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM seller_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 2 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM review_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 3 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM portfolio_project_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 4 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM listing_page_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 5 AS kind, t FROM (SELECT ((julianday(done_at) - 2440587.5) * 86400.0) AS t FROM queue WHERE done_at >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch'))),\nc AS (SELECT kind, CAST(t AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM r GROUP BY 1, 2)\nSELECT b.time AS time, coalesce(sum(CASE WHEN c.kind = 0 THEN c.n END), 0) AS \"Гиги\", coalesce(sum(CASE WHEN c.kind = 1 THEN c.n END), 0) AS \"Продавцы\", coalesce(sum(CASE WHEN c.kind = 2 THEN c.n END), 0) AS \"Отзывы\", coalesce(sum(CASE WHEN c.kind = 3 THEN c.n END), 0) AS \"Портфолио\", coalesce(sum(CASE WHEN c.kind = 4 THEN c.n END), 0) AS \"Выдачи\", coalesce(sum(CASE WHEN c.kind = 5 THEN c.n END), 0) AS \"Страниц прочитано\"\nFROM b LEFT JOIN c USING(time) GROUP BY b.time ORDER BY 1",
+          "rawQueryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nr(kind, t) AS (\n  SELECT 0 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM gig_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 1 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM seller_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 2 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM review_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 3 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM portfolio_project_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 4 AS kind, t FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0) AS t FROM listing_page_version v WHERE v.version_id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch') THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s))\n  UNION ALL SELECT 5 AS kind, t FROM (SELECT ((julianday(done_at) - 2440587.5) * 86400.0) AS t FROM queue WHERE done_at >= strftime('%Y-%m-%dT%H:%M:%S', ($__from/1000), 'unixepoch'))),\nc AS (SELECT kind, CAST(t AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM r GROUP BY 1, 2)\nSELECT b.time AS time, coalesce(sum(CASE WHEN c.kind = 0 THEN c.n END), 0) AS \"Гиги\", coalesce(sum(CASE WHEN c.kind = 1 THEN c.n END), 0) AS \"Продавцы\", coalesce(sum(CASE WHEN c.kind = 2 THEN c.n END), 0) AS \"Отзывы\", coalesce(sum(CASE WHEN c.kind = 3 THEN c.n END), 0) AS \"Портфолио\", coalesce(sum(CASE WHEN c.kind = 4 THEN c.n END), 0) AS \"Выдачи\", coalesce(sum(CASE WHEN c.kind = 5 THEN c.n END), 0) AS \"Страниц прочитано\"\nFROM b LEFT JOIN c USING(time) GROUP BY b.time ORDER BY 1",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "lineInterpolation": "smooth"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum",
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 9
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "row",
+      "title": "Словарь базы",
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "table",
+          "title": "Таблицы fiverr.sqlite",
+          "description": "Что лежит в базе сборщика и сколько строк сейчас. Первая строка — версия раскладки базы: страница сделана под 6, другая значит, что сборщики поменяли таблицы. Только чтение.",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "frser-sqlite-datasource",
+                "uid": "fiverr"
+              },
+              "queryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 6' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'listing_page', 'страницы выдач категорий', (SELECT count(*) FROM listing_page)\nUNION ALL SELECT 2, 'listing_page_version', 'версии страниц выдач: путь, фильтр, сколько всего в выдаче', (SELECT count(*) FROM listing_page_version)\nUNION ALL SELECT 3, 'listing_page_gig', 'место каждого гига на странице выдачи', (SELECT count(*) FROM listing_page_gig)\nUNION ALL SELECT 4, 'gig', 'гиги', (SELECT count(*) FROM gig)\nUNION ALL SELECT 5, 'gig_version', 'версии гигов: название, продавец, категория, рейтинг, цена', (SELECT count(*) FROM gig_version)\nUNION ALL SELECT 6, 'gig_package', 'пакеты гига: цена, срок, правки', (SELECT count(*) FROM gig_package)\nUNION ALL SELECT 7, 'gig_package_feature', 'что входит в пакет', (SELECT count(*) FROM gig_package_feature)\nUNION ALL SELECT 8, 'gig_media', 'картинки и видео гига', (SELECT count(*) FROM gig_media)\nUNION ALL SELECT 9, 'gig_tag', 'теги гига', (SELECT count(*) FROM gig_tag)\nUNION ALL SELECT 10, 'gig_attribute', 'свойства гига', (SELECT count(*) FROM gig_attribute)\nUNION ALL SELECT 11, 'gig_faq', 'вопросы и ответы гига', (SELECT count(*) FROM gig_faq)\nUNION ALL SELECT 12, 'seller', 'продавцы', (SELECT count(*) FROM seller)\nUNION ALL SELECT 13, 'seller_version', 'версии продавцов: уровень, страна, рейтинг, заказы', (SELECT count(*) FROM seller_version)\nUNION ALL SELECT 14, 'seller_gig', 'гиги в профиле продавца', (SELECT count(*) FROM seller_gig)\nUNION ALL SELECT 15, 'seller_skill', 'навыки продавца', (SELECT count(*) FROM seller_skill)\nUNION ALL SELECT 16, 'seller_language', 'языки продавца', (SELECT count(*) FROM seller_language)\nUNION ALL SELECT 17, 'seller_education', 'образование продавца', (SELECT count(*) FROM seller_education)\nUNION ALL SELECT 18, 'seller_certification', 'сертификаты продавца', (SELECT count(*) FROM seller_certification)\nUNION ALL SELECT 19, 'seller_work_experience', 'опыт работы продавца', (SELECT count(*) FROM seller_work_experience)\nUNION ALL SELECT 20, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 21, 'review_version', 'версии отзывов: покупатель, страна, оценка, текст, цена заказа', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 22, 'portfolio_project', 'работы портфолио', (SELECT count(*) FROM portfolio_project)\nUNION ALL SELECT 23, 'portfolio_project_version', 'версии работ портфолио', (SELECT count(*) FROM portfolio_project_version)\nUNION ALL SELECT 24, 'portfolio_item', 'картинки и видео работы', (SELECT count(*) FROM portfolio_item)\nUNION ALL SELECT 25, 'portfolio_industry', 'отрасли работы', (SELECT count(*) FROM portfolio_industry)\nUNION ALL SELECT 26, 'category', 'категории Fiverr', (SELECT count(*) FROM category)\nUNION ALL SELECT 27, 'subcategory', 'подкатегории Fiverr', (SELECT count(*) FROM subcategory)\nUNION ALL SELECT 28, 'nested_subcategory', 'вложенные подкатегории Fiverr', (SELECT count(*) FROM nested_subcategory)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'skill', 'навыки', (SELECT count(*) FROM skill)\nUNION ALL SELECT 31, 'industry', 'отрасли', (SELECT count(*) FROM industry)\nUNION ALL SELECT 32, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nORDER BY ord",
+              "rawQueryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 6' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'listing_page', 'страницы выдач категорий', (SELECT count(*) FROM listing_page)\nUNION ALL SELECT 2, 'listing_page_version', 'версии страниц выдач: путь, фильтр, сколько всего в выдаче', (SELECT count(*) FROM listing_page_version)\nUNION ALL SELECT 3, 'listing_page_gig', 'место каждого гига на странице выдачи', (SELECT count(*) FROM listing_page_gig)\nUNION ALL SELECT 4, 'gig', 'гиги', (SELECT count(*) FROM gig)\nUNION ALL SELECT 5, 'gig_version', 'версии гигов: название, продавец, категория, рейтинг, цена', (SELECT count(*) FROM gig_version)\nUNION ALL SELECT 6, 'gig_package', 'пакеты гига: цена, срок, правки', (SELECT count(*) FROM gig_package)\nUNION ALL SELECT 7, 'gig_package_feature', 'что входит в пакет', (SELECT count(*) FROM gig_package_feature)\nUNION ALL SELECT 8, 'gig_media', 'картинки и видео гига', (SELECT count(*) FROM gig_media)\nUNION ALL SELECT 9, 'gig_tag', 'теги гига', (SELECT count(*) FROM gig_tag)\nUNION ALL SELECT 10, 'gig_attribute', 'свойства гига', (SELECT count(*) FROM gig_attribute)\nUNION ALL SELECT 11, 'gig_faq', 'вопросы и ответы гига', (SELECT count(*) FROM gig_faq)\nUNION ALL SELECT 12, 'seller', 'продавцы', (SELECT count(*) FROM seller)\nUNION ALL SELECT 13, 'seller_version', 'версии продавцов: уровень, страна, рейтинг, заказы', (SELECT count(*) FROM seller_version)\nUNION ALL SELECT 14, 'seller_gig', 'гиги в профиле продавца', (SELECT count(*) FROM seller_gig)\nUNION ALL SELECT 15, 'seller_skill', 'навыки продавца', (SELECT count(*) FROM seller_skill)\nUNION ALL SELECT 16, 'seller_language', 'языки продавца', (SELECT count(*) FROM seller_language)\nUNION ALL SELECT 17, 'seller_education', 'образование продавца', (SELECT count(*) FROM seller_education)\nUNION ALL SELECT 18, 'seller_certification', 'сертификаты продавца', (SELECT count(*) FROM seller_certification)\nUNION ALL SELECT 19, 'seller_work_experience', 'опыт работы продавца', (SELECT count(*) FROM seller_work_experience)\nUNION ALL SELECT 20, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 21, 'review_version', 'версии отзывов: покупатель, страна, оценка, текст, цена заказа', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 22, 'portfolio_project', 'работы портфолио', (SELECT count(*) FROM portfolio_project)\nUNION ALL SELECT 23, 'portfolio_project_version', 'версии работ портфолио', (SELECT count(*) FROM portfolio_project_version)\nUNION ALL SELECT 24, 'portfolio_item', 'картинки и видео работы', (SELECT count(*) FROM portfolio_item)\nUNION ALL SELECT 25, 'portfolio_industry', 'отрасли работы', (SELECT count(*) FROM portfolio_industry)\nUNION ALL SELECT 26, 'category', 'категории Fiverr', (SELECT count(*) FROM category)\nUNION ALL SELECT 27, 'subcategory', 'подкатегории Fiverr', (SELECT count(*) FROM subcategory)\nUNION ALL SELECT 28, 'nested_subcategory', 'вложенные подкатегории Fiverr', (SELECT count(*) FROM nested_subcategory)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'skill', 'навыки', (SELECT count(*) FROM skill)\nUNION ALL SELECT 31, 'industry', 'отрасли', (SELECT count(*) FROM industry)\nUNION ALL SELECT 32, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nORDER BY ord",
+              "queryType": "table",
+              "timeColumns": []
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "unit": "locale"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ord"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "viz": true,
+                      "legend": true,
+                      "tooltip": true
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Таблица"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 220
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Строк"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 120
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "id": 9,
+          "gridPos": {
+            "x": 0,
+            "y": 45,
+            "w": 24,
+            "h": 12
+          },
+          "timeFrom": "$period",
+          "hideTimeOverride": true
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 1
+      }
+    }
+  ]
+}

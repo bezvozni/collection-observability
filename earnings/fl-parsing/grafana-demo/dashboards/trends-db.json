@@ -1,0 +1,2067 @@
+{
+  "uid": "trends-db",
+  "title": "База Trends",
+  "description": "Сбор Google Trends по живой базе сборщика: схема, что пишется сейчас, ритм, выходы шлюза, рост карты запросов. Только чтение (D-045).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "period",
+        "label": "Период",
+        "query": "1 ч : 1h,6 ч : 6h,12 ч : 12h,сутки : 24h,неделя : 7d",
+        "current": {
+          "text": "6 ч",
+          "value": "6h"
+        },
+        "options": [
+          {
+            "text": "1 ч",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6 ч",
+            "value": "6h",
+            "selected": true
+          },
+          {
+            "text": "12 ч",
+            "value": "12h",
+            "selected": false
+          },
+          {
+            "text": "сутки",
+            "value": "24h",
+            "selected": false
+          },
+          {
+            "text": "неделя",
+            "value": "7d",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "name": "Сбор стоял",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "trends"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "orange",
+        "target": {
+          "refId": "Anno",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH s AS (SELECT CAST(fetched AS INTEGER) AS e FROM batch WHERE fetched >= (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600),\ng AS (SELECT lag(e) OVER (ORDER BY e) AS a, e AS z FROM s)\nSELECT a AS time, z AS timeEnd, 'Ответов Google не было ' || CASE WHEN CAST(z - a AS INTEGER) < 60 THEN max(0, CAST(z - a AS INTEGER)) || ' с' WHEN CAST(z - a AS INTEGER) < 3600 THEN max(1, CAST(z - a AS INTEGER) / 60) || ' мин' WHEN CAST(z - a AS INTEGER) < 172800 THEN (CAST(z - a AS INTEGER) / 3600) || ' ч ' || (CAST(z - a AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(z - a AS INTEGER) / 86400) || ' д ' || (CAST(z - a AS INTEGER) % 86400 / 3600) || ' ч' END AS text FROM g\nWHERE z - a >= 300 AND z >= (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END))\nUNION ALL\nSELECT max(e) AS time, CAST(strftime('%s','now') AS INTEGER) AS timeEnd, 'Ответов Google нет уже ' || CASE WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 60 THEN max(0, CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER)) || ' с' WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 3600 THEN max(1, CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 172800 THEN (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) % 86400 / 3600) || ' ч' END AS text FROM s\nHAVING CAST(strftime('%s','now') AS INTEGER) - max(e) >= 300",
+          "rawQueryText": "WITH s AS (SELECT CAST(fetched AS INTEGER) AS e FROM batch WHERE fetched >= (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END)) - 3600),\ng AS (SELECT lag(e) OVER (ORDER BY e) AS a, e AS z FROM s)\nSELECT a AS time, z AS timeEnd, 'Ответов Google не было ' || CASE WHEN CAST(z - a AS INTEGER) < 60 THEN max(0, CAST(z - a AS INTEGER)) || ' с' WHEN CAST(z - a AS INTEGER) < 3600 THEN max(1, CAST(z - a AS INTEGER) / 60) || ' мин' WHEN CAST(z - a AS INTEGER) < 172800 THEN (CAST(z - a AS INTEGER) / 3600) || ' ч ' || (CAST(z - a AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(z - a AS INTEGER) / 86400) || ' д ' || (CAST(z - a AS INTEGER) % 86400 / 3600) || ' ч' END AS text FROM g\nWHERE z - a >= 300 AND z >= (CAST(strftime('%s','now') AS INTEGER) - (CASE '${period}' WHEN '1h' THEN 3600 WHEN '6h' THEN 21600 WHEN '12h' THEN 43200 WHEN '24h' THEN 86400 WHEN '7d' THEN 604800 END))\nUNION ALL\nSELECT max(e) AS time, CAST(strftime('%s','now') AS INTEGER) AS timeEnd, 'Ответов Google нет уже ' || CASE WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 60 THEN max(0, CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER)) || ' с' WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 3600 THEN max(1, CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) < 172800 THEN (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(strftime('%s','now') AS INTEGER) - max(e) AS INTEGER) % 86400 / 3600) || ' ч' END AS text FROM s\nHAVING CAST(strftime('%s','now') AS INTEGER) - max(e) >= 300",
+          "queryType": "table",
+          "timeColumns": [
+            "time",
+            "timeEnd"
+          ]
+        },
+        "filter": {
+          "exclude": false,
+          "ids": [
+            6
+          ]
+        }
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Сейчас",
+      "type": "link",
+      "url": "/d/now?kiosk"
+    },
+    {
+      "title": "Сбор",
+      "type": "link",
+      "url": "/d/collection?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Базы",
+      "type": "link",
+      "url": "/d/databases?kiosk"
+    },
+    {
+      "title": "База Trends",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Ветки Trends",
+      "type": "link",
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки Trends",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
+    },
+    {
+      "title": "База Upwork",
+      "type": "link",
+      "url": "/d/upwork-db?kiosk"
+    },
+    {
+      "title": "База FH",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "Логи",
+      "tooltip": "Logs Drilldown",
+      "type": "link",
+      "url": "/a/grafana-lokiexplore-app/explore",
+      "icon": "doc"
+    },
+    {
+      "title": "Метрики",
+      "tooltip": "Metrics Drilldown",
+      "type": "link",
+      "url": "/a/grafana-metricsdrilldown-app/drilldown",
+      "icon": "bolt"
+    },
+    {
+      "title": "Трассы",
+      "tooltip": "Traces Drilldown",
+      "type": "link",
+      "url": "/a/grafana-exploretraces-app/explore",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "description": "",
+      "datasource": null,
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Google Trends: как сборщик узнаёт, что ищут люди\n\nСборщик берёт из очереди фразу за фразой и через **шлюз** (он подбирает выход в интернет: Tor, VPN) спрашивает у **Google Trends** три вещи:\n- **интерес за год** — как часто фразу искали каждую неделю;\n- **общий вес** — во сколько раз её ищут чаще или реже уже измеренной фразы (за единицу взята «vpn»);\n- **с чем ещё ищут** — соседние запросы; к ним добавляются подсказки поиска Google.\n\nКаждая новая соседняя фраза встаёт в очередь — карта запросов растёт сама, как снежный ком. Ниже — живые записи базы сборщика (`trends.sqlite`, только чтение)."
+      },
+      "transparent": true,
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 7
+      }
+    },
+    {
+      "type": "canvas",
+      "title": "Как идёт сбор: живая схема",
+      "description": "Путь фразы от очереди до ответа Google и обратно новыми фразами. Числа — из базы сборщика за последний час, обновляются вместе со страницей. Шлюз «на паузе» — сборщик сам ждёт: Google ограничил частоту или шлюз не дал выхода; после паузы сбор продолжается. Цвет стрелок — состояние всего потока.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nq AS (SELECT count(*) AS total, sum(state = 'pending') AS pending, sum(state = 'done') AS done,\n  sum(state = 'failed') AS failed, max(depth) AS depth FROM query),\na AS (SELECT count(*) AS n FROM query WHERE rowid > (SELECT max(rowid) FROM query) - 20000 AND added >= (SELECT now FROM k) - 3600),\nb AS (SELECT count(*) AS n, count(DISTINCT provider) AS exits FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\nl AS (SELECT provider, fetched FROM batch ORDER BY id DESC LIMIT 1),\nw AS (SELECT count(*) AS n FROM weight WHERE measured >= (SELECT now FROM k) - 3600),\nr AS (SELECT count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\ng AS (SELECT max(until) AS until FROM route_pause WHERE key = 'gateway'),\ns AS (SELECT max(CASE WHEN key = 'gateway_pause_reason' THEN value END) AS reason,\n  max(CASE WHEN key = 'maintenance_pause' THEN value END) AS maintenance\n  FROM setting WHERE key IN ('gateway_pause_reason', 'maintenance_pause'))\nSELECT\n  (SELECT count(*) FROM branch_root) AS seeds,\n  'напр. ' || (SELECT group_concat(term, ', ') FROM (SELECT term FROM branch_root ORDER BY length(term) LIMIT 3)) || '…' AS seeds_note,\n  replace(printf('%,d', q.pending), ',', ' ') AS pending,\n  'ждут · готово ' || replace(printf('%,d', q.done), ',', ' ') || ' · не удалось ' || replace(printf('%,d', q.failed), ',', ' ') AS queue_note,\n  CASE WHEN s.maintenance = '1' THEN 'техпауза' WHEN g.until > k.now THEN 'на паузе' ELSE 'работает' END AS gateway,\n  CASE WHEN s.maintenance = '1' THEN 'сбор остановлен вручную'\n    WHEN g.until > k.now THEN 'ещё ' || CASE WHEN CAST(g.until - k.now AS INTEGER) < 60 THEN max(0, CAST(g.until - k.now AS INTEGER)) || ' с' WHEN CAST(g.until - k.now AS INTEGER) < 3600 THEN max(1, CAST(g.until - k.now AS INTEGER) / 60) || ' мин' WHEN CAST(g.until - k.now AS INTEGER) < 172800 THEN (CAST(g.until - k.now AS INTEGER) / 3600) || ' ч ' || (CAST(g.until - k.now AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(g.until - k.now AS INTEGER) / 86400) || ' д ' || (CAST(g.until - k.now AS INTEGER) % 86400 / 3600) || ' ч' END || ': ' || CASE s.reason\n      WHEN 'gateway unavailable' THEN 'шлюз недоступен или занят' WHEN 'rate limited' THEN 'Google ограничил частоту'\n      ELSE coalesce(s.reason, 'причина не записана') END\n    ELSE 'выходов за час: ' || b.exits || ' · последний ' || coalesce(l.provider, '—') END AS gateway_note,\n  replace(printf('%,d', b.n), ',', ' ') AS fetched,\n  CASE WHEN l.fetched IS NULL THEN 'ответов ещё не было'\n    ELSE 'измерено за час · последний ответ ' || CASE WHEN CAST(k.now - l.fetched AS INTEGER) < 60 THEN max(0, CAST(k.now - l.fetched AS INTEGER)) || ' с' WHEN CAST(k.now - l.fetched AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.fetched AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.fetched AS INTEGER) < 172800 THEN (CAST(k.now - l.fetched AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.fetched AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.fetched AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.fetched AS INTEGER) % 86400 / 3600) || ' ч' END || ' назад' END AS trends_note,\n  'рядов «интерес за год»: +' || replace(printf('%,d', b.n), ',', ' ') AS answer_series,\n  'замеров «общий вес»: +' || replace(printf('%,d', w.n), ',', ' ') AS answer_weight,\n  'ответов «с чем ещё ищут»: +' || replace(printf('%,d', r.n), ',', ' ') AS answer_related,\n  '+' || replace(printf('%,d', a.n), ',', ' ') AS added,\n  'за час · всего фраз ' || replace(printf('%,d', q.total), ',', ' ') || ' · связей ' || replace(printf('%,d', (SELECT count(*) FROM edge)), ',', ' ')\n    || ' · шагов от начальных тем: до ' || q.depth AS added_note,\n  CASE WHEN g.until > k.now OR s.maintenance = '1' THEN 'пауза' WHEN l.fetched IS NULL THEN 'нет данных'\n    WHEN k.now - l.fetched <= 300 THEN 'идёт' ELSE 'стоит' END AS flow\nFROM k, q, a, b, w, r, g, s LEFT JOIN l ON 1",
+          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nq AS (SELECT count(*) AS total, sum(state = 'pending') AS pending, sum(state = 'done') AS done,\n  sum(state = 'failed') AS failed, max(depth) AS depth FROM query),\na AS (SELECT count(*) AS n FROM query WHERE rowid > (SELECT max(rowid) FROM query) - 20000 AND added >= (SELECT now FROM k) - 3600),\nb AS (SELECT count(*) AS n, count(DISTINCT provider) AS exits FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\nl AS (SELECT provider, fetched FROM batch ORDER BY id DESC LIMIT 1),\nw AS (SELECT count(*) AS n FROM weight WHERE measured >= (SELECT now FROM k) - 3600),\nr AS (SELECT count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\ng AS (SELECT max(until) AS until FROM route_pause WHERE key = 'gateway'),\ns AS (SELECT max(CASE WHEN key = 'gateway_pause_reason' THEN value END) AS reason,\n  max(CASE WHEN key = 'maintenance_pause' THEN value END) AS maintenance\n  FROM setting WHERE key IN ('gateway_pause_reason', 'maintenance_pause'))\nSELECT\n  (SELECT count(*) FROM branch_root) AS seeds,\n  'напр. ' || (SELECT group_concat(term, ', ') FROM (SELECT term FROM branch_root ORDER BY length(term) LIMIT 3)) || '…' AS seeds_note,\n  replace(printf('%,d', q.pending), ',', ' ') AS pending,\n  'ждут · готово ' || replace(printf('%,d', q.done), ',', ' ') || ' · не удалось ' || replace(printf('%,d', q.failed), ',', ' ') AS queue_note,\n  CASE WHEN s.maintenance = '1' THEN 'техпауза' WHEN g.until > k.now THEN 'на паузе' ELSE 'работает' END AS gateway,\n  CASE WHEN s.maintenance = '1' THEN 'сбор остановлен вручную'\n    WHEN g.until > k.now THEN 'ещё ' || CASE WHEN CAST(g.until - k.now AS INTEGER) < 60 THEN max(0, CAST(g.until - k.now AS INTEGER)) || ' с' WHEN CAST(g.until - k.now AS INTEGER) < 3600 THEN max(1, CAST(g.until - k.now AS INTEGER) / 60) || ' мин' WHEN CAST(g.until - k.now AS INTEGER) < 172800 THEN (CAST(g.until - k.now AS INTEGER) / 3600) || ' ч ' || (CAST(g.until - k.now AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(g.until - k.now AS INTEGER) / 86400) || ' д ' || (CAST(g.until - k.now AS INTEGER) % 86400 / 3600) || ' ч' END || ': ' || CASE s.reason\n      WHEN 'gateway unavailable' THEN 'шлюз недоступен или занят' WHEN 'rate limited' THEN 'Google ограничил частоту'\n      ELSE coalesce(s.reason, 'причина не записана') END\n    ELSE 'выходов за час: ' || b.exits || ' · последний ' || coalesce(l.provider, '—') END AS gateway_note,\n  replace(printf('%,d', b.n), ',', ' ') AS fetched,\n  CASE WHEN l.fetched IS NULL THEN 'ответов ещё не было'\n    ELSE 'измерено за час · последний ответ ' || CASE WHEN CAST(k.now - l.fetched AS INTEGER) < 60 THEN max(0, CAST(k.now - l.fetched AS INTEGER)) || ' с' WHEN CAST(k.now - l.fetched AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.fetched AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.fetched AS INTEGER) < 172800 THEN (CAST(k.now - l.fetched AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.fetched AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.fetched AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.fetched AS INTEGER) % 86400 / 3600) || ' ч' END || ' назад' END AS trends_note,\n  'рядов «интерес за год»: +' || replace(printf('%,d', b.n), ',', ' ') AS answer_series,\n  'замеров «общий вес»: +' || replace(printf('%,d', w.n), ',', ' ') AS answer_weight,\n  'ответов «с чем ещё ищут»: +' || replace(printf('%,d', r.n), ',', ' ') AS answer_related,\n  '+' || replace(printf('%,d', a.n), ',', ' ') AS added,\n  'за час · всего фраз ' || replace(printf('%,d', q.total), ',', ' ') || ' · связей ' || replace(printf('%,d', (SELECT count(*) FROM edge)), ',', ' ')\n    || ' · шагов от начальных тем: до ' || q.depth AS added_note,\n  CASE WHEN g.until > k.now OR s.maintenance = '1' THEN 'пауза' WHEN l.fetched IS NULL THEN 'нет данных'\n    WHEN k.now - l.fetched <= 300 THEN 'идёт' ELSE 'стоит' END AS flow\nFROM k, q, a, b, w, r, g, s LEFT JOIN l ON 1",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "работает": {
+                  "color": "green",
+                  "index": 0
+                },
+                "идёт": {
+                  "color": "green",
+                  "index": 1
+                },
+                "на паузе": {
+                  "color": "orange",
+                  "index": 2
+                },
+                "техпауза": {
+                  "color": "orange",
+                  "index": 3
+                },
+                "пауза": {
+                  "color": "orange",
+                  "index": 4
+                },
+                "стоит": {
+                  "color": "red",
+                  "index": 5
+                },
+                "нет данных": {
+                  "color": "#8e8e8e",
+                  "index": 6
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "zoomToContent": false,
+        "infinitePan": false,
+        "tooltip": {
+          "mode": "none",
+          "disableForOneClick": true
+        },
+        "root": {
+          "name": "Схема сбора Trends",
+          "type": "frame",
+          "elements": [
+            {
+              "type": "rectangle",
+              "name": "seeds",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(142, 154, 175, 0.10)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e9aaf"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "queue",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 0.5,
+                "top": 6,
+                "right": 87.5,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "seeds: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Начальные темы"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.0,
+                "top": 7.84,
+                "right": 88.0,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "seeds: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "seeds",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.0,
+                "top": 18.42,
+                "right": 88.0,
+                "bottom": 65.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "seeds: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "seeds_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.0,
+                "top": 35.44,
+                "right": 88.0,
+                "bottom": 49.38,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "queue",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(87, 148, 242, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#5794f2"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "gateway",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 16,
+                "top": 6,
+                "right": 67,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "queue: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Очередь фраз"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 16.5,
+                "top": 7.84,
+                "right": 67.5,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "queue: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "pending",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 16.5,
+                "top": 18.42,
+                "right": 67.5,
+                "bottom": 65.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "queue: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "queue_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 16.5,
+                "top": 35.44,
+                "right": 67.5,
+                "bottom": 49.38,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "gateway",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(184, 119, 217, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#b877d9"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "trends",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 36.5,
+                "top": 6,
+                "right": 46.5,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "gateway: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Шлюз: выход в интернет"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 37.0,
+                "top": 7.84,
+                "right": 47.0,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "gateway: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "gateway",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef",
+                  "field": "gateway"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 37.0,
+                "top": 18.42,
+                "right": 47.0,
+                "bottom": 65.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "gateway: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "gateway_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 37.0,
+                "top": 35.44,
+                "right": 47.0,
+                "bottom": 49.38,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "trends",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(115, 191, 105, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#73bf69"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "answers",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 57,
+                "top": 6,
+                "right": 26,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "trends: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Google Trends"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 57.5,
+                "top": 7.84,
+                "right": 26.5,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "trends: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "fetched",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 57.5,
+                "top": 18.42,
+                "right": 26.5,
+                "bottom": 65.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "trends: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "trends_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 57.5,
+                "top": 35.44,
+                "right": 26.5,
+                "bottom": 49.38,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "answers",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(115, 191, 105, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#73bf69"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0.48,
+                    "y": 1
+                  },
+                  "targetName": "added",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 77.5,
+                "top": 6,
+                "right": 0.5,
+                "bottom": 48,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "answers: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Что ответил Google · за час"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 78.0,
+                "top": 7.84,
+                "right": 1.0,
+                "bottom": 82.04,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "answers: строка 1",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "answer_series",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 78.0,
+                "top": 19.8,
+                "right": 1.0,
+                "bottom": 70.08,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "answers: строка 2",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "answer_weight",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 78.0,
+                "top": 29.92,
+                "right": 1.0,
+                "bottom": 59.96,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "answers: строка 3",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "answer_related",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 78.0,
+                "top": 40.04,
+                "right": 1.0,
+                "bottom": 49.84,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "added",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "size": 14,
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6e9ef"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(87, 148, 242, 0.13)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#5794f2"
+                },
+                "width": 2,
+                "radius": 10
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "targetName": "queue",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8e9aaf",
+                    "field": "flow"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": true
+                  }
+                }
+              ],
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 57,
+                "top": 62,
+                "right": 0.5,
+                "bottom": 4,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "added: подпись",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Новые фразы встают в очередь"
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 15,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 57.5,
+                "top": 63.36,
+                "right": 1.0,
+                "bottom": 29.16,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "added: значение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "added",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#e6e9ef"
+                },
+                "size": 30,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 57.5,
+                "top": 71.18,
+                "right": 1.0,
+                "bottom": 16.58,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "added: пояснение",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "added_note",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 57.5,
+                "top": 83.76,
+                "right": 1.0,
+                "bottom": 5.02,
+                "rotation": 0
+              }
+            },
+            {
+              "type": "text",
+              "name": "легенда",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Стрелки — путь фразы. Бегущий пунктир зелёный: сбор идёт; оранжевый: шлюз на паузе; красный: ответов Google нет дольше 5 минут."
+                },
+                "color": {
+                  "fixed": "#a3abba"
+                },
+                "size": 13,
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 0
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 0.5,
+                "top": 66,
+                "right": 66.5,
+                "bottom": 6,
+                "rotation": 0
+              }
+            }
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            },
+            "width": 0
+          },
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100,
+            "rotation": 0
+          }
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 11
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "row",
+      "title": "Прямо сейчас",
+      "collapsed": false,
+      "panels": [],
+      "id": 3,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Что сборщик записал в базу последним",
+      "description": "Последние записи всех видов вперемешку, свежие сверху. «Интерес за год» — получен недельный ряд фразы; «общий вес» — фразу сравнили с уже измеренной; «с чем ещё ищут» — получены соседние запросы; «новые фразы» — соседи этой фразы впервые встали в очередь (пачка — одна строка). «Выход шлюза» — через какой адрес шёл запрос (tor-… — сеть Tor, psiphon-…, opera-… — VPN).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, term, via, detail) AS (\n  SELECT * FROM (SELECT fetched, 'интерес за год', term, provider, 'недель: ' || rows FROM batch ORDER BY id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT r.fetched, 'с чем ещё ищут', r.parent, r.provider,\n      CASE (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) WHEN 0 THEN 'Google ничего не предложил'\n      ELSE 'соседних фраз: ' || (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) END\n    FROM related_response r ORDER BY r.id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT measured, 'общий вес', term, '',\n      'вес ' || printf('%.3g', value) || ' (vpn = 1), сравнили с «' || coalesce(anchor, '—') || '»'\n    FROM weight ORDER BY rowid DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT max(added), 'новые фразы', coalesce(parent, '(начальная тема)'), '',\n      'в очередь: +' || count(*) || ', шаг ' || max(depth) || ', напр. «' || min(term) || '»'\n    FROM (SELECT term, parent, depth, added FROM query ORDER BY rowid DESC LIMIT 400)\n    GROUP BY parent, CAST(added AS INTEGER) ORDER BY 1 DESC LIMIT 20))\nSELECT CAST(at AS INTEGER) AS time, CASE WHEN CAST(k.now - at AS INTEGER) < 60 THEN max(0, CAST(k.now - at AS INTEGER)) || ' с' WHEN CAST(k.now - at AS INTEGER) < 3600 THEN max(1, CAST(k.now - at AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - at AS INTEGER) < 172800 THEN (CAST(k.now - at AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - at AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - at AS INTEGER) / 86400) || ' д ' || (CAST(k.now - at AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Назад\", what AS \"Событие\", term AS \"Фраза\",\n  via AS \"Выход шлюза\", detail AS \"Подробно\"\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, term, via, detail) AS (\n  SELECT * FROM (SELECT fetched, 'интерес за год', term, provider, 'недель: ' || rows FROM batch ORDER BY id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT r.fetched, 'с чем ещё ищут', r.parent, r.provider,\n      CASE (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) WHEN 0 THEN 'Google ничего не предложил'\n      ELSE 'соседних фраз: ' || (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) END\n    FROM related_response r ORDER BY r.id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT measured, 'общий вес', term, '',\n      'вес ' || printf('%.3g', value) || ' (vpn = 1), сравнили с «' || coalesce(anchor, '—') || '»'\n    FROM weight ORDER BY rowid DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT max(added), 'новые фразы', coalesce(parent, '(начальная тема)'), '',\n      'в очередь: +' || count(*) || ', шаг ' || max(depth) || ', напр. «' || min(term) || '»'\n    FROM (SELECT term, parent, depth, added FROM query ORDER BY rowid DESC LIMIT 400)\n    GROUP BY parent, CAST(added AS INTEGER) ORDER BY 1 DESC LIMIT 20))\nSELECT CAST(at AS INTEGER) AS time, CASE WHEN CAST(k.now - at AS INTEGER) < 60 THEN max(0, CAST(k.now - at AS INTEGER)) || ' с' WHEN CAST(k.now - at AS INTEGER) < 3600 THEN max(1, CAST(k.now - at AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - at AS INTEGER) < 172800 THEN (CAST(k.now - at AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - at AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - at AS INTEGER) / 86400) || ' д ' || (CAST(k.now - at AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Назад\", what AS \"Событие\", term AS \"Фраза\",\n  via AS \"Выход шлюза\", detail AS \"Подробно\"\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Время"
+              },
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Назад"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Событие"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "интерес за год": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "общий вес": {
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "с чем ещё ищут": {
+                        "color": "yellow",
+                        "index": 2
+                      },
+                      "новые фразы": {
+                        "color": "blue",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Выход шлюза"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 12
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "row",
+      "title": "Ритм и выходы шлюза",
+      "collapsed": false,
+      "panels": [],
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Сколько успевает за каждые 5 минут",
+      "description": "Ответы Google и новые фразы за каждые 5 минут выбранного периода. Ровная линия — сбор идёт; провал до нуля — сбор стоял; такие промежутки дольше 5 минут отмечены цветной полосой с подписью.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nc AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\nr AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\na AS (SELECT CAST(added AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM query\n  WHERE rowid >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM query), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND added >= (($__from/1000)/300)*300 GROUP BY 1)\nSELECT b.time AS time, coalesce(c.n, 0) AS \"Интерес за год\", coalesce(r.n, 0) AS \"С чем ещё ищут\",\n  coalesce(a.n, 0) AS \"Новые фразы\"\nFROM b LEFT JOIN c USING(time) LEFT JOIN r USING(time) LEFT JOIN a USING(time) ORDER BY 1",
+          "rawQueryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nc AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\nr AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\na AS (SELECT CAST(added AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM query\n  WHERE rowid >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM query), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND added >= (($__from/1000)/300)*300 GROUP BY 1)\nSELECT b.time AS time, coalesce(c.n, 0) AS \"Интерес за год\", coalesce(r.n, 0) AS \"С чем ещё ищут\",\n  coalesce(a.n, 0) AS \"Новые фразы\"\nFROM b LEFT JOIN c USING(time) LEFT JOIN r USING(time) LEFT JOIN a USING(time) ORDER BY 1",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "lineInterpolation": "smooth"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Интерес за год"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "С чем ещё ищут"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Новые фразы"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum",
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "state-timeline",
+      "title": "Через какие выходы шлюза шли ответы",
+      "description": "Каждая полоса — какой сетью шлюз выводил запросы в этот момент. Смена цвета — шлюз сменил выход (после отказа или по сроку); пустое место — ответов не было дольше 5 минут.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\ns AS (SELECT CAST(fetched AS INTEGER) AS t, CASE substr(provider, 1, instr(provider || '-', '-') - 1) WHEN 'tor' THEN 'Tor' WHEN 'psiphon' THEN 'Psiphon' WHEN 'opera' THEN 'Opera VPN' WHEN 'geph' THEN 'Geph' WHEN 'proton' THEN 'Proton VPN' WHEN 'hide' THEN 'hide.me' WHEN 'warp' THEN 'Cloudflare WARP' WHEN 'hola' THEN 'Hola' ELSE coalesce(provider, 'неизвестно') END AS v,\n  lead(CAST(fetched AS INTEGER)) OVER (ORDER BY id) AS nt FROM batch WHERE fetched >= ($__from/1000) - 600)\nSELECT t AS time, v AS \"Выход шлюза\" FROM s\nUNION ALL SELECT t + 60, NULL FROM s, k WHERE nt - t > 300 OR (nt IS NULL AND k.now - t > 300)\nORDER BY 1",
+          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\ns AS (SELECT CAST(fetched AS INTEGER) AS t, CASE substr(provider, 1, instr(provider || '-', '-') - 1) WHEN 'tor' THEN 'Tor' WHEN 'psiphon' THEN 'Psiphon' WHEN 'opera' THEN 'Opera VPN' WHEN 'geph' THEN 'Geph' WHEN 'proton' THEN 'Proton VPN' WHEN 'hide' THEN 'hide.me' WHEN 'warp' THEN 'Cloudflare WARP' WHEN 'hola' THEN 'Hola' ELSE coalesce(provider, 'неизвестно') END AS v,\n  lead(CAST(fetched AS INTEGER)) OVER (ORDER BY id) AS nt FROM batch WHERE fetched >= ($__from/1000) - 600)\nSELECT t AS time, v AS \"Выход шлюза\" FROM s\nUNION ALL SELECT t + 60, NULL FROM s, k WHERE nt - t > 300 OR (nt IS NULL AND k.now - t > 300)\nORDER BY 1",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Tor": {
+                  "color": "purple",
+                  "index": 0
+                },
+                "Psiphon": {
+                  "color": "blue",
+                  "index": 1
+                },
+                "Opera VPN": {
+                  "color": "red",
+                  "index": 2
+                },
+                "Geph": {
+                  "color": "yellow",
+                  "index": 3
+                },
+                "Proton VPN": {
+                  "color": "green",
+                  "index": 4
+                },
+                "hide.me": {
+                  "color": "orange",
+                  "index": 5
+                },
+                "Cloudflare WARP": {
+                  "color": "super-light-orange",
+                  "index": 6
+                },
+                "Hola": {
+                  "color": "light-blue",
+                  "index": 7
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8e8e8e"
+          },
+          "custom": {
+            "fillOpacity": 75,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "center",
+        "rowHeight": 0.8,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 16,
+        "h": 6
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "bargauge",
+      "title": "Доля выходов за период",
+      "description": "Сколько ответов Google пришло через каждую сеть за выбранный период.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT CASE substr(provider, 1, instr(provider || '-', '-') - 1) WHEN 'tor' THEN 'Tor' WHEN 'psiphon' THEN 'Psiphon' WHEN 'opera' THEN 'Opera VPN' WHEN 'geph' THEN 'Geph' WHEN 'proton' THEN 'Proton VPN' WHEN 'hide' THEN 'hide.me' WHEN 'warp' THEN 'Cloudflare WARP' WHEN 'hola' THEN 'Hola' ELSE coalesce(provider, 'неизвестно') END AS \"Выход\", count(*) AS \"Ответов\" FROM batch\nWHERE fetched >= ($__from/1000) AND fetched <= ($__to/1000) GROUP BY 1 ORDER BY 2 DESC",
+          "rawQueryText": "SELECT CASE substr(provider, 1, instr(provider || '-', '-') - 1) WHEN 'tor' THEN 'Tor' WHEN 'psiphon' THEN 'Psiphon' WHEN 'opera' THEN 'Opera VPN' WHEN 'geph' THEN 'Geph' WHEN 'proton' THEN 'Proton VPN' WHEN 'hide' THEN 'hide.me' WHEN 'warp' THEN 'Cloudflare WARP' WHEN 'hola' THEN 'Hola' ELSE coalesce(provider, 'неизвестно') END AS \"Выход\", count(*) AS \"Ответов\" FROM batch\nWHERE fetched >= ($__from/1000) AND fetched <= ($__to/1000) GROUP BY 1 ORDER BY 2 DESC",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^Ответов$/"
+        }
+      },
+      "id": 8,
+      "gridPos": {
+        "x": 16,
+        "y": 40,
+        "w": 8,
+        "h": 6
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "row",
+      "title": "Словарь базы",
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "table",
+          "title": "Таблицы trends.sqlite",
+          "description": "Что лежит в базе сборщика и сколько строк сейчас. Только чтение.",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "frser-sqlite-datasource",
+                "uid": "trends"
+              },
+              "queryText": "SELECT 0 AS ord, 'query' AS \"Таблица\", 'фразы и их очередь: состояние, попытки, шаг от начальной темы' AS \"Что хранит\", count(*) AS \"Строк\" FROM query\nUNION ALL SELECT 1 AS ord, 'edge' AS \"Таблица\", 'связи «фраза → соседняя фраза» с датой находки' AS \"Что хранит\", count(*) AS \"Строк\" FROM edge\nUNION ALL SELECT 2 AS ord, 'batch' AS \"Таблица\", 'ответы «интерес за год»: фраза, выход шлюза, время' AS \"Что хранит\", count(*) AS \"Строк\" FROM batch\nUNION ALL SELECT 3 AS ord, 'series' AS \"Таблица\", 'недельные значения интереса (0–100) из этих ответов' AS \"Что хранит\", count(*) AS \"Строк\" FROM series\nUNION ALL SELECT 4 AS ord, 'weight' AS \"Таблица\", 'общий вес фразы (vpn = 1) с нижней и верхней границей' AS \"Что хранит\", count(*) AS \"Строк\" FROM weight\nUNION ALL SELECT 5 AS ord, 'comparison' AS \"Таблица\", 'сами замеры веса: фраза против якоря, исходный ответ' AS \"Что хранит\", count(*) AS \"Строк\" FROM comparison\nUNION ALL SELECT 6 AS ord, 'weight_retry' AS \"Таблица\", 'отложенные замеры веса' AS \"Что хранит\", count(*) AS \"Строк\" FROM weight_retry\nUNION ALL SELECT 7 AS ord, 'related_response' AS \"Таблица\", 'ответы «с чем ещё ищут», исходный ответ' AS \"Что хранит\", count(*) AS \"Строк\" FROM related_response\nUNION ALL SELECT 8 AS ord, 'related_edge' AS \"Таблица\", 'соседние фразы из этих ответов: «чаще всего» и «растут»' AS \"Что хранит\", count(*) AS \"Строк\" FROM related_edge\nUNION ALL SELECT 9 AS ord, 'related_job' AS \"Таблица\", 'очередь «с чем ещё ищут»' AS \"Что хранит\", count(*) AS \"Строк\" FROM related_job\nUNION ALL SELECT 10 AS ord, 'discovery' AS \"Таблица\", 'очередь подсказок поиска Google' AS \"Что хранит\", count(*) AS \"Строк\" FROM discovery\nUNION ALL SELECT 11 AS ord, 'route_pause' AS \"Таблица\", 'паузы шлюза (строка gateway) и маршрутов прежнего Hub' AS \"Что хранит\", count(*) AS \"Строк\" FROM route_pause\nUNION ALL SELECT 12 AS ord, 'branch_root' AS \"Таблица\", 'начальные темы' AS \"Что хранит\", count(*) AS \"Строк\" FROM branch_root\nUNION ALL SELECT 13 AS ord, 'branch_policy' AS \"Таблица\", 'ветки, которые запрещено расширять' AS \"Что хранит\", count(*) AS \"Строк\" FROM branch_policy\nUNION ALL SELECT 14 AS ord, 'setting' AS \"Таблица\", 'настройки и состояние сборщика' AS \"Что хранит\", count(*) AS \"Строк\" FROM setting\nORDER BY ord",
+              "rawQueryText": "SELECT 0 AS ord, 'query' AS \"Таблица\", 'фразы и их очередь: состояние, попытки, шаг от начальной темы' AS \"Что хранит\", count(*) AS \"Строк\" FROM query\nUNION ALL SELECT 1 AS ord, 'edge' AS \"Таблица\", 'связи «фраза → соседняя фраза» с датой находки' AS \"Что хранит\", count(*) AS \"Строк\" FROM edge\nUNION ALL SELECT 2 AS ord, 'batch' AS \"Таблица\", 'ответы «интерес за год»: фраза, выход шлюза, время' AS \"Что хранит\", count(*) AS \"Строк\" FROM batch\nUNION ALL SELECT 3 AS ord, 'series' AS \"Таблица\", 'недельные значения интереса (0–100) из этих ответов' AS \"Что хранит\", count(*) AS \"Строк\" FROM series\nUNION ALL SELECT 4 AS ord, 'weight' AS \"Таблица\", 'общий вес фразы (vpn = 1) с нижней и верхней границей' AS \"Что хранит\", count(*) AS \"Строк\" FROM weight\nUNION ALL SELECT 5 AS ord, 'comparison' AS \"Таблица\", 'сами замеры веса: фраза против якоря, исходный ответ' AS \"Что хранит\", count(*) AS \"Строк\" FROM comparison\nUNION ALL SELECT 6 AS ord, 'weight_retry' AS \"Таблица\", 'отложенные замеры веса' AS \"Что хранит\", count(*) AS \"Строк\" FROM weight_retry\nUNION ALL SELECT 7 AS ord, 'related_response' AS \"Таблица\", 'ответы «с чем ещё ищут», исходный ответ' AS \"Что хранит\", count(*) AS \"Строк\" FROM related_response\nUNION ALL SELECT 8 AS ord, 'related_edge' AS \"Таблица\", 'соседние фразы из этих ответов: «чаще всего» и «растут»' AS \"Что хранит\", count(*) AS \"Строк\" FROM related_edge\nUNION ALL SELECT 9 AS ord, 'related_job' AS \"Таблица\", 'очередь «с чем ещё ищут»' AS \"Что хранит\", count(*) AS \"Строк\" FROM related_job\nUNION ALL SELECT 10 AS ord, 'discovery' AS \"Таблица\", 'очередь подсказок поиска Google' AS \"Что хранит\", count(*) AS \"Строк\" FROM discovery\nUNION ALL SELECT 11 AS ord, 'route_pause' AS \"Таблица\", 'паузы шлюза (строка gateway) и маршрутов прежнего Hub' AS \"Что хранит\", count(*) AS \"Строк\" FROM route_pause\nUNION ALL SELECT 12 AS ord, 'branch_root' AS \"Таблица\", 'начальные темы' AS \"Что хранит\", count(*) AS \"Строк\" FROM branch_root\nUNION ALL SELECT 13 AS ord, 'branch_policy' AS \"Таблица\", 'ветки, которые запрещено расширять' AS \"Что хранит\", count(*) AS \"Строк\" FROM branch_policy\nUNION ALL SELECT 14 AS ord, 'setting' AS \"Таблица\", 'настройки и состояние сборщика' AS \"Что хранит\", count(*) AS \"Строк\" FROM setting\nORDER BY ord",
+              "queryType": "table",
+              "timeColumns": []
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "unit": "locale"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ord"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "viz": true,
+                      "legend": true,
+                      "tooltip": true
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Таблица"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 160
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Строк"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 120
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "id": 10,
+          "gridPos": {
+            "x": 0,
+            "y": 47,
+            "w": 24,
+            "h": 12
+          },
+          "timeFrom": "$period",
+          "hideTimeOverride": true
+        }
+      ],
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      }
+    }
+  ]
+}

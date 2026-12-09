@@ -1,0 +1,305 @@
+# Telemetry stack (D-036): Alloy receives OTLP from programs (OpenTelemetry, D-041), Loki keeps the events as logs,
+# Prometheus keeps the numbers as metrics and Tempo keeps the traces (D-046). Grafana :8890 (Windows) reads
+# Loki :3100, Prometheus :9090 and Tempo :3200.
+#
+# - Configs are inline (`configs.<name>.content`, Compose >= 2.23.1): Compose copies them into the
+#   containers, so no container refers to a host path and the project folder can be renamed.
+# - Data lives in the named volumes telemetry_alloy, telemetry_loki, telemetry_prometheus and
+#   telemetry_tempo on the Docker disk, outside Git.
+# - Every port is published on 127.0.0.1 only. Images are pinned to the multi-arch index digest and
+#   never pulled by Compose (pull_policy: never): they are pulled by digest beforehand, deliberately.
+# - Settings that add to the event -> Grafana delay are written out even where they equal the default.
+#
+# Start from the repository root: docker compose -f stack/compose.yaml up -d
+name: telemetry
+
+services:
+  alloy:
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+    pull_policy: never
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    configs:
+      - source: alloy
+        target: /etc/alloy/config.alloy
+    volumes:
+      - alloy:/var/lib/alloy/data
+    ports:
+      - 127.0.0.1:4318:4318    # OTLP/HTTP from programs on the host
+      - 127.0.0.1:12345:12345  # Alloy UI: the pipeline graph and component health
+    depends_on:
+      - loki
+      - prometheus
+      - tempo
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    pull_policy: never
+    command:
+      - -config.file=/etc/loki/config.yaml
+    configs:
+      - source: loki
+        target: /etc/loki/config.yaml
+    volumes:
+      - loki:/loki
+    ports:
+      - 127.0.0.1:3100:3100
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    pull_policy: never
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-otlp-receiver
+      # Tempo's metrics generator writes the service graph and span metrics here (D-046); exemplars
+      # link a point of those metrics to its trace.
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+    configs:
+      - source: prometheus
+        target: /etc/prometheus/prometheus.yml
+    volumes:
+      - prometheus:/prometheus
+    ports:
+      - 127.0.0.1:9090:9090
+    restart: unless-stopped
+
+  # Traces (D-046). Single binary (-target=all): no Kafka, Tempo 3 pushes straight to its live store
+  # and metrics generator. OTLP comes only from Alloy inside the stack network, so only the query
+  # port 3200 is published.
+  tempo:
+    image: grafana/tempo:3.1.1@sha256:64e2fbd56d9c2b3412a4b430a58ea59e91a670b1e75f920a0c702213ad145044
+    pull_policy: never
+    command:
+      - -target=all
+      - -config.file=/etc/tempo/config.yaml
+    configs:
+      - source: tempo
+        target: /etc/tempo/config.yaml
+    volumes:
+      - tempo:/var/tempo
+    ports:
+      - 127.0.0.1:3200:3200
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  alloy:
+  loki:
+  prometheus:
+  tempo:
+
+configs:
+  alloy:
+    content: |
+      // Programs on the host post OTLP/HTTP to 127.0.0.1:4318 (OpenTelemetry SDK, D-041).
+      otelcol.receiver.otlp "kit" {
+        http {
+          endpoint = "0.0.0.0:4318"
+        }
+
+        output {
+          logs    = [otelcol.processor.batch.kit.input]
+          metrics = [otelcol.processor.batch.kit.input]
+          traces  = [otelcol.processor.batch.kit.input]
+        }
+      }
+
+      // 200ms is the documented default of Alloy v1.22. It is part of the event -> Grafana delay.
+      otelcol.processor.batch "kit" {
+        timeout = "200ms"
+
+        output {
+          logs    = [otelcol.exporter.otlphttp.loki.input]
+          metrics = [otelcol.exporter.otlphttp.prometheus.input]
+          traces  = [otelcol.exporter.otlphttp.tempo.input]
+        }
+      }
+
+      // The exporter appends /v1/logs and /v1/metrics to the endpoint.
+      otelcol.exporter.otlphttp "loki" {
+        client {
+          endpoint = "http://loki:3100/otlp"
+        }
+      }
+
+      otelcol.exporter.otlphttp "prometheus" {
+        client {
+          endpoint = "http://prometheus:9090/api/v1/otlp"
+        }
+      }
+
+      // Traces go to Tempo's OTLP/HTTP receiver inside the stack network (D-046).
+      otelcol.exporter.otlphttp "tempo" {
+        client {
+          endpoint = "http://tempo:4318"
+        }
+      }
+
+  loki:
+    content: |
+      auth_enabled: false
+
+      server:
+        http_listen_port: 3100
+        # The querier hands each result to the frontend over this server's gRPC. 3.7.11 caps the server
+        # at 4 MiB, so 5000 Upwork lines (15 MB) failed and the query ended in 504. Raised to the 100 MiB
+        # its gRPC clients (frontend, querier, scheduler) already default to (D-039).
+        grpc_server_max_recv_msg_size: 104857600
+        grpc_server_max_send_msg_size: 104857600
+
+      common:
+        instance_addr: 127.0.0.1
+        path_prefix: /loki
+        storage:
+          filesystem:
+            chunks_directory: /loki/chunks
+            rules_directory: /loki/rules
+        replication_factor: 1
+        ring:
+          kvstore:
+            store: inmemory
+
+      schema_config:
+        configs:
+          - from: 2026-12-01
+            store: tsdb
+            object_store: filesystem
+            schema: v13
+            index:
+              prefix: index_
+              period: 24h
+
+      # Retention runs in the compactor; Loki 3.x needs a delete request store for it.
+      compactor:
+        working_directory: /loki/compactor
+        retention_enabled: true
+        delete_request_store: filesystem
+
+      limits_config:
+        # Logs keep longest (D-059): only what a person reads (errors, pauses, pages given up), under
+        # 1 MB a day. 90 days.
+        retention_period: 2160h
+        # Logs Drilldown needs these four (with pattern_ingester below); 3.7 defaults are written out.
+        allow_structured_metadata: true
+        volume_enabled: true
+        discover_log_levels: true
+        # Only the project is an index label (service_name, service_namespace). The process id
+        # (service.instance.id), host and pid go to structured metadata: one stream per project.
+        otlp_config:
+          resource_attributes:
+            ignore_defaults: true
+            attributes_config:
+              - action: index_label
+                attributes:
+                  - service.name
+                  - service.namespace
+
+      pattern_ingester:
+        enabled: true
+
+      analytics:
+        reporting_enabled: false
+
+  prometheus:
+    content: |
+      global:
+        scrape_interval: 15s
+        evaluation_interval: 15s
+
+      # kit batches records for up to 1 s and Alloy for 200 ms: samples may arrive slightly out of order.
+      # Retention is set here: in Prometheus 3.16 the --storage.tsdb.retention.* flags are deprecated.
+      storage:
+        tsdb:
+          out_of_order_time_window: 30m
+          # Metrics (D-059): counts and times to compare with last week and month, 30 days, but never over
+          # 3 GB of the 5 GB the whole stack may take: the oldest blocks go first.
+          retention:
+            time: 30d
+            size: 3GB
+
+      # service.namespace/service.name become `job` and service.instance.id `instance` without this;
+      # service_name is added so that Prometheus and Loki filter by the same label.
+      otlp:
+        promote_resource_attributes:
+          - service.name
+
+      scrape_configs:
+        - job_name: prometheus
+          static_configs:
+            - targets: [localhost:9090]
+        - job_name: loki
+          static_configs:
+            - targets: [loki:3100]
+        - job_name: alloy
+          static_configs:
+            - targets: [alloy:12345]
+
+  tempo:
+    content: |
+      server:
+        http_listen_port: 3200
+        log_level: warn
+
+      # Alloy is the only sender (D-046).
+      distributor:
+        receivers:
+          otlp:
+            protocols:
+              http:
+                endpoint: 0.0.0.0:4318
+
+      # Service graph and span metrics, written to Prometheus: the map of who calls whom, how often,
+      # how slowly and with which errors, built from the traces themselves.
+      metrics_generator:
+        registry:
+          external_labels:
+            source: tempo
+        storage:
+          path: /var/tempo/generator/wal
+          remote_write:
+            - url: http://prometheus:9090/api/v1/write
+              send_exemplars: true
+
+      storage:
+        trace:
+          backend: local
+          wal:
+            path: /var/tempo/wal
+          local:
+            path: /var/tempo/blocks
+
+      # Traces age fastest (D-059): each page in detail, for what happened today; about 0.2 GB a day.
+      # 3 days. Tempo 3 has no compactor: the backend worker compacts and applies retention.
+      backend_worker:
+        compaction:
+          block_retention: 72h
+      # The scheduler has its own copy (14 days by default); the same 3 days, so neither keeps more.
+      backend_scheduler:
+        provider:
+          compaction:
+            compaction:
+              block_retention: 72h
+
+      overrides:
+        defaults:
+          metrics_generator:
+            processors: [service-graphs, span-metrics]
+            processor:
+              # A page of a collector takes 0.2 s to over a minute through the gateway: the default buckets
+              # stop at 16.4 s, so every slow page fell into one. The kind of page splits the stages by what
+              # is collected (gig, job, project, ...).
+              span_metrics:
+                histogram_buckets: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128]
+                dimensions: [parser.task.kind]
+
+      usage_report:
+        reporting_enabled: false

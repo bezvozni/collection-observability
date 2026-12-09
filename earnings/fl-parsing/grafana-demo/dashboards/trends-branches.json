@@ -1,0 +1,818 @@
+{
+  "uid": "trends-branches",
+  "title": "Ветки Trends",
+  "description": "Карта запросов Google Trends как дерево: какие фразы из каких выросли, где ветки сходятся и как далеко уходят от начальной темы. Только чтение (D-052).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Сейчас",
+      "type": "link",
+      "url": "/d/now?kiosk"
+    },
+    {
+      "title": "Сбор",
+      "type": "link",
+      "url": "/d/collection?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Базы",
+      "type": "link",
+      "url": "/d/databases?kiosk"
+    },
+    {
+      "title": "База Trends",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Ветки Trends",
+      "type": "link",
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки Trends",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
+    },
+    {
+      "title": "База Upwork",
+      "type": "link",
+      "url": "/d/upwork-db?kiosk"
+    },
+    {
+      "title": "База FH",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "Логи",
+      "tooltip": "Logs Drilldown",
+      "type": "link",
+      "url": "/a/grafana-lokiexplore-app/explore",
+      "icon": "doc"
+    },
+    {
+      "title": "Метрики",
+      "tooltip": "Metrics Drilldown",
+      "type": "link",
+      "url": "/a/grafana-metricsdrilldown-app/drilldown",
+      "icon": "bolt"
+    },
+    {
+      "title": "Трассы",
+      "tooltip": "Traces Drilldown",
+      "type": "link",
+      "url": "/a/grafana-exploretraces-app/explore",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Карта запросов сейчас",
+      "description": "«Ветвей от темы» — соседние фразы, которые Google дал для самой начальной темы. «Шагов вглубь» — сколько раз подряд от соседа брали его соседей. «Связей» — все пары «фраза → соседняя фраза»; «перекрёстков» — фраз, к которым Google привёл больше чем от одной фразы. «По теме» — доля фраз, которые оценка сборщика признала близкими к начальной теме, среди уже оценённых.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH v AS (SELECT tier, max(decided_at) FROM decision GROUP BY term)\nSELECT (SELECT count(*) FROM query) AS \"Фраз в карте\",\n  (SELECT count(*) FROM query WHERE depth = 1) AS \"Ветвей от темы\",\n  (SELECT max(depth) FROM query) AS \"Шагов вглубь\",\n  (SELECT count(*) FROM edge) AS \"Связей\",\n  (SELECT count(*) FROM (SELECT child FROM edge GROUP BY child HAVING count(*) > 1)) AS \"Перекрёстков\",\n  (SELECT 1.0 * sum(tier = 'main') / nullif(sum(tier IN ('main', 'lower')), 0) FROM v) AS \"По теме\"\n",
+          "rawQueryText": "WITH v AS (SELECT tier, max(decided_at) FROM decision GROUP BY term)\nSELECT (SELECT count(*) FROM query) AS \"Фраз в карте\",\n  (SELECT count(*) FROM query WHERE depth = 1) AS \"Ветвей от темы\",\n  (SELECT max(depth) FROM query) AS \"Шагов вглубь\",\n  (SELECT count(*) FROM edge) AS \"Связей\",\n  (SELECT count(*) FROM (SELECT child FROM edge GROUP BY child HAVING count(*) > 1)) AS \"Перекрёстков\",\n  (SELECT 1.0 * sum(tier = 'main') / nullif(sum(tier IN ('main', 'lower')), 0) FROM v) AS \"По теме\"\n",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "По теме"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 24
+        }
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Главные ветви: из чего они выросли",
+      "description": "Двадцать самых больших ветвей от начальной темы — фраз, которые Google дал для неё, — и из чего каждая выросла: зелёное — фразы по теме, оранжевое — в стороне от неё (например, «sora sofa» от «sora»), серое — ещё не оценены.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH RECURSIVE\nup(term, anc) AS (SELECT term, term FROM query\n  UNION ALL SELECT u.term, q.parent FROM up u JOIN query q ON q.term = u.anc WHERE q.parent IS NOT NULL),\nsize(term, n) AS (SELECT anc, count(*) FROM up GROUP BY anc),\nnode AS (SELECT q.term, q.parent, q.depth, s.n,\n  printf('%05d', row_number() OVER (PARTITION BY q.parent ORDER BY s.n DESC, q.term)) AS rk\n  FROM query q JOIN size s ON s.term = q.term),\npath(term, key) AS (SELECT term, rk FROM node WHERE parent IS NULL\n  UNION ALL SELECT n.term, p.key || '.' || n.rk FROM node n JOIN path p ON n.parent = p.term),\nseeds(n) AS (SELECT count(*) FROM query WHERE parent IS NULL),\nt AS (SELECT b.term AS branch, b.n AS n, coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = u.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') AS tier\n  FROM node b JOIN up u ON u.anc = b.term AND u.term <> b.term WHERE b.depth = 1)\nSELECT branch AS \"Ветка\", sum(tier = 'по теме') AS \"по теме\", sum(tier = 'в стороне') AS \"в стороне\",\n  sum(tier = 'не оценены') AS \"не оценены\"\nFROM t GROUP BY branch ORDER BY max(n) DESC, branch LIMIT 20",
+          "rawQueryText": "WITH RECURSIVE\nup(term, anc) AS (SELECT term, term FROM query\n  UNION ALL SELECT u.term, q.parent FROM up u JOIN query q ON q.term = u.anc WHERE q.parent IS NOT NULL),\nsize(term, n) AS (SELECT anc, count(*) FROM up GROUP BY anc),\nnode AS (SELECT q.term, q.parent, q.depth, s.n,\n  printf('%05d', row_number() OVER (PARTITION BY q.parent ORDER BY s.n DESC, q.term)) AS rk\n  FROM query q JOIN size s ON s.term = q.term),\npath(term, key) AS (SELECT term, rk FROM node WHERE parent IS NULL\n  UNION ALL SELECT n.term, p.key || '.' || n.rk FROM node n JOIN path p ON n.parent = p.term),\nseeds(n) AS (SELECT count(*) FROM query WHERE parent IS NULL),\nt AS (SELECT b.term AS branch, b.n AS n, coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = u.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') AS tier\n  FROM node b JOIN up u ON u.anc = b.term AND u.term <> b.term WHERE b.depth = 1)\nSELECT branch AS \"Ветка\", sum(tier = 'по теме') AS \"по теме\", sum(tier = 'в стороне') AS \"в стороне\",\n  sum(tier = 'не оценены') AS \"не оценены\"\nFROM t GROUP BY branch ORDER BY max(n) DESC, branch LIMIT 20",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "по теме"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "в стороне"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "не оценены"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Ветка",
+        "orientation": "horizontal",
+        "stacking": "normal",
+        "showValue": "never",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 14,
+        "h": 12
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "С каждым шагом — дальше от темы",
+      "description": "Доля фраз каждого шага: по теме, в стороне от неё, ещё не оценены. Чем дальше от начальной темы, тем чаще соседние запросы уводят к другим темам.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH t AS (SELECT q.depth, coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = q.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') AS tier FROM query q),\nc AS (SELECT depth, sum(tier = 'по теме') AS m, sum(tier = 'в стороне') AS l, count(*) AS n FROM t GROUP BY depth)\nSELECT printf('%d', depth) AS \"Шаг\", 1.0 * m / n AS \"по теме\", 1.0 * l / n AS \"в стороне\",\n  1.0 * (n - m - l) / n AS \"не оценены\"\nFROM c ORDER BY depth",
+          "rawQueryText": "WITH t AS (SELECT q.depth, coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = q.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') AS tier FROM query q),\nc AS (SELECT depth, sum(tier = 'по теме') AS m, sum(tier = 'в стороне') AS l, count(*) AS n FROM t GROUP BY depth)\nSELECT printf('%d', depth) AS \"Шаг\", 1.0 * m / n AS \"по теме\", 1.0 * l / n AS \"в стороне\",\n  1.0 * (n - m - l) / n AS \"не оценены\"\nFROM c ORDER BY depth",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "по теме"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "в стороне"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "не оценены"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Шаг"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Шаг",
+        "orientation": "vertical",
+        "stacking": "normal",
+        "showValue": "never",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 14,
+        "y": 3,
+        "w": 10,
+        "h": 12
+      }
+    },
+    {
+      "type": "row",
+      "title": "Как растёт карта: шаги и перекрёстки",
+      "collapsed": false,
+      "panels": [],
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Как далеко фразы от начальной темы",
+      "description": "Шаг 0 — начальная тема, шаг 1 — её соседи, шаг 2 — соседи соседей и так далее. Зелёное — уже измерены, синее — ждут в очереди, красное — не удалось после пяти попыток. Чем дальше шаг, тем больше ждёт: карта растёт быстрее, чем её успевают измерить.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT printf('%d', depth) AS \"Шаг\", sum(state = 'done') AS \"измерены\",\n  sum(state IN ('pending', 'running')) AS \"ждут\", sum(state = 'failed') AS \"не удалось\"\nFROM query GROUP BY depth ORDER BY depth",
+          "rawQueryText": "SELECT printf('%d', depth) AS \"Шаг\", sum(state = 'done') AS \"измерены\",\n  sum(state IN ('pending', 'running')) AS \"ждут\", sum(state = 'failed') AS \"не удалось\"\nFROM query GROUP BY depth ORDER BY depth",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "stacking": "normal"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "измерены"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ждут"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "не удалось"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Шаг",
+        "orientation": "vertical",
+        "stacking": "normal",
+        "showValue": "never",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Перекрёстки: куда Google приводит отовсюду",
+      "description": "Фразы, к которым Google привёл от наибольшего числа разных фраз карты. Это узлы, где ветки сходятся: главные запросы темы.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT child AS \"Фраза\", count(*) AS \"Ведут сюда\" FROM edge GROUP BY child\nHAVING count(*) > 1 ORDER BY 2 DESC, 1 LIMIT 15",
+          "rawQueryText": "SELECT child AS \"Фраза\", count(*) AS \"Ведут сюда\" FROM edge GROUP BY child\nHAVING count(*) > 1 ORDER BY 2 DESC, 1 LIMIT 15",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^Ведут сюда$/"
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "row",
+      "title": "Все фразы деревом",
+      "collapsed": false,
+      "panels": [],
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Карта запросов деревом",
+      "description": "Все фразы по веткам: под каждой — фразы, найденные от неё, бóльшая ветка выше. «Доля ветки выше» — какую часть ветки над фразой составляет её собственная ветка; «выросло» — сколько фраз в ветке под фразой; «ведут сюда» — от скольких фраз Google к ней привёл; «близость» — насколько фраза по смыслу близка к начальной теме (100 % — совпадает); «оценка» — решение сборщика; «измерена» — есть ли уже её интерес за год.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH RECURSIVE\nup(term, anc) AS (SELECT term, term FROM query\n  UNION ALL SELECT u.term, q.parent FROM up u JOIN query q ON q.term = u.anc WHERE q.parent IS NOT NULL),\nsize(term, n) AS (SELECT anc, count(*) FROM up GROUP BY anc),\nnode AS (SELECT q.term, q.parent, q.depth, s.n,\n  printf('%05d', row_number() OVER (PARTITION BY q.parent ORDER BY s.n DESC, q.term)) AS rk\n  FROM query q JOIN size s ON s.term = q.term),\npath(term, key) AS (SELECT term, rk FROM node WHERE parent IS NULL\n  UNION ALL SELECT n.term, p.key || '.' || n.rk FROM node n JOIN path p ON n.parent = p.term),\nseeds(n) AS (SELECT count(*) FROM query WHERE parent IS NULL)\nSELECT CASE WHEN n.depth = 0 THEN n.term ELSE substr('                                                            ', 1, 3 * (n.depth - 1)) || '└ ' || n.term END\n    AS \"Фраза\",\n  n.depth AS \"Шаг\", 1.0 * n.n / coalesce(ps.n, n.n) AS \"Доля ветки выше\", n.n - 1 AS \"Выросло\",\n  (SELECT count(*) FROM edge e WHERE e.child = n.term) AS \"Ведут сюда\",\n  (SELECT value FROM mark WHERE +name = 'embed' AND term = n.term ORDER BY at DESC LIMIT 1) AS \"Близость\",\n  coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = n.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') AS \"Оценка\",\n  CASE q.state WHEN 'done' THEN 'да' WHEN 'failed' THEN 'не удалось' ELSE 'ждёт' END AS \"Измерена\"\nFROM path p JOIN node n ON n.term = p.term JOIN query q ON q.term = n.term LEFT JOIN size ps ON ps.term = n.parent\nORDER BY p.key",
+          "rawQueryText": "WITH RECURSIVE\nup(term, anc) AS (SELECT term, term FROM query\n  UNION ALL SELECT u.term, q.parent FROM up u JOIN query q ON q.term = u.anc WHERE q.parent IS NOT NULL),\nsize(term, n) AS (SELECT anc, count(*) FROM up GROUP BY anc),\nnode AS (SELECT q.term, q.parent, q.depth, s.n,\n  printf('%05d', row_number() OVER (PARTITION BY q.parent ORDER BY s.n DESC, q.term)) AS rk\n  FROM query q JOIN size s ON s.term = q.term),\npath(term, key) AS (SELECT term, rk FROM node WHERE parent IS NULL\n  UNION ALL SELECT n.term, p.key || '.' || n.rk FROM node n JOIN path p ON n.parent = p.term),\nseeds(n) AS (SELECT count(*) FROM query WHERE parent IS NULL)\nSELECT CASE WHEN n.depth = 0 THEN n.term ELSE substr('                                                            ', 1, 3 * (n.depth - 1)) || '└ ' || n.term END\n    AS \"Фраза\",\n  n.depth AS \"Шаг\", 1.0 * n.n / coalesce(ps.n, n.n) AS \"Доля ветки выше\", n.n - 1 AS \"Выросло\",\n  (SELECT count(*) FROM edge e WHERE e.child = n.term) AS \"Ведут сюда\",\n  (SELECT value FROM mark WHERE +name = 'embed' AND term = n.term ORDER BY at DESC LIMIT 1) AS \"Близость\",\n  coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = n.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') AS \"Оценка\",\n  CASE q.state WHEN 'done' THEN 'да' WHEN 'failed' THEN 'не удалось' ELSE 'ждёт' END AS \"Измерена\"\nFROM path p JOIN node n ON n.term = p.term JOIN query q ON q.term = n.term LEFT JOIN size ps ON ps.term = n.parent\nORDER BY p.key",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Шаг"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 56
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Доля ветки выше"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Выросло"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ведут сюда"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Близость"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Оценка"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 104
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "по теме": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "в стороне": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "не оценены": {
+                        "color": "#8e8e8e",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Измерена"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 96
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 8,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 16
+      }
+    }
+  ]
+}

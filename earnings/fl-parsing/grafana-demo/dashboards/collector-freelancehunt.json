@@ -1,0 +1,2430 @@
+{
+  "uid": "collector-freelancehunt",
+  "title": "Сборщик Freelancehunt",
+  "description": "Работа сборщика Freelancehunt за выбранный период по этапам и видам страниц, из его OpenTelemetry (D-057).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "period",
+        "label": "Период",
+        "query": "1 ч : 1h,6 ч : 6h,12 ч : 12h,сутки : 24h,неделя : 7d",
+        "current": {
+          "text": "6 ч",
+          "value": "6h"
+        },
+        "options": [
+          {
+            "text": "1 ч",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6 ч",
+            "value": "6h",
+            "selected": true
+          },
+          {
+            "text": "12 ч",
+            "value": "12h",
+            "selected": false
+          },
+          {
+            "text": "сутки",
+            "value": "24h",
+            "selected": false
+          },
+          {
+            "text": "неделя",
+            "value": "7d",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Сейчас",
+      "type": "link",
+      "url": "/d/now?kiosk"
+    },
+    {
+      "title": "Сбор",
+      "type": "link",
+      "url": "/d/collection?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Базы",
+      "type": "link",
+      "url": "/d/databases?kiosk"
+    },
+    {
+      "title": "База Trends",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Ветки Trends",
+      "type": "link",
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки Trends",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
+    },
+    {
+      "title": "База Upwork",
+      "type": "link",
+      "url": "/d/upwork-db?kiosk"
+    },
+    {
+      "title": "База FH",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "Логи",
+      "tooltip": "Logs Drilldown",
+      "type": "link",
+      "url": "/a/grafana-lokiexplore-app/explore",
+      "icon": "doc"
+    },
+    {
+      "title": "Метрики",
+      "tooltip": "Metrics Drilldown",
+      "type": "link",
+      "url": "/a/grafana-metricsdrilldown-app/drilldown",
+      "icon": "bolt"
+    },
+    {
+      "title": "Трассы",
+      "tooltip": "Traces Drilldown",
+      "type": "link",
+      "url": "/a/grafana-exploretraces-app/explore",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Freelancehunt: за период",
+      "description": "Сколько страниц собрал сборщик за выбранный период и чем кончилась каждая: новое — записана новая версия; без изменений — страница та же; снята — 404 или 410; повтор — сбой, сборщик повторит; брошена — попытки кончились; отложена — шлюз был недоступен, это ожидание, не сбой. Исходы показаны, только если были. Записей — сколько записей легло в базу. Можно собрать — сколько страниц очереди можно взять прямо сейчас. Страница p95 — 95 % страниц собраны быстрее (из трасс).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "страниц",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\"}[$__range])))"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "новое",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"done\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "без изменений",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"unchanged\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "снята",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"unavailable\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "повтор",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"retry\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "брошена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"failed\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "отложена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"postponed\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "записей",
+          "expr": "sum(round(increase(parser_records_saved_total{job=\"coding-agents/parser-freelancehunt\"}[$__range])))"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "можно собрать",
+          "expr": "sum(parser_queue_ready{job=\"coding-agents/parser-freelancehunt\"})"
+        },
+        {
+          "refId": "J",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "страница p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(traces_spanmetrics_latency_bucket{service=\"parser-freelancehunt\", span_name=\"collect page\"}[$__range])))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "H"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "I"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "J"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 22
+        }
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Freelancehunt: этапы страницы",
+      "description": "Каждый этап, через который проходит страница, по порядку, за выбранный период, из трасс сборщика: сколько раз был, сколько в минуту, доля сбоев (красным — больше 5 %), медиана и p95 времени. «Страница целиком» и «файл целиком» — весь путь от задачи до записи.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(round(sum by (span_name) (increase(traces_spanmetrics_calls_total{service=\"parser-freelancehunt\", span_name=~\"wait queue|take task|wait gateway|fetch page|parse page|save records|collect page|fetch file|save file|collect file\"}[$__range]))), \"Этап\", \"$1\", \"span_name\", \"(.*)\"), \"Этап\", \"ждать очередь\", \"span_name\", \"wait queue\"), \"Этап\", \"взять задачу\", \"span_name\", \"take task\"), \"Этап\", \"ждать шлюз\", \"span_name\", \"wait gateway\"), \"Этап\", \"загрузить через шлюз\", \"span_name\", \"fetch page\"), \"Этап\", \"разобрать\", \"span_name\", \"parse page\"), \"Этап\", \"записать в базу\", \"span_name\", \"save records\"), \"Этап\", \"страница целиком\", \"span_name\", \"collect page\"), \"Этап\", \"загрузить файл\", \"span_name\", \"fetch file\"), \"Этап\", \"сохранить файл\", \"span_name\", \"save file\"), \"Этап\", \"файл целиком\", \"span_name\", \"collect file\"), \"n\", \"99\", \"span_name\", \".*\"), \"n\", \"00\", \"span_name\", \"wait queue\"), \"n\", \"01\", \"span_name\", \"take task\"), \"n\", \"02\", \"span_name\", \"wait gateway\"), \"n\", \"03\", \"span_name\", \"fetch page\"), \"n\", \"04\", \"span_name\", \"parse page\"), \"n\", \"05\", \"span_name\", \"save records\"), \"n\", \"06\", \"span_name\", \"collect page\"), \"n\", \"07\", \"span_name\", \"fetch file\"), \"n\", \"08\", \"span_name\", \"save file\"), \"n\", \"09\", \"span_name\", \"collect file\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (span_name) (rate(traces_spanmetrics_calls_total{service=\"parser-freelancehunt\", span_name=~\"wait queue|take task|wait gateway|fetch page|parse page|save records|collect page|fetch file|save file|collect file\"}[$__range])) * 60, \"Этап\", \"$1\", \"span_name\", \"(.*)\"), \"Этап\", \"ждать очередь\", \"span_name\", \"wait queue\"), \"Этап\", \"взять задачу\", \"span_name\", \"take task\"), \"Этап\", \"ждать шлюз\", \"span_name\", \"wait gateway\"), \"Этап\", \"загрузить через шлюз\", \"span_name\", \"fetch page\"), \"Этап\", \"разобрать\", \"span_name\", \"parse page\"), \"Этап\", \"записать в базу\", \"span_name\", \"save records\"), \"Этап\", \"страница целиком\", \"span_name\", \"collect page\"), \"Этап\", \"загрузить файл\", \"span_name\", \"fetch file\"), \"Этап\", \"сохранить файл\", \"span_name\", \"save file\"), \"Этап\", \"файл целиком\", \"span_name\", \"collect file\"), \"n\", \"99\", \"span_name\", \".*\"), \"n\", \"00\", \"span_name\", \"wait queue\"), \"n\", \"01\", \"span_name\", \"take task\"), \"n\", \"02\", \"span_name\", \"wait gateway\"), \"n\", \"03\", \"span_name\", \"fetch page\"), \"n\", \"04\", \"span_name\", \"parse page\"), \"n\", \"05\", \"span_name\", \"save records\"), \"n\", \"06\", \"span_name\", \"collect page\"), \"n\", \"07\", \"span_name\", \"fetch file\"), \"n\", \"08\", \"span_name\", \"save file\"), \"n\", \"09\", \"span_name\", \"collect file\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((sum by (span_name) (increase(traces_spanmetrics_calls_total{service=\"parser-freelancehunt\", span_name=~\"wait queue|take task|wait gateway|fetch page|parse page|save records|collect page|fetch file|save file|collect file\", status_code=\"STATUS_CODE_ERROR\"}[$__range])) or 0 * sum by (span_name) (increase(traces_spanmetrics_calls_total{service=\"parser-freelancehunt\", span_name=~\"wait queue|take task|wait gateway|fetch page|parse page|save records|collect page|fetch file|save file|collect file\"}[$__range]))) / sum by (span_name) (increase(traces_spanmetrics_calls_total{service=\"parser-freelancehunt\", span_name=~\"wait queue|take task|wait gateway|fetch page|parse page|save records|collect page|fetch file|save file|collect file\"}[$__range])), \"Этап\", \"$1\", \"span_name\", \"(.*)\"), \"Этап\", \"ждать очередь\", \"span_name\", \"wait queue\"), \"Этап\", \"взять задачу\", \"span_name\", \"take task\"), \"Этап\", \"ждать шлюз\", \"span_name\", \"wait gateway\"), \"Этап\", \"загрузить через шлюз\", \"span_name\", \"fetch page\"), \"Этап\", \"разобрать\", \"span_name\", \"parse page\"), \"Этап\", \"записать в базу\", \"span_name\", \"save records\"), \"Этап\", \"страница целиком\", \"span_name\", \"collect page\"), \"Этап\", \"загрузить файл\", \"span_name\", \"fetch file\"), \"Этап\", \"сохранить файл\", \"span_name\", \"save file\"), \"Этап\", \"файл целиком\", \"span_name\", \"collect file\"), \"n\", \"99\", \"span_name\", \".*\"), \"n\", \"00\", \"span_name\", \"wait queue\"), \"n\", \"01\", \"span_name\", \"take task\"), \"n\", \"02\", \"span_name\", \"wait gateway\"), \"n\", \"03\", \"span_name\", \"fetch page\"), \"n\", \"04\", \"span_name\", \"parse page\"), \"n\", \"05\", \"span_name\", \"save records\"), \"n\", \"06\", \"span_name\", \"collect page\"), \"n\", \"07\", \"span_name\", \"fetch file\"), \"n\", \"08\", \"span_name\", \"save file\"), \"n\", \"09\", \"span_name\", \"collect file\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(histogram_quantile(0.5, sum by (span_name, le) (increase(traces_spanmetrics_latency_bucket{service=\"parser-freelancehunt\", span_name=~\"wait queue|take task|wait gateway|fetch page|parse page|save records|collect page|fetch file|save file|collect file\"}[$__range]))), \"Этап\", \"$1\", \"span_name\", \"(.*)\"), \"Этап\", \"ждать очередь\", \"span_name\", \"wait queue\"), \"Этап\", \"взять задачу\", \"span_name\", \"take task\"), \"Этап\", \"ждать шлюз\", \"span_name\", \"wait gateway\"), \"Этап\", \"загрузить через шлюз\", \"span_name\", \"fetch page\"), \"Этап\", \"разобрать\", \"span_name\", \"parse page\"), \"Этап\", \"записать в базу\", \"span_name\", \"save records\"), \"Этап\", \"страница целиком\", \"span_name\", \"collect page\"), \"Этап\", \"загрузить файл\", \"span_name\", \"fetch file\"), \"Этап\", \"сохранить файл\", \"span_name\", \"save file\"), \"Этап\", \"файл целиком\", \"span_name\", \"collect file\"), \"n\", \"99\", \"span_name\", \".*\"), \"n\", \"00\", \"span_name\", \"wait queue\"), \"n\", \"01\", \"span_name\", \"take task\"), \"n\", \"02\", \"span_name\", \"wait gateway\"), \"n\", \"03\", \"span_name\", \"fetch page\"), \"n\", \"04\", \"span_name\", \"parse page\"), \"n\", \"05\", \"span_name\", \"save records\"), \"n\", \"06\", \"span_name\", \"collect page\"), \"n\", \"07\", \"span_name\", \"fetch file\"), \"n\", \"08\", \"span_name\", \"save file\"), \"n\", \"09\", \"span_name\", \"collect file\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(histogram_quantile(0.95, sum by (span_name, le) (increase(traces_spanmetrics_latency_bucket{service=\"parser-freelancehunt\", span_name=~\"wait queue|take task|wait gateway|fetch page|parse page|save records|collect page|fetch file|save file|collect file\"}[$__range]))), \"Этап\", \"$1\", \"span_name\", \"(.*)\"), \"Этап\", \"ждать очередь\", \"span_name\", \"wait queue\"), \"Этап\", \"взять задачу\", \"span_name\", \"take task\"), \"Этап\", \"ждать шлюз\", \"span_name\", \"wait gateway\"), \"Этап\", \"загрузить через шлюз\", \"span_name\", \"fetch page\"), \"Этап\", \"разобрать\", \"span_name\", \"parse page\"), \"Этап\", \"записать в базу\", \"span_name\", \"save records\"), \"Этап\", \"страница целиком\", \"span_name\", \"collect page\"), \"Этап\", \"загрузить файл\", \"span_name\", \"fetch file\"), \"Этап\", \"сохранить файл\", \"span_name\", \"save file\"), \"Этап\", \"файл целиком\", \"span_name\", \"collect file\"), \"n\", \"99\", \"span_name\", \".*\"), \"n\", \"00\", \"span_name\", \"wait queue\"), \"n\", \"01\", \"span_name\", \"take task\"), \"n\", \"02\", \"span_name\", \"wait gateway\"), \"n\", \"03\", \"span_name\", \"fetch page\"), \"n\", \"04\", \"span_name\", \"parse page\"), \"n\", \"05\", \"span_name\", \"save records\"), \"n\", \"06\", \"span_name\", \"collect page\"), \"n\", \"07\", \"span_name\", \"fetch file\"), \"n\", \"08\", \"span_name\", \"save file\"), \"n\", \"09\", \"span_name\", \"collect file\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 60
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Этап"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "В минуту"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сбоев"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.0001
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.05
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "·",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Медиана"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "n"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "span_name": true,
+              "n": true
+            },
+            "indexByName": {
+              "Этап": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5
+            },
+            "renameByName": {
+              "Value #A": "Всего",
+              "Value #B": "В минуту",
+              "Value #C": "Сбоев",
+              "Value #D": "Медиана",
+              "Value #E": "p95"
+            }
+          }
+        }
+      ],
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 11,
+        "h": 12
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Freelancehunt: чем заняты работники",
+      "description": "Сколько работников сборщика в среднем одновременно делают каждое дело, по пятиминуткам. Высота — сколько работников заняты всего; синее — загрузка через шлюз, фиолетовое и зелёное — разбор и запись, оранжевое — ждут недоступный шлюз, серое — ждут пустую очередь, им нечего делать. Из трасс: секунды этапов за секунду времени, скользящее среднее за 15 минут: трассы долгих этапов приходят, когда этап кончился.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_latency_sum{service=\"parser-freelancehunt\", span_name=\"fetch page\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "загрузить через шлюз"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_latency_sum{service=\"parser-freelancehunt\", span_name=\"fetch file\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "загрузить файл"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_latency_sum{service=\"parser-freelancehunt\", span_name=\"parse page\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "разобрать"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_latency_sum{service=\"parser-freelancehunt\", span_name=\"save records\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "записать в базу"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_latency_sum{service=\"parser-freelancehunt\", span_name=\"save file\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "сохранить файл"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_latency_sum{service=\"parser-freelancehunt\", span_name=\"take task\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "взять задачу"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_latency_sum{service=\"parser-freelancehunt\", span_name=\"wait gateway\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "ждать шлюз"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(traces_spanmetrics_latency_sum{service=\"parser-freelancehunt\", span_name=\"wait queue\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "ждать очередь"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 70,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "H"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m",
+      "id": 3,
+      "gridPos": {
+        "x": 11,
+        "y": 3,
+        "w": 13,
+        "h": 12
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Freelancehunt: виды страниц",
+      "description": "Каждый вид страницы за выбранный период: чем кончились страницы (· — не было), сколько записей легло в базу, p95 времени страницы целиком (из трасс, с 07.12 22:30), и очередь сейчас: можно собрать — готовы прямо сейчас; ждут всего — в очереди, включая те, чей срок ещё не пришёл; собрано всего — прочитаны хотя бы раз.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"done\"}[$__range]))), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"unchanged\"}[$__range]))), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"unavailable\"}[$__range]))), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"retry\"}[$__range]))), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"failed\"}[$__range]))), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"postponed\"}[$__range]))), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (round(increase(parser_records_saved_total{job=\"coding-agents/parser-freelancehunt\"}[$__range]))), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(histogram_quantile(0.95, sum by (parser_task_kind, le) (increase(traces_spanmetrics_latency_bucket{service=\"parser-freelancehunt\", parser_task_kind!=\"\", span_name=~\"collect page|collect file\"}[$__range]))), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (parser_queue_ready{job=\"coding-agents/parser-freelancehunt\"}), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "J",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (parser_queue_size{job=\"coding-agents/parser-freelancehunt\", parser_queue_status=\"pending\"}), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "K",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind) (parser_queue_size{job=\"coding-agents/parser-freelancehunt\", parser_queue_status=\"done\"}), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 60
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Вид"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "новое"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "·",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "без изменений"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "·",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "снята"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "·",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "повтор"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "·",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "брошена"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "·",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "отложена"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "·",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "записей"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "·",
+                        "color": "#8e8e8e",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "parser_task_kind": true
+            },
+            "indexByName": {
+              "Вид": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6,
+              "Value #G": 7,
+              "Value #H": 8,
+              "Value #I": 9,
+              "Value #J": 10,
+              "Value #K": 11
+            },
+            "renameByName": {
+              "Value #A": "новое",
+              "Value #B": "без изменений",
+              "Value #C": "снята",
+              "Value #D": "повтор",
+              "Value #E": "брошена",
+              "Value #F": "отложена",
+              "Value #G": "записей",
+              "Value #H": "p95",
+              "Value #I": "можно собрать",
+              "Value #J": "ждут всего",
+              "Value #K": "собрано всего"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "собрано всего",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 10
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Freelancehunt: страниц в минуту по исходам",
+      "description": "Сколько страниц в минуту кончилось каждым исходом. Линии не сложены: каждая — своё число. Шкала логарифмическая: всплеск повторов не прижимает к нулю редкие исходы.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (parser_outcome) (rate(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\"}[$__rate_interval])) * 60",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{parser_outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "done"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "новое"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unchanged"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "без изменений"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unavailable"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "снята"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "retry"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "повтор"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "брошена"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "postponed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "отложена"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Freelancehunt: можно собрать по видам",
+      "description": "Сколько страниц каждого вида можно взять прямо сейчас — настоящий хвост работы. Растёт — страниц находится больше, чем сборщик успевает; падает — догоняет. Шкала логарифмическая: тысячи файлов не прижимают к нулю единицы гигов.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (\"Вид\") (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(parser_queue_ready{job=\"coding-agents/parser-freelancehunt\"}, \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\"))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{Вид}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "max",
+            "lastNotNull"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Freelancehunt: сбои по причинам",
+      "description": "Почему страницы ушли на повтор или были брошены, за выбранный период: вид страницы, исход и причина. Число — HTTP-статус сайта; request_failed:… — запрос через шлюз не прошёл (таймаут, соединение, прокси); ParseError — страница пришла, но не разобралась; attempts_exhausted — шлюз исчерпал попытки.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (parser_task_kind, parser_outcome, error_type) (round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=~\"retry|failed\", error_type!=\"\"}[$__range]))) > 0, \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 60
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Исход"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "done": {
+                        "text": "новое",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "unchanged": {
+                        "text": "без изменений",
+                        "color": "text",
+                        "index": 1
+                      },
+                      "unavailable": {
+                        "text": "снята",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "retry": {
+                        "text": "повтор",
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "failed": {
+                        "text": "брошена",
+                        "color": "red",
+                        "index": 4
+                      },
+                      "postponed": {
+                        "text": "отложена",
+                        "color": "blue",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Вид"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сколько"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "parser_task_kind": true
+            },
+            "indexByName": {
+              "Вид": 0,
+              "parser_outcome": 1,
+              "error_type": 2,
+              "Value": 3
+            },
+            "renameByName": {
+              "parser_outcome": "Исход",
+              "error_type": "Причина",
+              "Value": "Сколько"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Сколько",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 12,
+        "h": 9
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Freelancehunt: последние сбои",
+      "description": "Последние 30 страниц за выбранный период, на которых этап кончился ошибкой или страница брошена, из трасс: вид, исход, причина, длительность, страница. Время открывает трассу: видно, на каком этапе и почему.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"parser-freelancehunt\" && name=\"collect page\" && (status = error || span.parser.outcome = \"failed\")} | select(span.parser.task.kind, span.parser.outcome, span.error.type, span.url.full) with (most_recent=true)",
+          "limit": 30,
+          "spss": 1,
+          "tableType": "spans"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Время"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Трасса страницы",
+                    "url": "",
+                    "internal": {
+                      "query": {
+                        "query": "${__data.fields.traceIdHidden}",
+                        "queryType": "traceql"
+                      },
+                      "datasourceUid": "tempo",
+                      "datasourceName": "Tempo"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Вид"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "directory": {
+                        "text": "каталог",
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "listing": {
+                        "text": "выдача",
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "search": {
+                        "text": "выдача",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "head": {
+                        "text": "свежая выдача",
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "feed": {
+                        "text": "лента API",
+                        "color": "purple",
+                        "index": 4
+                      },
+                      "gig": {
+                        "text": "гиг",
+                        "color": "green",
+                        "index": 5
+                      },
+                      "job": {
+                        "text": "заказ",
+                        "color": "green",
+                        "index": 6
+                      },
+                      "project": {
+                        "text": "проект",
+                        "color": "green",
+                        "index": 7
+                      },
+                      "seller": {
+                        "text": "продавец",
+                        "color": "blue",
+                        "index": 8
+                      },
+                      "freelancer": {
+                        "text": "фрилансер",
+                        "color": "blue",
+                        "index": 9
+                      },
+                      "employer": {
+                        "text": "заказчик",
+                        "color": "blue",
+                        "index": 10
+                      },
+                      "reviews": {
+                        "text": "отзывы",
+                        "color": "yellow",
+                        "index": 11
+                      },
+                      "portfolio": {
+                        "text": "портфолио",
+                        "color": "orange",
+                        "index": 12
+                      },
+                      "work": {
+                        "text": "работа",
+                        "color": "orange",
+                        "index": 13
+                      },
+                      "category": {
+                        "text": "категория",
+                        "color": "text",
+                        "index": 14
+                      },
+                      "media": {
+                        "text": "файл",
+                        "color": "#8e8e8e",
+                        "index": 15
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 89
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Исход"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "done": {
+                        "text": "новое",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "unchanged": {
+                        "text": "без изменений",
+                        "color": "text",
+                        "index": 1
+                      },
+                      "unavailable": {
+                        "text": "снята",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "retry": {
+                        "text": "повтор",
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "failed": {
+                        "text": "брошена",
+                        "color": "red",
+                        "index": 4
+                      },
+                      "postponed": {
+                        "text": "отложена",
+                        "color": "blue",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 117
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Страница"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть на площадке",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 80
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^https?://[^/]+(.*)$",
+                      "result": {
+                        "text": "$1",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Длится"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ns"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 63
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Причина"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 223
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "time",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "traceService": true,
+              "traceName": true,
+              "name": true,
+              "service.name": true,
+              "spanID": true,
+              "status": true
+            },
+            "indexByName": {
+              "Start time": 0,
+              "parser.task.kind": 1,
+              "parser.outcome": 2,
+              "error.type": 3,
+              "Duration": 4,
+              "url.full": 5
+            },
+            "renameByName": {
+              "Start time": "Время",
+              "parser.task.kind": "Вид",
+              "parser.outcome": "Исход",
+              "error.type": "Причина",
+              "Duration": "Длится",
+              "url.full": "Страница"
+            }
+          }
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "x": 12,
+        "y": 33,
+        "w": 12,
+        "h": 9
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Freelancehunt: важное за сутки",
+      "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"parser-freelancehunt\"} | line_format `{{ if eq .severity_text \"ERROR\" }}✖ {{ else if hasPrefix \"WARN\" .severity_text }}⚠ {{ end }}{{ __line__ }}`",
+          "queryType": "range",
+          "maxLines": 100,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:DD.MM HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Line"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^✖",
+                      "result": {
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^⚠",
+                      "result": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Трасса"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".+",
+                      "result": {
+                        "text": "трасса",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": false,
+        "cellHeight": "sm"
+      },
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "labels": true,
+              "tsNs": true,
+              "labelTypes": true,
+              "id": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "Line": 1,
+              "Трасса": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Time",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 9
+      }
+    }
+  ]
+}

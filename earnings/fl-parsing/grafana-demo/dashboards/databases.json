@@ -1,0 +1,485 @@
+{
+  "uid": "databases",
+  "title": "Базы",
+  "description": "Новые и изменённые записи баз трёх площадок, только чтение (D-033).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "period",
+        "label": "Период",
+        "query": "1 ч : 1h,6 ч : 6h,12 ч : 12h,сутки : 24h,неделя : 7d",
+        "current": {
+          "text": "6 ч",
+          "value": "6h"
+        },
+        "options": [
+          {
+            "text": "1 ч",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6 ч",
+            "value": "6h",
+            "selected": true
+          },
+          {
+            "text": "12 ч",
+            "value": "12h",
+            "selected": false
+          },
+          {
+            "text": "сутки",
+            "value": "24h",
+            "selected": false
+          },
+          {
+            "text": "неделя",
+            "value": "7d",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false
+      },
+      {
+        "type": "datasource",
+        "name": "platform",
+        "label": "Площадка",
+        "query": "frser-sqlite-datasource",
+        "regex": "/^(Freelancehunt|Fiverr|Upwork)$/",
+        "current": {
+          "text": "Upwork",
+          "value": "upwork"
+        },
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "refresh": 1
+      },
+      {
+        "type": "query",
+        "name": "table",
+        "label": "Таблица",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "${platform}"
+        },
+        "query": "SELECT m.name FROM sqlite_master m WHERE m.type = 'table' AND EXISTS (\n  SELECT 1 FROM pragma_table_info(m.name) p WHERE p.name IN ('first_seen_at','observed_at','added_at','downloaded_at'))\nORDER BY m.name NOT LIKE '%\\_version' ESCAPE '\\', m.name",
+        "definition": "SELECT m.name FROM sqlite_master m WHERE m.type = 'table' AND EXISTS (\n  SELECT 1 FROM pragma_table_info(m.name) p WHERE p.name IN ('first_seen_at','observed_at','added_at','downloaded_at'))\nORDER BY m.name NOT LIKE '%\\_version' ESCAPE '\\', m.name",
+        "refresh": 1,
+        "sort": 0,
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "job_version",
+          "value": "job_version"
+        }
+      },
+      {
+        "type": "query",
+        "name": "tcol",
+        "label": "Столбец времени",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "${platform}"
+        },
+        "query": "SELECT name FROM pragma_table_info('${table}') WHERE name IN ('first_seen_at','observed_at','added_at','downloaded_at')\nORDER BY CASE name WHEN 'first_seen_at' THEN 0 WHEN 'observed_at' THEN 1 WHEN 'added_at' THEN 2 WHEN 'downloaded_at' THEN 3 END LIMIT 1",
+        "definition": "SELECT name FROM pragma_table_info('${table}') WHERE name IN ('first_seen_at','observed_at','added_at','downloaded_at')\nORDER BY CASE name WHEN 'first_seen_at' THEN 0 WHEN 'observed_at' THEN 1 WHEN 'added_at' THEN 2 WHEN 'downloaded_at' THEN 3 END LIMIT 1",
+        "refresh": 1,
+        "sort": 0,
+        "hide": 2,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "type": "query",
+        "name": "cols",
+        "label": "Столбцы",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "${platform}"
+        },
+        "query": "SELECT group_concat(CASE WHEN type = 'TEXT' OR type = '' THEN 'substr(t.\"' || name || '\",1,2000) AS \"' || name || '\"'\n  ELSE 't.\"' || name || '\"' END, ', ') FROM pragma_table_info('${table}')",
+        "definition": "SELECT group_concat(CASE WHEN type = 'TEXT' OR type = '' THEN 'substr(t.\"' || name || '\",1,2000) AS \"' || name || '\"'\n  ELSE 't.\"' || name || '\"' END, ', ') FROM pragma_table_info('${table}')",
+        "refresh": 1,
+        "sort": 0,
+        "hide": 2,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "type": "query",
+        "name": "what",
+        "label": "Новая или изменена",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "${platform}"
+        },
+        "query": "SELECT CASE WHEN '${table}' LIKE '%\\_version' ESCAPE '\\' AND (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) IS NOT NULL\nTHEN 'CASE WHEN EXISTS (SELECT 1 FROM \"${table}\" p WHERE p.\"' || (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) || '\" = t.\"' || (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) || '\"\n  AND p.version_id < t.version_id) THEN ''изменена'' ELSE ''новая'' END'\nELSE '''новая''' END",
+        "definition": "SELECT CASE WHEN '${table}' LIKE '%\\_version' ESCAPE '\\' AND (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) IS NOT NULL\nTHEN 'CASE WHEN EXISTS (SELECT 1 FROM \"${table}\" p WHERE p.\"' || (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) || '\" = t.\"' || (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) || '\"\n  AND p.version_id < t.version_id) THEN ''изменена'' ELSE ''новая'' END'\nELSE '''новая''' END",
+        "refresh": 1,
+        "sort": 0,
+        "hide": 2,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "type": "query",
+        "name": "wnd",
+        "label": "Новая или изменена за период",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "${platform}"
+        },
+        "query": "SELECT CASE WHEN '${table}' LIKE '%\\_version' ESCAPE '\\' AND (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) IS NOT NULL\nTHEN 'CASE WHEN lag(t.version_id) OVER (PARTITION BY t.\"' || (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) || '\" ORDER BY t.observed_at) IS NULL THEN ''новая'' ELSE ''изменена'' END'\nELSE '''новая''' END",
+        "definition": "SELECT CASE WHEN '${table}' LIKE '%\\_version' ESCAPE '\\' AND (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) IS NOT NULL\nTHEN 'CASE WHEN lag(t.version_id) OVER (PARTITION BY t.\"' || (SELECT name FROM pragma_table_info(substr('${table}', 1, length('${table}') - 8)) WHERE pk = 1) || '\" ORDER BY t.observed_at) IS NULL THEN ''новая'' ELSE ''изменена'' END'\nELSE '''новая''' END",
+        "refresh": 1,
+        "sort": 0,
+        "hide": 2,
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Сейчас",
+      "type": "link",
+      "url": "/d/now?kiosk"
+    },
+    {
+      "title": "Сбор",
+      "type": "link",
+      "url": "/d/collection?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Базы",
+      "type": "link",
+      "url": "/d/databases?kiosk"
+    },
+    {
+      "title": "База Trends",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Ветки Trends",
+      "type": "link",
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки Trends",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
+    },
+    {
+      "title": "База Upwork",
+      "type": "link",
+      "url": "/d/upwork-db?kiosk"
+    },
+    {
+      "title": "База FH",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "Логи",
+      "tooltip": "Logs Drilldown",
+      "type": "link",
+      "url": "/a/grafana-lokiexplore-app/explore",
+      "icon": "doc"
+    },
+    {
+      "title": "Метрики",
+      "tooltip": "Metrics Drilldown",
+      "type": "link",
+      "url": "/a/grafana-metricsdrilldown-app/drilldown",
+      "icon": "bolt"
+    },
+    {
+      "title": "Трассы",
+      "tooltip": "Traces Drilldown",
+      "type": "link",
+      "url": "/a/grafana-exploretraces-app/explore",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "type": "table",
+      "title": "Новые и изменённые записи «$table», свежие сверху",
+      "description": "Последние 100 строк выбранной таблицы прямо из базы, только чтение. «Что»: в таблицах версий (*_version, каждая сохранённая версия записи) строка — «изменена», если раньше была версия той же записи; иначе «новая». В таблицах сущностей все строки «новая», их изменения — в соответствующей таблице версий. Кнопка в ячейке показывает текст ячейки (до 2000 знаков; запись целиком — в Explore), фильтр — в заголовке.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${platform}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${platform}"
+          },
+          "queryText": "SELECT ${what:raw} AS \"Что\", ${cols:raw} FROM \"${table}\" t\nWHERE t.\"${tcol}\" >= coalesce((SELECT \"${tcol}\" FROM \"${table}\" ORDER BY \"${tcol}\" DESC LIMIT 1 OFFSET 99), '')\nORDER BY t.\"${tcol}\" DESC LIMIT 100",
+          "rawQueryText": "SELECT ${what:raw} AS \"Что\", ${cols:raw} FROM \"${table}\" t\nWHERE t.\"${tcol}\" >= coalesce((SELECT \"${tcol}\" FROM \"${table}\" ORDER BY \"${tcol}\" DESC LIMIT 1 OFFSET 99), '')\nORDER BY t.\"${tcol}\" DESC LIMIT 100",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true,
+            "inspect": true,
+            "align": "auto",
+            "minWidth": 90,
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Что"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "новая": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "изменена": {
+                        "color": "blue",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "count"
+          ],
+          "countRows": true,
+          "fields": ""
+        }
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 15
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Новые и изменённые строки «$table» по 10 минут",
+      "description": "Сколько строк таблицы появилось за каждые 10 минут периода, отдельно новые и изменённые.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "${platform}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "${platform}"
+          },
+          "queryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/600)*600 UNION ALL SELECT time+600 FROM b WHERE time+600 <= ($__to/1000)),\nc0 AS (SELECT substr(v.t,1,16) AS m, v.w, count(*) AS n\n  FROM (SELECT t.\"${tcol}\" AS t, ${wnd:raw} AS w FROM \"${table}\" t) v\n  WHERE v.t >= strftime('%Y-%m-%dT%H:%M:%S', (($__from/1000)/600)*600, 'unixepoch') GROUP BY 1, 2),\nc AS (SELECT CAST(strftime('%s', m || ':00') AS INTEGER)/600*600 AS time, w, sum(n) AS n FROM c0 GROUP BY 1, 2)\nSELECT b.time AS time, coalesce(sum(CASE WHEN c.w = 'новая' THEN c.n END), 0) AS \"новые\",\n  coalesce(sum(CASE WHEN c.w = 'изменена' THEN c.n END), 0) AS \"изменённые\"\nFROM b LEFT JOIN c USING(time) GROUP BY b.time ORDER BY 1",
+          "rawQueryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/600)*600 UNION ALL SELECT time+600 FROM b WHERE time+600 <= ($__to/1000)),\nc0 AS (SELECT substr(v.t,1,16) AS m, v.w, count(*) AS n\n  FROM (SELECT t.\"${tcol}\" AS t, ${wnd:raw} AS w FROM \"${table}\" t) v\n  WHERE v.t >= strftime('%Y-%m-%dT%H:%M:%S', (($__from/1000)/600)*600, 'unixepoch') GROUP BY 1, 2),\nc AS (SELECT CAST(strftime('%s', m || ':00') AS INTEGER)/600*600 AS time, w, sum(n) AS n FROM c0 GROUP BY 1, 2)\nSELECT b.time AS time, coalesce(sum(CASE WHEN c.w = 'новая' THEN c.n END), 0) AS \"новые\",\n  coalesce(sum(CASE WHEN c.w = 'изменена' THEN c.n END), 0) AS \"изменённые\"\nFROM b LEFT JOIN c USING(time) GROUP BY b.time ORDER BY 1",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "новые"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "изменённые"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum",
+            "max"
+          ],
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 7
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+# Наблюдение за сбором данных
+
+Показывает пользователю, что делает сбор данных проекта заработка: сборщики площадок Fiverr, Upwork,
+Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows:
+пути в конфигурации абсолютные (`D:/coding-agents/telemetry`, до 07.12.2026 — `web-monitors`, D-043).
+Лицензия — [MIT](LICENSE).
+
+- [Grafana](earnings/fl-parsing/grafana-demo/README.md) :8890 — единственный интерфейс наблюдения.
+  Главная «Сейчас»: по колонке на площадку — события сборщиков, их работники и что пишется в базу,
+  раз в 5 с (D-040). «Сбор»: идёт ли сбор по базам площадок и алерты (D-034). «Базы»: новые и
+  изменённые записи. Logs и Metrics Drilldown показывают всю телеметрию стека по сервисам (D-038).
+- [Стек телеметрии](stack/README.md) Alloy + Loki + Prometheus в Docker (проект compose `telemetry`),
+  OTLP на `127.0.0.1:4318` (D-036).
+- [Навык telemetry](skills/telemetry/SKILL.md): как телеметрировать свою программу на OpenTelemetry —
+  трассы, метрики, логи и проверка в стеке; копии в `~/.claude/skills` и `~/.codex/skills` (D-041).
+- [Карта страниц Grafana](DASHBOARDS.md): обзор, шлюз (статус, запросы, капча, маршруты, модели),
+  Trends, Fiverr, Upwork, FH, затем их базы; строятся, когда приходят данные (D-044).
+- [Автозапуск](startup/README.md) Grafana при входе в Windows по [registry.json](registry.json).
+- Производители данных остаются в своих проектах; здесь нет их кода, управляющих API и учётных данных.
+
+Сняты (код и история — в Git до своих коммитов): монитор VPN Hub :8878 (D-035), итог парсеров :8883
+(D-037), шина событий (Mercure, :8880, :8891) с общей страницей, её история `events.sqlite` и
+`kit/track.py` (D-042).
+
+Проверки из этого корня:
+
+```powershell
+python -X utf8 -B -m unittest discover -s stack -p test_stack.py
+python -X utf8 -B -m unittest discover -s startup -p test_startup.py
+python -X utf8 -B -m unittest discover -s earnings/fl-parsing/grafana-demo -p test_build.py
+python -X utf8 -B earnings/fl-parsing/grafana-demo/verify.py
+```
+
+Наборы идут на общем Python 3.11 без внешних пакетов. test_stack.py вызывает `docker compose config`
+(без docker CLI пропускается); образы стека проверяют свои конфиги через
+`python -X utf8 -B stack/check_configs.py`. verify.py проверяет запущенную Grafana.
+
+## История и восстановление
+
+Публичная история начинается с одного коммита — состояния на 09.12.2026 (D-066). Прежняя локальная
+история с 22.11.2026 закрыта: в ней личные данные. Хеши коммитов в решениях до D-066 относятся к ней.
+Порядок работы Codex и Claude Code — в [AGENTS.md](AGENTS.md), существенные решения — в
+[coordination/DECISIONS.md](coordination/DECISIONS.md). Поиск связанных коммитов:
+`git log --all --grep="^Decision: D-066$" --oneline`.
+
+Git хранит исходники, тесты и документацию. State, логи, ключи и бинарники остаются вне Git. Это не
+полная резервная копия: Grafana и её плагины восстанавливаются по `DOWNLOAD.json` своей папки, образы
+стека — по дайджестам в `stack/compose.yaml`, данные Loki и Prometheus живут в томах Docker.

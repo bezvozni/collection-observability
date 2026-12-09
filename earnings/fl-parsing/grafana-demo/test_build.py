@@ -1,0 +1,518 @@
+"""Offline checks of the Grafana configuration (D-032, D-033, D-034, D-038, D-040). No Grafana, no databases opened.
+
+    python -X utf8 -B -m unittest discover -s earnings/fl-parsing/grafana-demo -p test_build.py
+"""
+import functools
+import json
+import re
+import sys
+import unittest
+from unittest import mock
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+from boards import (fiverr, freelancehunt, platforms, site, trends_branches, trends_finds,  # noqa: E402
+                    upwork)
+from boards.collection import PAUSED_SOURCES  # noqa: E402
+from boards.grafana import PERIODS, REFRESH_INTERVALS, all_panels  # noqa: E402
+from boards.nav import LINKS, TABS  # noqa: E402
+from boards.now import DATABASE_PAGES  # noqa: E402
+from boards.platforms import PLATFORMS, journal  # noqa: E402
+from boards.site import render  # noqa: E402
+from boards.sql import NBSP, rowid_since  # noqa: E402
+from boards.trends_map import TREND_DAY, daily  # noqa: E402
+
+WRITES = re.compile(r"\b(INSERT|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLACE\s+INTO|CREATE|DROP|ALTER|ATTACH|DETACH|"
+                    r"VACUUM|REINDEX|ANALYZE|BEGIN|COMMIT)\b|\bPRAGMA\s+\w+\s*=", re.IGNORECASE)
+
+
+BOARDS = tuple(f"dashboards/{tab.uid}.json" for tab in TABS)
+PLATFORM_PAGES = {"fiverr-db": ("База Fiverr", "fiverr"), "upwork-db": ("База Upwork", "upwork"),
+                  "fh-db": ("База Freelancehunt", "freelancehunt")}
+REMOVED_BUS_RULES = {"collector-tasks", "collector-captcha", "collector-gateway", "collector-incidents",
+                     "collector-silent", "collector-fatal"}
+
+
+@functools.cache
+def texts():
+    """The generated files, built once per run: every test reads them, none changes them."""
+    return render()
+
+
+@functools.cache
+def rendered():
+    return {name: json.loads(text.split("\n", 1)[1] if name.endswith(".yaml") else text)
+            for name, text in texts().items()}
+
+
+def queries():
+    """Every SQL text Grafana will run: panels, annotations, variables, alert rules."""
+    rendered_files = rendered()
+    for name in BOARDS:
+        board = rendered_files[name]
+        for panel in all_panels(board):
+            for t in panel.get("targets", []):
+                if "queryText" in t:
+                    yield f"{name} panel {panel['title']}", t["queryText"]
+        for a in board["annotations"]["list"]:
+            if "target" in a:
+                yield f"{name} annotation {a['name']}", a["target"]["queryText"]
+        for v in board["templating"]["list"]:
+            if v.get("type") == "query":
+                yield f"{name} variable {v['name']}", v["query"]
+    for group in rendered_files["provisioning/alerting/rules.yaml"]["groups"]:
+        for rule in group["rules"]:
+            for d in rule["data"]:
+                if "queryText" in d["model"]:
+                    yield f"rule {rule['title']}", d["model"]["queryText"]
+
+
+class BuildTest(unittest.TestCase):
+    def test_generated_files_are_current(self):
+        for name, text in texts().items():
+            self.assertEqual((ROOT / name).read_text(encoding="utf-8"), text, f"{name}: run build.py")
+
+    def test_sql_only_reads(self):
+        found = list(queries())
+        self.assertGreater(len(found), 40)
+        for where, sql in found:
+            self.assertIsNone(WRITES.search(sql), where)
+
+    def test_event_bus_removed(self):
+        # D-042: no dashboard, link, annotation, variable or rule reads the event bus; provisioning deletes
+        # its datasource and its six rules, and no board file of it is left.
+        files = rendered()
+        for name in BOARDS:
+            text = json.dumps(files[name], ensure_ascii=False)
+            self.assertNotIn('"uid": "bus"', text, name)
+            self.assertNotIn("8880", text, name)
+            self.assertNotIn("/d/telemetry", text, name)
+        rules = files["provisioning/alerting/rules.yaml"]
+        self.assertEqual({d["uid"] for d in rules["deleteRules"]}, REMOVED_BUS_RULES)
+        self.assertFalse(any(r["uid"] in REMOVED_BUS_RULES for g in rules["groups"] for r in g["rules"]))
+        self.assertFalse((ROOT / "dashboards/bus.json").exists())
+        self.assertFalse((ROOT / "dashboards/telemetry.json").exists())
+        text = (ROOT / "provisioning/datasources/sqlite.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("events.sqlite", text)
+        self.assertIn("deleteDatasources:\n  - name: Шина событий", text)
+
+    def test_all_values_are_sql_literals(self):
+        # Grafana pastes a custom All value as is, without the :sqlstring quoting.
+        for name in BOARDS:
+            for v in rendered()[name]["templating"]["list"]:
+                if "allValue" in v:
+                    self.assertRegex(v["allValue"], r"^'[^']*'$", f"{name} variable {v['name']}")
+
+    def test_alert_rules(self):
+        # D-034: rules on the databases; the six telemetry rules on the bus went with it (D-042).
+        groups = {g["name"]: g["rules"] for g in rendered()["provisioning/alerting/rules.yaml"]["groups"]}
+        self.assertEqual(sorted(groups), ["Сбор: базы"])
+        self.assertEqual({r["labels"]["source"] for r in groups["Сбор: базы"]}, {"databases"})
+        self.assertEqual([r["data"][0]["datasourceUid"] for r in groups["Сбор: базы"]], [p["id"] for p in PLATFORMS])
+        rules = [r for g in groups.values() for r in g]
+        self.assertEqual(len({r["uid"] for r in rules}), 3)
+        for r in rules:
+            self.assertEqual(r["annotations"]["__dashboardUid__"], "collection")
+            self.assertEqual(r["noDataState"], "OK")
+        # D-049 paused the rules while the databases were replaced; D-050 runs them on the new databases.
+        self.assertEqual({r["data"][0]["datasourceUid"] for r in rules if r["isPaused"]}, PAUSED_SOURCES)
+        self.assertEqual(PAUSED_SOURCES, set())
+
+    def test_verdict_by_databases_does_not_read_telemetry(self):
+        # D-034: the verdict panel reads only the platform databases.
+        board = rendered()["dashboards/collection.json"]
+        panels = {p["title"]: p for p in board["panels"]}
+        self.assertEqual([t["datasource"]["uid"] for t in panels["Сбор по базам площадок"]["targets"]],
+                         [p["id"] for p in PLATFORMS])
+        self.assertNotIn("Ошибки сборщиков за час", panels)
+        self.assertIn("неполный", panels["Что учитывает вердикт"]["options"]["content"])
+
+    def test_regexp_matchers_use_slashes(self):
+        # Grafana reads a pattern without /.../ as ^pattern$, so "^Неудачных" would match nothing.
+        for name in BOARDS:
+            for panel in all_panels(rendered()[name]):
+                for o in panel.get("fieldConfig", {}).get("overrides", []):
+                    if o["matcher"]["id"] == "byRegexp":
+                        self.assertRegex(o["matcher"]["options"], r"^/.*/$", f"{name}: {panel['title']}")
+
+    def test_datasources_read_only(self):
+        text = (ROOT / "provisioning/datasources/sqlite.yaml").read_text(encoding="utf-8")
+        paths = re.findall(r"^\s+path: (.+)$", text, re.MULTILINE)
+        options = re.findall(r"^\s+pathOptions: (.+)$", text, re.MULTILINE)
+        prefixes = re.findall(r"^\s+pathPrefix: (.+)$", text, re.MULTILINE)
+        self.assertEqual(len(paths), 4)
+        # D-050: the platforms' relational databases.
+        self.assertEqual(paths[:3], [f"D:/coding-agents/earnings/{p}.sqlite"
+                                     for p in ("freelancehunt", "fiverr", "upwork")])
+        self.assertEqual(len(options), 4)
+        # D-049: without the file: prefix the driver drops mode=ro, and opening a missing database
+        # creates an empty file in the collector's folder.
+        self.assertEqual(prefixes, ['"file:"'] * 4)
+        for value in options:
+            self.assertIn("mode=ro", value)
+            self.assertIn("query_only(1)", value)
+            self.assertNotIn("immutable", value)
+            # D-062: plugins get no TEMP folder, so temporary B-trees must stay in memory.
+            self.assertIn("temp_store(2)", value)
+        self.assertNotIn("editable: true", text)
+
+    def test_every_tab_builds_its_own_page(self):
+        # D-065: TABS is the one list of pages; a page without a tab, or a tab that builds another
+        # dashboard, stops the build.
+        with mock.patch.dict(site.BUILDERS, {"extra": site.BUILDERS["now"]}):
+            with self.assertRaisesRegex(ValueError, r"tabs and pages differ: \['extra'\]"):
+                site.dashboards()
+        with mock.patch.dict(site.BUILDERS, {"fh-db": site.BUILDERS["now"]}):
+            with self.assertRaisesRegex(ValueError, "the tab fh-db builds the dashboard now"):
+                site.dashboards()
+
+    def test_rules_live_in_this_folder(self):
+        # D-038: the summary on :8883 and its parsers/growth.py are removed (D-037); the rules moved here.
+        self.assertEqual(Path(platforms.__file__).resolve().parent, ROOT / "boards")
+        self.assertNotIn("growth", sys.modules)
+        self.assertEqual([p["id"] for p in PLATFORMS], ["freelancehunt", "fiverr", "upwork"])
+        self.assertTrue(all(journal(p) for p in PLATFORMS))
+
+    def test_telemetry_stack_sources_and_drilldown(self):
+        # D-038, D-046: Loki, Prometheus and Tempo of the stack on 127.0.0.1, read only; the three Drilldown
+        # apps enabled and recorded in DOWNLOAD.json; the version they compare is not hidden from the
+        # anonymous viewer. Logs, traces and metrics link to each other.
+        text = (ROOT / "provisioning/datasources/telemetry.yaml").read_text(encoding="utf-8")
+        for uid, port in (("loki", 3100), ("prometheus", 9090), ("tempo", 3200)):
+            self.assertRegex(text, rf"(?m)^\s+uid: {uid}\n\s+type: {uid}\n\s+access: proxy\n"
+                                   rf"\s+url: http://127\.0\.0\.1:{port}$")
+        self.assertNotIn("editable: true", text)
+        self.assertNotIn("basicAuth", text)
+        self.assertRegex(text, r"(?m)^\s+matcherRegex: trace_id\n\s+datasourceUid: tempo\n\s+url: \"\$\$\{__value\.raw\}\"$")
+        self.assertRegex(text, r"(?m)^      tracesToLogsV2:\n        datasourceUid: loki$")
+        self.assertRegex(text, r"(?m)^      serviceMap:\n        datasourceUid: prometheus$")
+        apps = (ROOT / "provisioning/plugins/drilldown.yaml").read_text(encoding="utf-8")
+        listed = re.findall(r"(?m)^  - type: (\S+)\n    org_id: 1\n    disabled: false$", apps)
+        self.assertEqual(listed, ["grafana-lokiexplore-app", "grafana-metricsdrilldown-app", "grafana-exploretraces-app"])
+        download = json.loads((ROOT / "DOWNLOAD.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(download["drilldown_apps"]["folders"]), sorted(listed))
+        ini = (ROOT / "grafana.ini").read_text(encoding="utf-8")
+        self.assertRegex(ini, r"(?m)^hide_version = false$")
+        links = [link["url"] for link in rendered()["dashboards/collection.json"]["links"]]
+        self.assertIn("/a/grafana-lokiexplore-app/explore", links)
+        self.assertIn("/a/grafana-metricsdrilldown-app/drilldown", links)
+        self.assertFalse([u for u in links if "8883" in u])
+
+    def test_now_is_home_and_live(self):
+        # D-040, D-051: «Сейчас» is the home page, refreshes every 5 s (its slowest query, D-060) and has
+        # a column per platform: pages from Tempo, counts from Prometheus, what goes into the database from
+        # SQLite, the log from Loki. The collectors' services are parser-<platform> (fl-curiosity PR 140).
+        ini = (ROOT / "grafana.ini").read_text(encoding="utf-8")
+        self.assertRegex(ini, r"(?m)^default_home_dashboard_path = .*/grafana-demo/dashboards/now\.json$")
+        self.assertRegex(ini, r"(?m)^min_refresh_interval = 1s$")
+        board = rendered()["dashboards/now.json"]
+        self.assertEqual((board["uid"], board["title"], board["refresh"]), ("now", "Сейчас", "5s"))
+        # Links open the pages in kiosk mode: no Grafana menu, full width for the three columns.
+        self.assertEqual(LINKS[0]["url"], "/d/now?kiosk")
+        self.assertTrue(board["timepicker"]["hidden"], "no panel of «Сейчас» follows the time picker")
+        names = [p["title"] for p in PLATFORMS]
+        rows = [("страницы сейчас", "tempo"), ("за 5 минут", "prometheus"), ("что пишется в базу", None),
+                ("важное за сутки", "loki")]
+        self.assertEqual(len(board["panels"]), 12)
+        for i, panel in enumerate(board["panels"]):
+            (suffix, source), column = rows[i // 3], i % 3
+            service = f"parser-{PLATFORMS[column]['id']}"
+            self.assertEqual(panel["title"], f"{names[column]}: {suffix}")
+            self.assertEqual(panel["gridPos"]["x"], 8 * column)
+            self.assertEqual(panel["gridPos"]["w"], 8)
+            for target in panel["targets"]:
+                self.assertEqual(target["datasource"]["uid"], source or PLATFORMS[column]["id"])
+            if suffix == "страницы сейчас":
+                [target] = panel["targets"]
+                self.assertIn(f'resource.service.name="{service}" && name="collect page"', target["query"])
+            elif suffix == "за 5 минут":
+                for target in panel["targets"]:
+                    self.assertIn(f'job="coding-agents/{service}"', target["expr"])
+                # PR 154: a page postponed for the gateway is counted apart from the failures, and the queue
+                # is what can be taken now, not every pending page.
+                by_label = {t["legendFormat"]: t["expr"] for t in panel["targets"]}
+                self.assertIn('parser_outcome="postponed"', by_label["отложена"])
+                self.assertIn('parser_outcome="retry"', by_label["повтор"])
+                self.assertIn('parser_outcome="failed"', by_label["брошена"])
+                self.assertIn("parser_queue_ready", by_label["можно собрать"])
+                self.assertNotIn("parser_queue_size", " ".join(by_label.values()))
+            elif suffix == "важное за сутки":
+                [target] = panel["targets"]
+                self.assertTrue(target["expr"].startswith(f'{{service_name="{service}"}}'))
+                self.assertEqual(panel["timeFrom"], "24h")
+            else:
+                # D-048: the same feed as the platform's database page, linked from the panel.
+                [target] = panel["targets"]
+                uid, title, feed = DATABASE_PAGES[PLATFORMS[column]["id"]]
+                self.assertEqual(target["queryText"], feed)
+                self.assertEqual(panel["links"], [{"title": title, "url": f"/d/{uid}?kiosk"}])
+                page = rendered()[f"dashboards/{uid}.json"]
+                self.assertIn(feed, [t["queryText"] for p in all_panels(page) for t in p.get("targets", [])])
+        self.assertTrue(sum(p["gridPos"]["h"] for p in board["panels"][::3]) <= 30)
+
+    def assert_live_page(self, board, uid, title, source):
+        """D-045: a database page reads only its own read-only source, refreshes as often as its queries allow (D-060), opens with a
+        plain-words text and a live scheme whose fields all come from the scheme query."""
+        self.assertEqual((board["uid"], board["title"], board["refresh"]), (uid, title, board["refresh"]))
+        self.assertIn(board["refresh"], REFRESH_INTERVALS)
+        self.assertIn(f"/d/{uid}?kiosk", [link["url"] for link in LINKS])
+        self.assertEqual(board["templating"]["list"][0]["name"], "period")
+        panels = list(all_panels(board))
+        self.assertEqual([p["type"] for p in panels[:2]], ["text", "canvas"])
+        for p in panels:
+            for t in p.get("targets", []):
+                self.assertEqual(t["datasource"]["uid"], source, p["title"])
+            if p["type"] not in ("row", "text"):
+                self.assertTrue(p["description"], p["title"])
+        for a in board["annotations"]["list"]:
+            if "target" in a:
+                self.assertEqual(a["target"]["datasource"]["uid"], source)
+        scheme = panels[1]
+        sql = scheme["targets"][0]["queryText"]
+        elements = scheme["options"]["root"]["elements"]
+        names = {e["name"] for e in elements}
+        for e in elements:
+            field = e["config"]["text"].get("field")
+            if field:
+                self.assertRegex(sql, rf"AS {field}\b", e["name"])
+            for c in e.get("connections", []):
+                self.assertIn(c["targetName"], names)
+                self.assertRegex(sql, rf"AS {c['color']['field']}\b")
+
+    def test_trends_page(self):
+        self.assert_live_page(rendered()["dashboards/trends-db.json"], "trends-db", "База Trends", "trends")
+        text = (ROOT / "provisioning/datasources/sqlite.yaml").read_text(encoding="utf-8")
+        self.assertIn("path: D:/coding-agents/earnings/headless/google-trends/data/queue/trends.sqlite", text)
+
+    def test_platform_pages(self):
+        # D-047: Fiverr, Upwork and Freelancehunt databases drawn like the Trends page, in the user's order.
+        boards = rendered()
+        for uid, (title, source) in PLATFORM_PAGES.items():
+            with self.subTest(uid):
+                self.assert_live_page(boards[f"dashboards/{uid}.json"], uid, title, source)
+        urls = [link["url"] for link in LINKS]
+        self.assertEqual([u for u in urls if u.endswith("-db?kiosk")],
+                         ["/d/trends-db?kiosk", "/d/fiverr-db?kiosk", "/d/upwork-db?kiosk", "/d/fh-db?kiosk"])
+        self.assertTrue(all(u.endswith("?kiosk") for u in urls if u.startswith("/d/")))
+
+    def test_header_controls_really_control(self):
+        # The user: a control in the page header either really controls something or is absent. Annotation
+        # switches are hidden (the bands stay drawn); a shown variable is read by a panel, and the list «Период»
+        # (D-060) changes at least one panel that follows time.
+        uses_range = re.compile(r"\$__(from|to|timeFilter|range|interval|rate_interval)\b|\(\$__from/1000\)")
+        for name in BOARDS:
+            board = rendered()[name]
+            with self.subTest(name):
+                for a in board["annotations"]["list"]:
+                    self.assertTrue(a.get("hide"), a["name"])
+                panels = [p for p in all_panels(board) if p["type"] != "row"]
+                texts = [p["title"] + " " + p.get("timeFrom", "") + " " + json.dumps(p.get("targets", []), ensure_ascii=False)
+                         for p in panels]
+                if any(v["name"] == "period" for v in board["templating"]["list"]):
+                    self.assertTrue(any(p.get("timeFrom") == "$period" and (uses_range.search(t) or p["type"] in (
+                        "timeseries", "state-timeline", "heatmap", "logs")) for p, t in zip(panels, texts)),
+                        "Период changes nothing")
+                for v in board["templating"]["list"]:
+                    if v.get("hide", 0) != 2:
+                        self.assertTrue(any(re.search(rf"\$\{{?{v['name']}\b", t) for t in texts), v["name"])
+
+    def test_fixed_periods_and_refresh(self):
+        # D-060: no page shows Grafana's time picker (it always offers a custom range); a page whose panels
+        # follow time has the list «Период» of fixed periods without a custom value, its panels take their
+        # window from it, the page spans the longest period and its annotations read the chosen one. Every page
+        # refreshes at an interval Grafana's timer accepts (it starts no timer for one missing from the list);
+        # «База Trends» and «База Upwork», fast enough, every second.
+        values = [value for _, value in PERIODS]
+        for name in BOARDS:
+            board = rendered()[name]
+            with self.subTest(name):
+                self.assertTrue(board["timepicker"]["hidden"])
+                self.assertIn(board["refresh"], board["timepicker"]["refresh_intervals"])
+                if board["uid"] in ("trends-db", "upwork-db"):
+                    self.assertEqual(board["refresh"], "1s")
+                period = [v for v in board["templating"]["list"] if v["name"] == "period"]
+                if not period:
+                    continue
+                [period] = period
+                self.assertEqual((period["type"], period["label"], period["allowCustomValue"], period["hide"]),
+                                 ("custom", "Период", False, 0))
+                self.assertEqual([o["value"] for o in period["options"]], values)
+                self.assertIn(period["current"]["value"], values)
+                self.assertEqual(board["time"]["from"], "now-" + values[-1])
+                for p in all_panels(board):
+                    if p["type"] not in ("row", "text", "alertlist"):
+                        self.assertTrue(p.get("timeFrom"), p["title"])
+                for a in board["annotations"]["list"][1:]:
+                    self.assertNotIn("$__from", a["target"]["queryText"], a["name"])
+                    self.assertIn("'${period}'", a["target"]["queryText"], a["name"])
+
+    def test_columns_fit_their_table(self):
+        # D-061, the user: only the needed columns, each as wide as its longest value or its header, and none
+        # behind the right edge. The fixed widths and minimum widths of a table fit its inside at 1536 px in kiosk
+        # mode (measured: a panel 8 wide is 463 px inside, 10 wide 578, 12 wide 712, 14 wide 823); the one
+        # column without either (the title of a fresh-items table) counts Grafana's 150.
+        inside = {8: 463, 10: 578, 12: 712, 14: 823}
+        titles = ("страницы сейчас", "последние сбои", "что пишется в базу", "Что сборщик делает прямо сейчас",
+                  "только что")
+        checked = 0
+        for name in BOARDS:
+            for p in all_panels(rendered()[name]):
+                if p["type"] != "table" or not any(t in p["title"] for t in titles):
+                    continue
+                widths = {}
+                for o in p["fieldConfig"]["overrides"]:
+                    props = {x["id"]: x["value"] for x in o["properties"]}
+                    if props.get("custom.hidden"):
+                        continue
+                    if "custom.width" in props or "custom.minWidth" in props:
+                        widths[o["matcher"]["options"]] = props.get("custom.width", props.get("custom.minWidth"))
+                total = sum(widths.values()) + (150 if "только что" in p["title"] else 0)
+                with self.subTest(f"{name}: {p['title']}"):
+                    self.assertLessEqual(total, inside[p["gridPos"]["w"]], widths)
+                checked += 1
+        self.assertEqual(checked, 3 + 3 + 3 + 3 + 3)
+        now = rendered()["dashboards/now.json"]
+        for p in now["panels"]:
+            if p["title"].endswith("страницы сейчас"):
+                self.assertNotIn("Новых", json.dumps(p, ensure_ascii=False))  # the outcome says new or unchanged
+        for sql in (fiverr.FEED_SQL, upwork.FEED_SQL, freelancehunt.FEED_SQL):
+            self.assertNotIn('"Назад"', sql)  # the time says it
+            self.assertNotIn('"URL"', sql)  # the name opens the page
+        self.assertNotIn('"Страна"', fiverr.NEW_GIGS_SQL)
+        self.assertNotIn('"Опубликован"', upwork.NEW_JOBS_SQL)
+
+    def test_no_coloured_cell_backgrounds(self):
+        # axe-core: Grafana writes white text on a coloured cell, 2.1:1 on green where WCAG AA needs 4.5:1.
+        # Cells colour their text instead.
+        for name in BOARDS:
+            self.assertNotIn('"color-background"', json.dumps(rendered()[name]), name)
+
+    def test_trends_branches_and_finds_pages(self):
+        # D-052: two more Trends pages, read only from trends.sqlite, in kiosk links, without a time picker.
+        boards = rendered()
+        urls = [link["url"] for link in LINKS]
+        for uid, title in (("trends-branches", "Ветки Trends"), ("trends-finds", "Находки Trends")):
+            with self.subTest(uid):
+                board = boards[f"dashboards/{uid}.json"]
+                self.assertEqual((board["uid"], board["title"]), (uid, title))
+                self.assertIn(f"/d/{uid}?kiosk", urls)
+                self.assertTrue(board["timepicker"]["hidden"])
+                for p in all_panels(board):
+                    if p["type"] != "row":
+                        self.assertTrue(p["description"], p["title"])
+                    for t in p.get("targets", []):
+                        self.assertEqual(t["datasource"]["uid"], "trends", p["title"])
+        self.assertEqual(urls.index("/d/trends-branches?kiosk"), urls.index("/d/trends-db?kiosk") + 1)
+        phrase = boards["dashboards/trends-finds.json"]["templating"]["list"][0]
+        self.assertEqual((phrase["name"], phrase["hide"], phrase["datasource"]["uid"]), ("phrase", 2, "trends"))
+
+    def test_trends_tree_and_finds_sql(self):
+        # The tree and the finds on a small trends.sqlite in memory, with the collector's own schema:
+        # seed -> a -> a1 -> a11, a -> a2, seed -> b; b also leads to a1; a2's newer decision says "lower".
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        db.executescript("""
+            CREATE TABLE query(term TEXT PRIMARY KEY, parent TEXT, depth INTEGER, state TEXT DEFAULT 'pending');
+            CREATE TABLE edge(parent TEXT, child TEXT, discovered REAL, PRIMARY KEY(parent, child));
+            CREATE TABLE decision(term TEXT NOT NULL, root TEXT NOT NULL, tier TEXT NOT NULL, rule TEXT NOT NULL,
+              decided_at REAL NOT NULL, PRIMARY KEY(term, root));
+            CREATE TABLE mark(term TEXT NOT NULL, root TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, value REAL,
+              label TEXT, detail TEXT, source TEXT, version TEXT, at REAL NOT NULL, PRIMARY KEY(term, root, name));
+            CREATE TABLE batch(id INTEGER PRIMARY KEY, term TEXT, fetched REAL);
+            CREATE TABLE series(batch_id INTEGER, date TEXT, value REAL, partial INTEGER, PRIMARY KEY(batch_id, date));
+            CREATE TABLE related_response(id INTEGER PRIMARY KEY, parent TEXT);
+            CREATE TABLE related_edge(response_id INTEGER, parent TEXT, child TEXT, kind TEXT, rank INTEGER,
+              value REAL, formatted TEXT, PRIMARY KEY(response_id, kind, child));
+            CREATE TABLE weight(term TEXT PRIMARY KEY, value REAL);
+            INSERT INTO query VALUES ('seed', NULL, 0, 'done'), ('a', 'seed', 1, 'done'), ('b', 'seed', 1, 'done'),
+              ('a1', 'a', 2, 'pending'), ('a2', 'a', 2, 'pending'), ('a11', 'a1', 3, 'failed');
+            INSERT INTO edge VALUES ('seed', 'a', 0), ('seed', 'b', 0), ('a', 'a1', 0), ('a', 'a2', 0),
+              ('a1', 'a11', 0), ('b', 'a1', 0);
+            INSERT INTO decision VALUES ('seed', 'seed', 'main', 'depth', 1), ('a', 'seed', 'main', 'depth', 1),
+              ('b', 'seed', 'lower', 'jev:no', 1), ('a1', 'seed', 'main', 'jev:yes', 1),
+              ('a2', 'seed', 'main', 'embed>=0.8', 1), ('a2', 'other', 'lower', 'embed<0.5', 2),
+              ('a11', 'seed', 'grey', 'awaiting_jev', 1);
+            INSERT INTO mark (term, root, name, value, at) VALUES ('seed', 'seed', 'embed', 1, 1),
+              ('a', 'seed', 'embed', 0.9, 1), ('b', 'seed', 'embed', 0.5, 1), ('a1', 'seed', 'embed', 0.8, 1),
+              ('a2', 'seed', 'embed', 0.85, 1), ('a2', 'other', 'embed', 0.4, 2), ('a2', 'other', 'overlap', 0.1, 3);
+            INSERT INTO batch VALUES (1, 'a', 0), (2, 'b', 0), (3, 'a1', 0);
+            INSERT INTO related_response VALUES (1, 'a');
+            INSERT INTO related_edge VALUES (1, 'a', 'a1', 'trends_top', 1, 100, '100'),
+              (1, 'a', 'x', 'trends_rising', 1, 9000, 'Breakout');
+            INSERT INTO weight VALUES ('a', 1.5);
+        """)
+        db.executemany("INSERT INTO series VALUES (?, date('2025-11-30', '+' || ? || ' days'), ?, ?)",
+                       [(b, 7 * w, v, int(w == 53)) for w in range(54)
+                        for b, v in ((1, 10 + w), (2, 60 - w), (3, 60 - w))])
+
+        def rows(sql):
+            return db.execute(sql.replace("${phrase:sqlstring}", "'a'")).fetchall()
+
+        tree = rows(trends_branches.TABLE_SQL)
+        self.assertEqual([r[0].replace(NBSP, " ") for r in tree],
+                         ["seed", "└ a", "   └ a1", "      └ a11", "   └ a2", "└ b"])
+        by_phrase = {r[0].strip(NBSP + "└ "): r for r in tree}
+        self.assertEqual(by_phrase["a"][1:5], (1, 4 / 6, 3, 1))          # step, share of seed, grown, led here
+        self.assertEqual(by_phrase["a1"][4], 2)                            # a and b lead to a1
+        self.assertEqual([by_phrase[t][6] for t in ("a2", "a11", "b")], ["в стороне", "не оценены", "в стороне"])
+        self.assertEqual(rows(trends_branches.STEPS_SQL)[1], ("1", 0.5, 0.5, 0.0))
+        self.assertEqual(rows(trends_branches.DRIFT_SQL), [("a", 1, 1, 1)])
+        self.assertEqual(rows(trends_branches.STATS_SQL), [(6, 2, 3, 6, 1, 0.6)])
+        self.assertEqual(rows(trends_branches.CROSS_SQL), [("a1", 2)])
+        self.assertEqual(rows(trends_finds.PATH_SQL), [(0, "seed"), (1, "a")])
+        self.assertEqual(len(rows(trends_finds.CURVE_SQL)), 54)
+        self.assertEqual(rows(trends_finds.FACTS_SQL)[0][0], "декабрь 2026")  # the best week of a: the last
+        self.assertEqual(rows(trends_finds.PHRASE_SQL), [("a",)])               # measured, a clear curve, neighbours
+        self.assertEqual({r[1] for r in rows(trends_finds.MORE_SQL)}, {"a1", "b"})
+        self.assertEqual(rows(trends_finds.change_sql("DESC"))[0][1:3], ("a", "выше в 3,9 раза"))  # (58 + 1) / (14 + 1)
+        cooling = rows(trends_finds.change_sql("ASC"))                        # b is off the topic: skipped
+        self.assertEqual((cooling[0][1:3], {r[1] for r in cooling}), (("a1", "ниже в 4,4 раза"), {"a", "a1"}))
+        peaks = rows(trends_finds.PEAKS_SQL)                                  # ноябрь 2025 … декабрь 2026
+        self.assertEqual((len(peaks), peaks[0], peaks[2], peaks[-1]), (14, ("ноя 2025", 2), ("янв 2026", 0), ("дек", 1)))
+        self.assertEqual(rows(trends_finds.BREAKOUTS_SQL), [("x", "a", 1)])
+        self.assertEqual(rows(trends_finds.ODD_SQL), [("a2", "a", 0.4), ("b", "seed", 0.5)])  # latest decisions
+        for sql in (trends_finds.RELATED_SQL, trends_finds.WORDS_SQL, trends_finds.TOP_SQL):
+            self.assertTrue(rows(sql))
+
+    def test_daily_pick_is_stable_within_a_day(self):
+        # The finds of the day: one order all day, another the next day.
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        keys = "(WITH RECURSIVE k(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM k WHERE x < 40) SELECT x FROM k)"
+
+        def order(day):
+            sql = daily("x").replace(TREND_DAY, str(day))
+            return [r[0] for r in db.execute(f"SELECT x FROM {keys} ORDER BY {sql}")]
+        self.assertEqual(order(2461382), order(2461382))
+        self.assertNotEqual(order(2461382)[:8], order(2461383)[:8])
+        self.assertEqual(sorted(order(2461383)), list(range(1, 41)))
+
+    def test_rowid_first_finds_the_first_new_row(self):
+        # The binary search of the platform pages against a scan, on an in-memory table.
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        db.execute("CREATE TABLE t (seen TEXT)")
+        db.executemany("INSERT INTO t VALUES (?)", [(f"2026-12-07T{h:02d}:{m:02d}:00",) for h in range(3) for m in range(60)])
+        for since in ("2026-12-07T00:00:00", "2026-12-07T01:30:00", "2026-12-07T02:59:00", "2026-12-07T03:00:00"):
+            count = db.execute(f"SELECT {rowid_since('t', 'seen', repr(since))}").fetchone()[0]
+            self.assertEqual(count, db.execute("SELECT count(*) FROM t WHERE seen >= ?", (since,)).fetchone()[0], since)
+        db.execute("DELETE FROM t")
+        self.assertEqual(db.execute(f"SELECT {rowid_since('t', 'seen', repr('2026'))}").fetchone()[0], 0)
+
+    def test_server_local_viewer_and_no_notifications(self):
+        ini = (ROOT / "grafana.ini").read_text(encoding="utf-8")
+        self.assertRegex(ini, r"(?m)^http_addr = 127\.0\.0\.1$")
+        self.assertRegex(ini, r"(?m)^org_role = Viewer$")
+        self.assertRegex(ini, r"(?m)^plugin_admin_enabled = false$")
+        self.assertRegex(ini, r"(?m)^admin_password = \$__file\{")
+        self.assertRegex(ini, r"(?m)^\[smtp\]\nenabled = false$")
+        alerting = sorted(p.name for p in (ROOT / "provisioning/alerting").iterdir())
+        self.assertEqual(alerting, ["rules.yaml"])
+        rules = (ROOT / "provisioning/alerting/rules.yaml").read_text(encoding="utf-8")
+        for word in ("contactPoints", "notification_settings", "receiver"):
+            self.assertNotIn(word, rules)
+
+
+if __name__ == "__main__":
+    unittest.main()

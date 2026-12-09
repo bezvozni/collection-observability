@@ -1,0 +1,1333 @@
+{
+  "uid": "trends-finds",
+  "title": "Находки Trends",
+  "description": "Каждый день новая подборка из карты запросов Google Trends: фраза дня, взлёты, что растёт и остывает, случайные попутчики. Только чтение (D-052).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-380d",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "phrase",
+        "label": "Фраза дня",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "trends"
+        },
+        "query": "WITH last AS (SELECT term, max(id) AS id FROM batch GROUP BY term)\nSELECT l.term FROM last l\nORDER BY (SELECT max(value) FROM series WHERE batch_id = l.id) >= 20\n  AND EXISTS (SELECT 1 FROM related_response r WHERE r.parent = l.term\n    AND EXISTS (SELECT 1 FROM related_edge e WHERE e.response_id = r.id)) DESC, (((SELECT rowid FROM query WHERE term = l.term)) * (CAST(julianday('now', 'localtime') AS INTEGER) * 7919 % 1000003 + 1) % 1000003)\nLIMIT 1",
+        "definition": "WITH last AS (SELECT term, max(id) AS id FROM batch GROUP BY term)\nSELECT l.term FROM last l\nORDER BY (SELECT max(value) FROM series WHERE batch_id = l.id) >= 20\n  AND EXISTS (SELECT 1 FROM related_response r WHERE r.parent = l.term\n    AND EXISTS (SELECT 1 FROM related_edge e WHERE e.response_id = r.id)) DESC, (((SELECT rowid FROM query WHERE term = l.term)) * (CAST(julianday('now', 'localtime') AS INTEGER) * 7919 % 1000003 + 1) % 1000003)\nLIMIT 1",
+        "refresh": 2,
+        "sort": 0,
+        "hide": 2,
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Сейчас",
+      "type": "link",
+      "url": "/d/now?kiosk"
+    },
+    {
+      "title": "Сбор",
+      "type": "link",
+      "url": "/d/collection?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Базы",
+      "type": "link",
+      "url": "/d/databases?kiosk"
+    },
+    {
+      "title": "База Trends",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Ветки Trends",
+      "type": "link",
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки Trends",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
+    },
+    {
+      "title": "База Upwork",
+      "type": "link",
+      "url": "/d/upwork-db?kiosk"
+    },
+    {
+      "title": "База FH",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "Логи",
+      "tooltip": "Logs Drilldown",
+      "type": "link",
+      "url": "/a/grafana-lokiexplore-app/explore",
+      "icon": "doc"
+    },
+    {
+      "title": "Метрики",
+      "tooltip": "Metrics Drilldown",
+      "type": "link",
+      "url": "/a/grafana-metricsdrilldown-app/drilldown",
+      "icon": "bolt"
+    },
+    {
+      "title": "Трассы",
+      "tooltip": "Traces Drilldown",
+      "type": "link",
+      "url": "/a/grafana-exploretraces-app/explore",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Фраза дня: ${phrase}",
+      "collapsed": false,
+      "panels": [],
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Как её искали весь год",
+      "description": "Недельный интерес к фразе дня в США за последние 12 месяцев: доля от самой частой недели в том же замере Google, а не число поисков. Фраза дня выбирается заново каждую полночь из уже измеренных.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT CAST(strftime('%s', date) AS INTEGER) AS time, value AS \"Интерес\" FROM series\nWHERE batch_id = (SELECT max(id) FROM batch WHERE term = ${phrase:sqlstring}) ORDER BY date",
+          "rawQueryText": "SELECT CAST(strftime('%s', date) AS INTEGER) AS time, value AS \"Интерес\" FROM series\nWHERE batch_id = (SELECT max(id) FROM batch WHERE term = ${phrase:sqlstring}) ORDER BY date",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": true,
+            "lineInterpolation": "smooth"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "table",
+      "title": "С чем её ищут",
+      "description": "Последний непустой ответ Google «с чем ещё ищут» для фразы дня. «Чаще всего» — доля от самого частого соседа (100); «растут» — рост за год, «взлёт» — больше чем в 50 раз.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH r AS (SELECT r.id FROM related_response r WHERE r.parent = ${phrase:sqlstring}\n  AND EXISTS (SELECT 1 FROM related_edge e WHERE e.response_id = r.id) ORDER BY r.id DESC LIMIT 1)\nSELECT CASE e.kind WHEN 'trends_top' THEN 'чаще всего' WHEN 'trends_rising' THEN 'растут' ELSE e.kind END AS \"Список\",\n  e.child AS \"С чем её ищут\", CASE e.formatted WHEN 'Breakout' THEN 'взлёт' ELSE e.formatted END AS \"Доля или рост\"\nFROM r JOIN related_edge e ON e.response_id = r.id ORDER BY e.kind DESC, e.rank",
+          "rawQueryText": "WITH r AS (SELECT r.id FROM related_response r WHERE r.parent = ${phrase:sqlstring}\n  AND EXISTS (SELECT 1 FROM related_edge e WHERE e.response_id = r.id) ORDER BY r.id DESC LIMIT 1)\nSELECT CASE e.kind WHEN 'trends_top' THEN 'чаще всего' WHEN 'trends_rising' THEN 'растут' ELSE e.kind END AS \"Список\",\n  e.child AS \"С чем её ищут\", CASE e.formatted WHEN 'Breakout' THEN 'взлёт' ELSE e.formatted END AS \"Доля или рост\"\nFROM r JOIN related_edge e ON e.response_id = r.id ORDER BY e.kind DESC, e.rank",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Список"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "чаще всего": {
+                        "color": "blue",
+                        "index": 0
+                      },
+                      "растут": {
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Доля или рост"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 116
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 7,
+        "h": 9
+      }
+    },
+    {
+      "type": "table",
+      "title": "Как к ней пришли",
+      "description": "Цепочка соседних запросов от начальной темы до фразы дня: от какой фразы Google привёл к следующей.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH RECURSIVE up(term, parent, depth) AS (SELECT term, parent, depth FROM query WHERE term = ${phrase:sqlstring}\n  UNION ALL SELECT q.term, q.parent, q.depth FROM query q JOIN up ON q.term = up.parent)\nSELECT depth AS \"Шаг\", term AS \"Фраза\" FROM up ORDER BY depth",
+          "rawQueryText": "WITH RECURSIVE up(term, parent, depth) AS (SELECT term, parent, depth FROM query WHERE term = ${phrase:sqlstring}\n  UNION ALL SELECT q.term, q.parent, q.depth FROM query q JOIN up ON q.term = up.parent)\nSELECT depth AS \"Шаг\", term AS \"Фраза\" FROM up ORDER BY depth",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Шаг"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 48
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 19,
+        "y": 1,
+        "w": 5,
+        "h": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "В цифрах",
+      "description": "«Пик года» — месяц самой частой недели; «сейчас от пика» — последняя полная неделя от этой недели; «близость к теме» — насколько фраза по смыслу близка к начальной теме; «ведут к ней» — от скольких фраз карты Google привёл к этой.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH b AS (SELECT max(id) AS id FROM batch WHERE term = ${phrase:sqlstring}),\npk AS (SELECT s.date, s.value FROM series s, b WHERE s.batch_id = b.id ORDER BY s.value DESC, s.date DESC LIMIT 1),\nnw AS (SELECT s.value FROM series s, b WHERE s.batch_id = b.id AND s.partial = 0 ORDER BY s.date DESC LIMIT 1)\nSELECT CASE strftime('%m', pk.date) WHEN '01' THEN 'январь' WHEN '02' THEN 'февраль' WHEN '03' THEN 'март' WHEN '04' THEN 'апрель' WHEN '05' THEN 'май' WHEN '06' THEN 'июнь' WHEN '07' THEN 'июль' WHEN '08' THEN 'август' WHEN '09' THEN 'сентябрь' WHEN '10' THEN 'октябрь' WHEN '11' THEN 'ноябрь' WHEN '12' THEN 'декабрь' END || ' ' || strftime('%Y', pk.date) AS \"Пик года\",\n  nw.value / max(pk.value, 1) AS \"Сейчас от пика\",\n  (SELECT value FROM mark WHERE +name = 'embed' AND term = ${phrase:sqlstring} ORDER BY at DESC LIMIT 1) AS \"Близость к теме\",\n  (SELECT count(*) FROM edge WHERE child = ${phrase:sqlstring}) AS \"Ведут к ней\"\nFROM pk, nw",
+          "rawQueryText": "WITH b AS (SELECT max(id) AS id FROM batch WHERE term = ${phrase:sqlstring}),\npk AS (SELECT s.date, s.value FROM series s, b WHERE s.batch_id = b.id ORDER BY s.value DESC, s.date DESC LIMIT 1),\nnw AS (SELECT s.value FROM series s, b WHERE s.batch_id = b.id AND s.partial = 0 ORDER BY s.date DESC LIMIT 1)\nSELECT CASE strftime('%m', pk.date) WHEN '01' THEN 'январь' WHEN '02' THEN 'февраль' WHEN '03' THEN 'март' WHEN '04' THEN 'апрель' WHEN '05' THEN 'май' WHEN '06' THEN 'июнь' WHEN '07' THEN 'июль' WHEN '08' THEN 'август' WHEN '09' THEN 'сентябрь' WHEN '10' THEN 'октябрь' WHEN '11' THEN 'ноябрь' WHEN '12' THEN 'декабрь' END || ' ' || strftime('%Y', pk.date) AS \"Пик года\",\n  nw.value / max(pk.value, 1) AS \"Сейчас от пика\",\n  (SELECT value FROM mark WHERE +name = 'embed' AND term = ${phrase:sqlstring} ORDER BY at DESC LIMIT 1) AS \"Близость к теме\",\n  (SELECT count(*) FROM edge WHERE child = ${phrase:sqlstring}) AS \"Ведут к ней\"\nFROM pk, nw",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(Сейчас от пика|Близость к теме)$/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 15
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 19,
+        "y": 6,
+        "w": 5,
+        "h": 4
+      }
+    },
+    {
+      "type": "row",
+      "title": "Ещё находки дня",
+      "collapsed": false,
+      "panels": [],
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Ещё восемь фраз дня",
+      "description": "Случайные фразы карты, уже измеренные Google Trends: кривая — их недельный интерес за год. Подборка меняется каждую полночь.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\npick AS (SELECT l.term, l.id FROM last l WHERE l.term <> ${phrase:sqlstring}\n  AND (SELECT max(value) FROM series WHERE batch_id = l.id) >= 10 ORDER BY (((SELECT rowid FROM query WHERE term = l.term)) * (CAST(julianday('now', 'localtime') AS INTEGER) * 7919 % 1000003 + 1) % 1000003) LIMIT 8)\nSELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, p.term AS term, s.value AS \"Интерес\"\nFROM pick p JOIN series s ON s.batch_id = p.id ORDER BY p.term, s.date",
+          "rawQueryText": "WITH last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\npick AS (SELECT l.term, l.id FROM last l WHERE l.term <> ${phrase:sqlstring}\n  AND (SELECT max(value) FROM series WHERE batch_id = l.id) >= 10 ORDER BY (((SELECT rowid FROM query WHERE term = l.term)) * (CAST(julianday('now', 'localtime') AS INTEGER) * 7919 % 1000003 + 1) % 1000003) LIMIT 8)\nSELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, p.term AS term, s.value AS \"Интерес\"\nFROM pick p JOIN series s ON s.batch_id = p.id ORDER BY p.term, s.date",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Интерес за год"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "sparkline",
+                  "hideValue": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "term"
+            ],
+            "keepFields": false,
+            "naming": {
+              "asLabels": true
+            }
+          }
+        },
+        {
+          "id": "timeSeriesTable",
+          "options": {
+            "A": {
+              "stat": "lastNotNull"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Trend #.*",
+            "renamePattern": "Интерес за год"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "term": "Фраза"
+            }
+          }
+        }
+      ],
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 10
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Что Google ответил последним: интерес за год",
+      "description": "Недельные ряды последних измеренных фраз. Это доля от самой частой недели в замере, а не число поисков: сравнивать фразы между собой по ней нельзя — для этого «общий вес».",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, b.term AS term, s.value AS \"Интерес\"\nFROM series s JOIN batch b ON b.id = s.batch_id\nWHERE b.id > (SELECT max(id) FROM batch) - 4 ORDER BY b.id, s.date",
+          "rawQueryText": "SELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, b.term AS term, s.value AS \"Интерес\"\nFROM series s JOIN batch b ON b.id = s.batch_id\nWHERE b.id > (SELECT max(id) FROM batch) - 4 ORDER BY b.id, s.date",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.term}",
+          "min": 0,
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "term"
+            ],
+            "keepFields": false
+          }
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "Растут сильнее всех за год",
+      "description": "Последние 9 недель года против первых 9 недель — по недельному интересу Google Trends. Берутся фразы по теме и ещё не оценённые; фразы, у которых даже самая частая неделя меньше 10, не берутся: у них слишком мало поисков.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\ne AS (SELECT l.term, l.id, min(s.date) AS a, max(s.date) AS z, max(s.value) AS top\n  FROM last l JOIN series s ON s.batch_id = l.id AND s.partial = 0 GROUP BY l.id),\ng AS (SELECT e.term, e.id, avg(CASE WHEN s.date > date(e.z, '-63 days') THEN s.value END) AS late,\n  avg(CASE WHEN s.date < date(e.a, '+63 days') THEN s.value END) AS early\n  FROM e JOIN series s ON s.batch_id = e.id AND s.partial = 0\n  WHERE e.top >= 10 AND coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = e.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') <> 'в стороне' GROUP BY e.id),\npick AS (SELECT g.term, g.id, (g.late + 1) / (g.early + 1) AS r, CASE WHEN (g.late + 1) / (g.early + 1) >= 1 THEN 'выше в ' || replace(printf('%.1f', (g.late + 1) / (g.early + 1)), '.', ',') || ' раза' ELSE 'ниже в ' || replace(printf('%.1f', 1 / ((g.late + 1) / (g.early + 1))), '.', ',') || ' раза' END AS change FROM g ORDER BY (g.late + 1) / (g.early + 1) DESC LIMIT 8)\nSELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, p.term AS term, p.change AS change, s.value AS \"Интерес\"\nFROM pick p JOIN series s ON s.batch_id = p.id ORDER BY p.r DESC, s.date",
+          "rawQueryText": "WITH last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\ne AS (SELECT l.term, l.id, min(s.date) AS a, max(s.date) AS z, max(s.value) AS top\n  FROM last l JOIN series s ON s.batch_id = l.id AND s.partial = 0 GROUP BY l.id),\ng AS (SELECT e.term, e.id, avg(CASE WHEN s.date > date(e.z, '-63 days') THEN s.value END) AS late,\n  avg(CASE WHEN s.date < date(e.a, '+63 days') THEN s.value END) AS early\n  FROM e JOIN series s ON s.batch_id = e.id AND s.partial = 0\n  WHERE e.top >= 10 AND coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = e.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') <> 'в стороне' GROUP BY e.id),\npick AS (SELECT g.term, g.id, (g.late + 1) / (g.early + 1) AS r, CASE WHEN (g.late + 1) / (g.early + 1) >= 1 THEN 'выше в ' || replace(printf('%.1f', (g.late + 1) / (g.early + 1)), '.', ',') || ' раза' ELSE 'ниже в ' || replace(printf('%.1f', 1 / ((g.late + 1) / (g.early + 1))), '.', ',') || ' раза' END AS change FROM g ORDER BY (g.late + 1) / (g.early + 1) DESC LIMIT 8)\nSELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, p.term AS term, p.change AS change, s.value AS \"Интерес\"\nFROM pick p JOIN series s ON s.batch_id = p.id ORDER BY p.r DESC, s.date",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Интерес за год"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "sparkline",
+                  "hideValue": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "term",
+              "change"
+            ],
+            "keepFields": false,
+            "naming": {
+              "asLabels": true
+            }
+          }
+        },
+        {
+          "id": "timeSeriesTable",
+          "options": {
+            "A": {
+              "stat": "lastNotNull"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Trend #.*",
+            "renamePattern": "Интерес за год"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "term": "Фраза",
+              "change": "Конец года к началу"
+            }
+          }
+        }
+      ],
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "Остывают сильнее всех за год",
+      "description": "Последние 9 недель года против первых 9 недель — по недельному интересу Google Trends. Берутся фразы по теме и ещё не оценённые; фразы, у которых даже самая частая неделя меньше 10, не берутся: у них слишком мало поисков.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\ne AS (SELECT l.term, l.id, min(s.date) AS a, max(s.date) AS z, max(s.value) AS top\n  FROM last l JOIN series s ON s.batch_id = l.id AND s.partial = 0 GROUP BY l.id),\ng AS (SELECT e.term, e.id, avg(CASE WHEN s.date > date(e.z, '-63 days') THEN s.value END) AS late,\n  avg(CASE WHEN s.date < date(e.a, '+63 days') THEN s.value END) AS early\n  FROM e JOIN series s ON s.batch_id = e.id AND s.partial = 0\n  WHERE e.top >= 10 AND coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = e.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') <> 'в стороне' GROUP BY e.id),\npick AS (SELECT g.term, g.id, (g.late + 1) / (g.early + 1) AS r, CASE WHEN (g.late + 1) / (g.early + 1) >= 1 THEN 'выше в ' || replace(printf('%.1f', (g.late + 1) / (g.early + 1)), '.', ',') || ' раза' ELSE 'ниже в ' || replace(printf('%.1f', 1 / ((g.late + 1) / (g.early + 1))), '.', ',') || ' раза' END AS change FROM g ORDER BY (g.late + 1) / (g.early + 1) ASC LIMIT 8)\nSELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, p.term AS term, p.change AS change, s.value AS \"Интерес\"\nFROM pick p JOIN series s ON s.batch_id = p.id ORDER BY p.r ASC, s.date",
+          "rawQueryText": "WITH last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\ne AS (SELECT l.term, l.id, min(s.date) AS a, max(s.date) AS z, max(s.value) AS top\n  FROM last l JOIN series s ON s.batch_id = l.id AND s.partial = 0 GROUP BY l.id),\ng AS (SELECT e.term, e.id, avg(CASE WHEN s.date > date(e.z, '-63 days') THEN s.value END) AS late,\n  avg(CASE WHEN s.date < date(e.a, '+63 days') THEN s.value END) AS early\n  FROM e JOIN series s ON s.batch_id = e.id AND s.partial = 0\n  WHERE e.top >= 10 AND coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = e.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') <> 'в стороне' GROUP BY e.id),\npick AS (SELECT g.term, g.id, (g.late + 1) / (g.early + 1) AS r, CASE WHEN (g.late + 1) / (g.early + 1) >= 1 THEN 'выше в ' || replace(printf('%.1f', (g.late + 1) / (g.early + 1)), '.', ',') || ' раза' ELSE 'ниже в ' || replace(printf('%.1f', 1 / ((g.late + 1) / (g.early + 1))), '.', ',') || ' раза' END AS change FROM g ORDER BY (g.late + 1) / (g.early + 1) ASC LIMIT 8)\nSELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, p.term AS term, p.change AS change, s.value AS \"Интерес\"\nFROM pick p JOIN series s ON s.batch_id = p.id ORDER BY p.r ASC, s.date",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Интерес за год"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "sparkline",
+                  "hideValue": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "term",
+              "change"
+            ],
+            "keepFields": false,
+            "naming": {
+              "asLabels": true
+            }
+          }
+        },
+        {
+          "id": "timeSeriesTable",
+          "options": {
+            "A": {
+              "stat": "lastNotNull"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^Trend #.*",
+            "renamePattern": "Интерес за год"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "term": "Фраза",
+              "change": "Конец года к началу"
+            }
+          }
+        }
+      ],
+      "id": 10,
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 10
+      }
+    },
+    {
+      "type": "table",
+      "title": "Взлёты: соседи, выросшие больше чем в 50 раз",
+      "description": "Соседние запросы, которые Google Trends пометил «взлётом» — за год их искали больше чем в 50 раз чаще. Двенадцать случайных на сегодня; «у скольких фраз» — сколько фраз карты дали этот взлёт.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT * FROM (SELECT child AS \"Взлетела\", min(parent) AS \"Рядом с фразой\",\n    count(DISTINCT parent) AS \"У скольких фраз\"\n  FROM related_edge WHERE kind = 'trends_rising' AND formatted = 'Breakout'\n  GROUP BY child ORDER BY ((min(rowid)) * (CAST(julianday('now', 'localtime') AS INTEGER) * 7919 % 1000003 + 1) % 1000003) LIMIT 12)\nORDER BY 3 DESC, 1",
+          "rawQueryText": "SELECT * FROM (SELECT child AS \"Взлетела\", min(parent) AS \"Рядом с фразой\",\n    count(DISTINCT parent) AS \"У скольких фраз\"\n  FROM related_edge WHERE kind = 'trends_rising' AND formatted = 'Breakout'\n  GROUP BY child ORDER BY ((min(rowid)) * (CAST(julianday('now', 'localtime') AS INTEGER) * 7919 % 1000003 + 1) % 1000003) LIMIT 12)\nORDER BY 3 DESC, 1",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "У скольких фраз"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 132
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 11,
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "table",
+      "title": "С чем ещё ищут: последние непустые ответы",
+      "description": "Соседние запросы, которые Google Trends дал для последних фраз. «Чаще всего» — доля от самого частого соседа (100); «растут» — рост за год, «взлёт» — больше чем в 50 раз. Каждая новая из них встаёт в очередь.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH last AS (SELECT r.id, r.parent FROM related_response r\n  WHERE EXISTS (SELECT 1 FROM related_edge e WHERE e.response_id = r.id) ORDER BY r.id DESC LIMIT 3)\nSELECT l.parent AS \"Для фразы\", CASE e.kind WHEN 'trends_top' THEN 'чаще всего' WHEN 'trends_rising' THEN 'растут'\n  ELSE e.kind END AS \"Список\", e.rank AS \"Место\", e.child AS \"С чем ещё ищут\",\n  CASE e.formatted WHEN 'Breakout' THEN 'взлёт' ELSE e.formatted END AS \"Доля или рост\"\nFROM last l JOIN related_edge e ON e.response_id = l.id ORDER BY l.id DESC, e.kind DESC, e.rank LIMIT 40",
+          "rawQueryText": "WITH last AS (SELECT r.id, r.parent FROM related_response r\n  WHERE EXISTS (SELECT 1 FROM related_edge e WHERE e.response_id = r.id) ORDER BY r.id DESC LIMIT 3)\nSELECT l.parent AS \"Для фразы\", CASE e.kind WHEN 'trends_top' THEN 'чаще всего' WHEN 'trends_rising' THEN 'растут'\n  ELSE e.kind END AS \"Список\", e.rank AS \"Место\", e.child AS \"С чем ещё ищут\",\n  CASE e.formatted WHEN 'Breakout' THEN 'взлёт' ELSE e.formatted END AS \"Доля или рост\"\nFROM last l JOIN related_edge e ON e.response_id = l.id ORDER BY l.id DESC, e.kind DESC, e.rank LIMIT 40",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Место"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 64
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Для фразы"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "С чем ещё ищут"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Список"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "чаще всего": {
+                        "color": "blue",
+                        "index": 0
+                      },
+                      "растут": {
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Доля или рост"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 116
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 12,
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Когда у фраз был пик года",
+      "description": "Сколько измеренных фраз искали чаще всего именно в этот месяц (по самой частой неделе каждой фразы).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH RECURSIVE last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\nr AS (SELECT s.date, row_number() OVER (PARTITION BY s.batch_id ORDER BY s.value DESC, s.date DESC) AS i\n  FROM series s JOIN last l ON l.id = s.batch_id WHERE s.value > 0),\npk AS (SELECT strftime('%Y-%m', date) AS m, count(*) AS n FROM r WHERE i = 1 GROUP BY 1),\nw AS (SELECT min(date) AS a, max(date) AS z FROM series WHERE batch_id = (SELECT max(id) FROM batch)),\nmon(m) AS (SELECT strftime('%Y-%m', a) FROM w\n  UNION ALL SELECT strftime('%Y-%m', date(m || '-01', '+1 month')) FROM mon, w WHERE m < strftime('%Y-%m', w.z))\nSELECT CASE strftime('%m', m || '-01') WHEN '01' THEN 'янв' WHEN '02' THEN 'фев' WHEN '03' THEN 'мар' WHEN '04' THEN 'апр' WHEN '05' THEN 'май' WHEN '06' THEN 'июн' WHEN '07' THEN 'июл' WHEN '08' THEN 'авг' WHEN '09' THEN 'сен' WHEN '10' THEN 'окт' WHEN '11' THEN 'ноя' WHEN '12' THEN 'дек' END || CASE WHEN m = (SELECT min(m) FROM mon) OR substr(m, 6) = '01'\n    THEN ' ' || substr(m, 1, 4) ELSE '' END AS \"Месяц\", coalesce(pk.n, 0) AS \"Фраз на пике\"\nFROM mon LEFT JOIN pk USING (m) ORDER BY m",
+          "rawQueryText": "WITH RECURSIVE last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\nr AS (SELECT s.date, row_number() OVER (PARTITION BY s.batch_id ORDER BY s.value DESC, s.date DESC) AS i\n  FROM series s JOIN last l ON l.id = s.batch_id WHERE s.value > 0),\npk AS (SELECT strftime('%Y-%m', date) AS m, count(*) AS n FROM r WHERE i = 1 GROUP BY 1),\nw AS (SELECT min(date) AS a, max(date) AS z FROM series WHERE batch_id = (SELECT max(id) FROM batch)),\nmon(m) AS (SELECT strftime('%Y-%m', a) FROM w\n  UNION ALL SELECT strftime('%Y-%m', date(m || '-01', '+1 month')) FROM mon, w WHERE m < strftime('%Y-%m', w.z))\nSELECT CASE strftime('%m', m || '-01') WHEN '01' THEN 'янв' WHEN '02' THEN 'фев' WHEN '03' THEN 'мар' WHEN '04' THEN 'апр' WHEN '05' THEN 'май' WHEN '06' THEN 'июн' WHEN '07' THEN 'июл' WHEN '08' THEN 'авг' WHEN '09' THEN 'сен' WHEN '10' THEN 'окт' WHEN '11' THEN 'ноя' WHEN '12' THEN 'дек' END || CASE WHEN m = (SELECT min(m) FROM mon) OR substr(m, 6) = '01'\n    THEN ' ' || substr(m, 1, 4) ELSE '' END AS \"Месяц\", coalesce(pk.n, 0) AS \"Фраз на пике\"\nFROM mon LEFT JOIN pk USING (m) ORDER BY m",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "Месяц",
+        "orientation": "vertical",
+        "showValue": "auto",
+        "groupWidth": 0.8,
+        "barWidth": 0.9,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "id": 13,
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Что ищут чаще всего из измеренного",
+      "description": "Во сколько раз фразу ищут чаще, чем «vpn» (вес vpn = 1), — по общему весу из замеров Google Trends, США, последние 12 месяцев. Это сравнение, а не число поисков.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT term AS \"Фраза\", value AS \"Во сколько раз чаще «vpn»\" FROM weight\nORDER BY value DESC LIMIT 15",
+          "rawQueryText": "SELECT term AS \"Фраза\", value AS \"Во сколько раз чаще «vpn»\" FROM weight\nORDER BY value DESC LIMIT 15",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:×",
+          "decimals": 1,
+          "min": 0,
+          "color": {
+            "mode": "continuous-BlPu"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^Во сколько/"
+        }
+      },
+      "id": 14,
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "Случайные попутчики: связаны, но не по теме",
+      "description": "Фразы, к которым Google привёл от фраз карты, но по смыслу они далеко от начальной темы. Двенадцать случайных на сегодня; «близость» — 100 % значит совпадает с темой.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT * FROM (SELECT q.term AS \"Фраза\", q.parent AS \"Пришла от\",\n    (SELECT value FROM mark WHERE +name = 'embed' AND term = q.term ORDER BY at DESC LIMIT 1) AS \"Близость к теме\"\n  FROM query q WHERE coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = q.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') = 'в стороне' ORDER BY ((q.rowid) * (CAST(julianday('now', 'localtime') AS INTEGER) * 7919 % 1000003 + 1) % 1000003) LIMIT 12)\nORDER BY 3",
+          "rawQueryText": "SELECT * FROM (SELECT q.term AS \"Фраза\", q.parent AS \"Пришла от\",\n    (SELECT value FROM mark WHERE +name = 'embed' AND term = q.term ORDER BY at DESC LIMIT 1) AS \"Близость к теме\"\n  FROM query q WHERE coalesce((SELECT CASE tier WHEN 'main' THEN 'по теме' WHEN 'lower' THEN 'в стороне' END FROM decision WHERE term = q.term ORDER BY decided_at DESC LIMIT 1), 'не оценены') = 'в стороне' ORDER BY ((q.rowid) * (CAST(julianday('now', 'localtime') AS INTEGER) * 7919 % 1000003 + 1) % 1000003) LIMIT 12)\nORDER BY 3",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "minWidth": 80,
+            "wrapHeaderText": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Близость к теме"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 132
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 15,
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Из каких слов состоят фразы",
+      "description": "Двадцать самых частых слов во всех фразах карты запросов (без служебных: to, is, for, the…).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH RECURSIVE w(rest, word) AS (SELECT term || ' ', '' FROM query\n  UNION ALL SELECT substr(rest, instr(rest, ' ') + 1), substr(rest, 1, instr(rest, ' ') - 1) FROM w WHERE rest <> '')\nSELECT word AS \"Слово\", count(*) AS \"Фраз\" FROM w\nWHERE word NOT IN ('', 'a', 'an', 'and', 'are', 'be', 'can', 'do', 'for', 'i', 'in', 'is', 'it', 'me', 'my', 'of', 'on',\n  'the', 'to', 'with', 'you')\nGROUP BY word ORDER BY 2 DESC, 1 LIMIT 20",
+          "rawQueryText": "WITH RECURSIVE w(rest, word) AS (SELECT term || ' ', '' FROM query\n  UNION ALL SELECT substr(rest, instr(rest, ' ') + 1), substr(rest, 1, instr(rest, ' ') - 1) FROM w WHERE rest <> '')\nSELECT word AS \"Слово\", count(*) AS \"Фраз\" FROM w\nWHERE word NOT IN ('', 'a', 'an', 'and', 'are', 'be', 'can', 'do', 'for', 'i', 'in', 'is', 'it', 'me', 'my', 'of', 'on',\n  'the', 'to', 'with', 'you')\nGROUP BY word ORDER BY 2 DESC, 1 LIMIT 20",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^Фраз$/"
+        }
+      },
+      "id": 16,
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 9
+      }
+    }
+  ]
+}

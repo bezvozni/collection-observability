@@ -1,0 +1,3341 @@
+{
+  "uid": "now",
+  "title": "Сейчас",
+  "description": "Что делают сборщики трёх площадок прямо сейчас и что пишется в их базы (D-040, D-051).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Сейчас",
+      "type": "link",
+      "url": "/d/now?kiosk"
+    },
+    {
+      "title": "Сбор",
+      "type": "link",
+      "url": "/d/collection?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Базы",
+      "type": "link",
+      "url": "/d/databases?kiosk"
+    },
+    {
+      "title": "База Trends",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Ветки Trends",
+      "type": "link",
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки Trends",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
+    },
+    {
+      "title": "База Upwork",
+      "type": "link",
+      "url": "/d/upwork-db?kiosk"
+    },
+    {
+      "title": "База FH",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "Логи",
+      "tooltip": "Logs Drilldown",
+      "type": "link",
+      "url": "/a/grafana-lokiexplore-app/explore",
+      "icon": "doc"
+    },
+    {
+      "title": "Метрики",
+      "tooltip": "Metrics Drilldown",
+      "type": "link",
+      "url": "/a/grafana-metricsdrilldown-app/drilldown",
+      "icon": "bolt"
+    },
+    {
+      "title": "Трассы",
+      "tooltip": "Traces Drilldown",
+      "type": "link",
+      "url": "/a/grafana-exploretraces-app/explore",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "type": "table",
+      "title": "Freelancehunt: страницы сейчас",
+      "description": "Последние 30 страниц, которые собрал сборщик за 5 минут, из трасс Tempo: вид страницы, исход, сколько длился сбор и страница. Исход: новое — записана новая версия; без изменений — страница та же; снята — 404 или 410; повтор — сбой, сборщик повторит; брошена — попытки кончились; отложена — шлюз был недоступен, страница ждёт его, это не сбой (причина шлюза — в трассе). Время открывает трассу страницы: взять задачу, запрос через шлюз, разбор, запись; страница — её адрес на площадке.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"parser-freelancehunt\" && name=\"collect page\"} | select(span.parser.task.kind, span.parser.outcome, span.url.full) with (most_recent=true)",
+          "limit": 30,
+          "spss": 1,
+          "tableType": "spans"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Время"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Трасса страницы",
+                    "url": "",
+                    "internal": {
+                      "query": {
+                        "query": "${__data.fields.traceIdHidden}",
+                        "queryType": "traceql"
+                      },
+                      "datasourceUid": "tempo",
+                      "datasourceName": "Tempo"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Вид"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "directory": {
+                        "text": "каталог",
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "listing": {
+                        "text": "выдача",
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "search": {
+                        "text": "выдача",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "head": {
+                        "text": "свежая выдача",
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "feed": {
+                        "text": "лента API",
+                        "color": "purple",
+                        "index": 4
+                      },
+                      "gig": {
+                        "text": "гиг",
+                        "color": "green",
+                        "index": 5
+                      },
+                      "job": {
+                        "text": "заказ",
+                        "color": "green",
+                        "index": 6
+                      },
+                      "project": {
+                        "text": "проект",
+                        "color": "green",
+                        "index": 7
+                      },
+                      "seller": {
+                        "text": "продавец",
+                        "color": "blue",
+                        "index": 8
+                      },
+                      "freelancer": {
+                        "text": "фрилансер",
+                        "color": "blue",
+                        "index": 9
+                      },
+                      "employer": {
+                        "text": "заказчик",
+                        "color": "blue",
+                        "index": 10
+                      },
+                      "reviews": {
+                        "text": "отзывы",
+                        "color": "yellow",
+                        "index": 11
+                      },
+                      "portfolio": {
+                        "text": "портфолио",
+                        "color": "orange",
+                        "index": 12
+                      },
+                      "work": {
+                        "text": "работа",
+                        "color": "orange",
+                        "index": 13
+                      },
+                      "category": {
+                        "text": "категория",
+                        "color": "text",
+                        "index": 14
+                      },
+                      "media": {
+                        "text": "файл",
+                        "color": "#8e8e8e",
+                        "index": 15
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 89
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Исход"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "done": {
+                        "text": "новое",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "unchanged": {
+                        "text": "без изменений",
+                        "color": "text",
+                        "index": 1
+                      },
+                      "unavailable": {
+                        "text": "снята",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "retry": {
+                        "text": "повтор",
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "failed": {
+                        "text": "брошена",
+                        "color": "red",
+                        "index": 4
+                      },
+                      "postponed": {
+                        "text": "отложена",
+                        "color": "blue",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 117
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Страница"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть на площадке",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 80
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^https?://[^/]+(.*)$",
+                      "result": {
+                        "text": "$1",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Длится"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ns"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 63
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "time",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "traceService": true,
+              "traceName": true,
+              "name": true,
+              "service.name": true,
+              "spanID": true,
+              "status": true
+            },
+            "indexByName": {
+              "Start time": 0,
+              "parser.task.kind": 1,
+              "parser.outcome": 2,
+              "Duration": 3,
+              "url.full": 4
+            },
+            "renameByName": {
+              "Start time": "Время",
+              "parser.task.kind": "Вид",
+              "parser.outcome": "Исход",
+              "Duration": "Длится",
+              "url.full": "Страница"
+            }
+          }
+        }
+      ],
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "Fiverr: страницы сейчас",
+      "description": "Последние 30 страниц, которые собрал сборщик за 5 минут, из трасс Tempo: вид страницы, исход, сколько длился сбор и страница. Исход: новое — записана новая версия; без изменений — страница та же; снята — 404 или 410; повтор — сбой, сборщик повторит; брошена — попытки кончились; отложена — шлюз был недоступен, страница ждёт его, это не сбой (причина шлюза — в трассе). Время открывает трассу страницы: взять задачу, запрос через шлюз, разбор, запись; страница — её адрес на площадке.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"parser-fiverr\" && name=\"collect page\"} | select(span.parser.task.kind, span.parser.outcome, span.url.full) with (most_recent=true)",
+          "limit": 30,
+          "spss": 1,
+          "tableType": "spans"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Время"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Трасса страницы",
+                    "url": "",
+                    "internal": {
+                      "query": {
+                        "query": "${__data.fields.traceIdHidden}",
+                        "queryType": "traceql"
+                      },
+                      "datasourceUid": "tempo",
+                      "datasourceName": "Tempo"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Вид"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "directory": {
+                        "text": "каталог",
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "listing": {
+                        "text": "выдача",
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "search": {
+                        "text": "выдача",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "head": {
+                        "text": "свежая выдача",
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "feed": {
+                        "text": "лента API",
+                        "color": "purple",
+                        "index": 4
+                      },
+                      "gig": {
+                        "text": "гиг",
+                        "color": "green",
+                        "index": 5
+                      },
+                      "job": {
+                        "text": "заказ",
+                        "color": "green",
+                        "index": 6
+                      },
+                      "project": {
+                        "text": "проект",
+                        "color": "green",
+                        "index": 7
+                      },
+                      "seller": {
+                        "text": "продавец",
+                        "color": "blue",
+                        "index": 8
+                      },
+                      "freelancer": {
+                        "text": "фрилансер",
+                        "color": "blue",
+                        "index": 9
+                      },
+                      "employer": {
+                        "text": "заказчик",
+                        "color": "blue",
+                        "index": 10
+                      },
+                      "reviews": {
+                        "text": "отзывы",
+                        "color": "yellow",
+                        "index": 11
+                      },
+                      "portfolio": {
+                        "text": "портфолио",
+                        "color": "orange",
+                        "index": 12
+                      },
+                      "work": {
+                        "text": "работа",
+                        "color": "orange",
+                        "index": 13
+                      },
+                      "category": {
+                        "text": "категория",
+                        "color": "text",
+                        "index": 14
+                      },
+                      "media": {
+                        "text": "файл",
+                        "color": "#8e8e8e",
+                        "index": 15
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Исход"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "done": {
+                        "text": "новое",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "unchanged": {
+                        "text": "без изменений",
+                        "color": "text",
+                        "index": 1
+                      },
+                      "unavailable": {
+                        "text": "снята",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "retry": {
+                        "text": "повтор",
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "failed": {
+                        "text": "брошена",
+                        "color": "red",
+                        "index": 4
+                      },
+                      "postponed": {
+                        "text": "отложена",
+                        "color": "blue",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 117
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Страница"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть на площадке",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 80
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^https?://[^/]+(.*)$",
+                      "result": {
+                        "text": "$1",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Длится"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ns"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 63
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "time",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "traceService": true,
+              "traceName": true,
+              "name": true,
+              "service.name": true,
+              "spanID": true,
+              "status": true
+            },
+            "indexByName": {
+              "Start time": 0,
+              "parser.task.kind": 1,
+              "parser.outcome": 2,
+              "Duration": 3,
+              "url.full": 4
+            },
+            "renameByName": {
+              "Start time": "Время",
+              "parser.task.kind": "Вид",
+              "parser.outcome": "Исход",
+              "Duration": "Длится",
+              "url.full": "Страница"
+            }
+          }
+        }
+      ],
+      "id": 2,
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "Upwork: страницы сейчас",
+      "description": "Последние 30 страниц, которые собрал сборщик за 5 минут, из трасс Tempo: вид страницы, исход, сколько длился сбор и страница. Исход: новое — записана новая версия; без изменений — страница та же; снята — 404 или 410; повтор — сбой, сборщик повторит; брошена — попытки кончились; отложена — шлюз был недоступен, страница ждёт его, это не сбой (причина шлюза — в трассе). Время открывает трассу страницы: взять задачу, запрос через шлюз, разбор, запись; страница — её адрес на площадке.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"parser-upwork\" && name=\"collect page\"} | select(span.parser.task.kind, span.parser.outcome, span.url.full) with (most_recent=true)",
+          "limit": 30,
+          "spss": 1,
+          "tableType": "spans"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Время"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Трасса страницы",
+                    "url": "",
+                    "internal": {
+                      "query": {
+                        "query": "${__data.fields.traceIdHidden}",
+                        "queryType": "traceql"
+                      },
+                      "datasourceUid": "tempo",
+                      "datasourceName": "Tempo"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Вид"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "directory": {
+                        "text": "каталог",
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "listing": {
+                        "text": "выдача",
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "search": {
+                        "text": "выдача",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "head": {
+                        "text": "свежая выдача",
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "feed": {
+                        "text": "лента API",
+                        "color": "purple",
+                        "index": 4
+                      },
+                      "gig": {
+                        "text": "гиг",
+                        "color": "green",
+                        "index": 5
+                      },
+                      "job": {
+                        "text": "заказ",
+                        "color": "green",
+                        "index": 6
+                      },
+                      "project": {
+                        "text": "проект",
+                        "color": "green",
+                        "index": 7
+                      },
+                      "seller": {
+                        "text": "продавец",
+                        "color": "blue",
+                        "index": 8
+                      },
+                      "freelancer": {
+                        "text": "фрилансер",
+                        "color": "blue",
+                        "index": 9
+                      },
+                      "employer": {
+                        "text": "заказчик",
+                        "color": "blue",
+                        "index": 10
+                      },
+                      "reviews": {
+                        "text": "отзывы",
+                        "color": "yellow",
+                        "index": 11
+                      },
+                      "portfolio": {
+                        "text": "портфолио",
+                        "color": "orange",
+                        "index": 12
+                      },
+                      "work": {
+                        "text": "работа",
+                        "color": "orange",
+                        "index": 13
+                      },
+                      "category": {
+                        "text": "категория",
+                        "color": "text",
+                        "index": 14
+                      },
+                      "media": {
+                        "text": "файл",
+                        "color": "#8e8e8e",
+                        "index": 15
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Исход"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "done": {
+                        "text": "новое",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "unchanged": {
+                        "text": "без изменений",
+                        "color": "text",
+                        "index": 1
+                      },
+                      "unavailable": {
+                        "text": "снята",
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "retry": {
+                        "text": "повтор",
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "failed": {
+                        "text": "брошена",
+                        "color": "red",
+                        "index": 4
+                      },
+                      "postponed": {
+                        "text": "отложена",
+                        "color": "blue",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 117
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Страница"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть на площадке",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 80
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^https?://[^/]+(.*)$",
+                      "result": {
+                        "text": "$1",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Длится"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ns"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 63
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "time",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "traceService": true,
+              "traceName": true,
+              "name": true,
+              "service.name": true,
+              "spanID": true,
+              "status": true
+            },
+            "indexByName": {
+              "Start time": 0,
+              "parser.task.kind": 1,
+              "parser.outcome": 2,
+              "Duration": 3,
+              "url.full": 4
+            },
+            "renameByName": {
+              "Start time": "Время",
+              "parser.task.kind": "Вид",
+              "parser.outcome": "Исход",
+              "Duration": "Длится",
+              "url.full": "Страница"
+            }
+          }
+        }
+      ],
+      "id": 3,
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Freelancehunt: за 5 минут",
+      "description": "Из метрик сборщика (Prometheus), за 5 минут: сколько страниц дали новое (0 — красным: сбор не пишет), сколько страниц можно собрать прямо сейчас, а если было — сколько страниц без изменений, снято с сайта (404 или 410), ушло на повтор после сбоя, брошено, отложено до шлюза (ожидание, не сбой), сколько раз сборщик ждал недоступный шлюз или пустую очередь.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "новое",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"done\"}[5m]))) or vector(0)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "без изменений",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"unchanged\"}[5m]))) > 0"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "снята",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"unavailable\"}[5m]))) > 0"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "повтор",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"retry\"}[5m]))) > 0"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "брошена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"failed\"}[5m]))) > 0"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "отложена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"postponed\"}[5m]))) > 0"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "шлюз недоступен",
+          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-freelancehunt\", parser_wait_reason=\"gateway_unavailable\"}[5m]))) > 0"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "очередь пуста",
+          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-freelancehunt\", parser_wait_reason=\"queue_empty\"}[5m]))) > 0"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "можно собрать",
+          "expr": "sum(parser_queue_ready{job=\"coding-agents/parser-freelancehunt\"}) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "none",
+          "noValue": "нет данных за 5 минут"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "H"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Fiverr: за 5 минут",
+      "description": "Из метрик сборщика (Prometheus), за 5 минут: сколько страниц дали новое (0 — красным: сбор не пишет), сколько страниц можно собрать прямо сейчас, а если было — сколько страниц без изменений, снято с сайта (404 или 410), ушло на повтор после сбоя, брошено, отложено до шлюза (ожидание, не сбой), сколько раз сборщик ждал недоступный шлюз или пустую очередь.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "новое",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"done\"}[5m]))) or vector(0)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "без изменений",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"unchanged\"}[5m]))) > 0"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "снята",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"unavailable\"}[5m]))) > 0"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "повтор",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"retry\"}[5m]))) > 0"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "брошена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"failed\"}[5m]))) > 0"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "отложена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"postponed\"}[5m]))) > 0"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "шлюз недоступен",
+          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-fiverr\", parser_wait_reason=\"gateway_unavailable\"}[5m]))) > 0"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "очередь пуста",
+          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-fiverr\", parser_wait_reason=\"queue_empty\"}[5m]))) > 0"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "можно собрать",
+          "expr": "sum(parser_queue_ready{job=\"coding-agents/parser-fiverr\"}) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "none",
+          "noValue": "нет данных за 5 минут"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "H"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 8,
+        "y": 7,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Upwork: за 5 минут",
+      "description": "Из метрик сборщика (Prometheus), за 5 минут: сколько страниц дали новое (0 — красным: сбор не пишет), сколько страниц можно собрать прямо сейчас, а если было — сколько страниц без изменений, снято с сайта (404 или 410), ушло на повтор после сбоя, брошено, отложено до шлюза (ожидание, не сбой), сколько раз сборщик ждал недоступный шлюз или пустую очередь.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "новое",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"done\"}[5m]))) or vector(0)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "без изменений",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"unchanged\"}[5m]))) > 0"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "снята",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"unavailable\"}[5m]))) > 0"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "повтор",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"retry\"}[5m]))) > 0"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "брошена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"failed\"}[5m]))) > 0"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "отложена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"postponed\"}[5m]))) > 0"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "шлюз недоступен",
+          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-upwork\", parser_wait_reason=\"gateway_unavailable\"}[5m]))) > 0"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "очередь пуста",
+          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-upwork\", parser_wait_reason=\"queue_empty\"}[5m]))) > 0"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "можно собрать",
+          "expr": "sum(parser_queue_ready{job=\"coding-agents/parser-upwork\"}) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "none",
+          "noValue": "нет данных за 5 минут"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "H"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 16,
+        "y": 7,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "table",
+      "title": "Freelancehunt: что пишется в базу",
+      "description": "Та же лента, что на странице «База Freelancehunt»: последние записи базы Freelancehunt вперемешку, свежие сверху, только чтение. «Запись»: новая — такого в базе ещё не было; изменена — появилась новая версия известной записи; прочитана — выдача или лента прочитана снова; ошибка — страница не прочиталась: сборщик повторит или бросил её; снята — сайт ответил 404 или 410, страницы больше нет. Название открывает страницу на площадке.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "freelancehunt"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "freelancehunt"
+          },
+          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'проект', CASE WHEN NOT EXISTS (SELECT 1 FROM project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    v.title, coalesce(CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END || ' · ', 'бюджет не указан · ') || 'ставок: ' || (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = v.project_id), v.url\n    FROM project_version v ORDER BY v.version_id DESC LIMIT 12)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'страница проекта', CASE WHEN NOT EXISTS (SELECT 1 FROM project_page_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.project_id), 'просмотров: ' || coalesce(v.views, '?') || ' · ставок: ' || coalesce(v.bids_count, '?') || CASE WHEN v.bids_hidden_notice THEN ' (часть скрыта)' ELSE '' END, (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM project_page_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'ставка', CASE WHEN NOT EXISTS (SELECT 1 FROM bid_version o WHERE o.bid_id = v.bid_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.freelancer_login, '?') || coalesce(' · ' || CASE WHEN v.amount_cents IS NULL THEN NULL ELSE printf('%g', v.amount_cents / 100.0) || coalesce(' ' || v.currency, '') END, '') || coalesce(' · ' || v.days || ' дн.', ''), 'к проекту: ' || coalesce((SELECT p.title FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1), v.project_id), (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM bid_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'фрилансер', CASE WHEN NOT EXISTS (SELECT 1 FROM freelancer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, coalesce(v.availability || ' · ', '') || 'отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/freelancer/' || v.login || '.html'\n    FROM freelancer_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказчик', CASE WHEN NOT EXISTS (SELECT 1 FROM employer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, 'проектов: ' || coalesce(v.projects, '?') || ' · отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/employer/' || v.login || '.html'\n    FROM employer_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'работа', CASE WHEN NOT EXISTS (SELECT 1 FROM work_version o WHERE o.work_id = v.work_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.work_id), 'фрилансер ' || coalesce(v.freelancer_login, '?'), v.url\n    FROM work_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    CASE v.about WHEN 'employer' THEN 'о заказчике ' || v.employer_login ELSE 'о фрилансере ' || v.freelancer_login END || coalesce(' · ' || v.grade || '★', ''), substr(coalesce(v.comment, ''), 1, 100), CASE v.about WHEN 'employer' THEN 'https://freelancehunt.com/employer/' || v.employer_login || '.html' ELSE 'https://freelancehunt.com/freelancer/' || v.freelancer_login || '.html' END\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), 'читается раз в минуту', x.url\n    FROM queue x WHERE x.kind IN ('feed') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 2)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'проект', CASE WHEN NOT EXISTS (SELECT 1 FROM project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    v.title, coalesce(CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END || ' · ', 'бюджет не указан · ') || 'ставок: ' || (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = v.project_id), v.url\n    FROM project_version v ORDER BY v.version_id DESC LIMIT 12)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'страница проекта', CASE WHEN NOT EXISTS (SELECT 1 FROM project_page_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.project_id), 'просмотров: ' || coalesce(v.views, '?') || ' · ставок: ' || coalesce(v.bids_count, '?') || CASE WHEN v.bids_hidden_notice THEN ' (часть скрыта)' ELSE '' END, (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM project_page_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'ставка', CASE WHEN NOT EXISTS (SELECT 1 FROM bid_version o WHERE o.bid_id = v.bid_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.freelancer_login, '?') || coalesce(' · ' || CASE WHEN v.amount_cents IS NULL THEN NULL ELSE printf('%g', v.amount_cents / 100.0) || coalesce(' ' || v.currency, '') END, '') || coalesce(' · ' || v.days || ' дн.', ''), 'к проекту: ' || coalesce((SELECT p.title FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1), v.project_id), (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM bid_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'фрилансер', CASE WHEN NOT EXISTS (SELECT 1 FROM freelancer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, coalesce(v.availability || ' · ', '') || 'отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/freelancer/' || v.login || '.html'\n    FROM freelancer_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказчик', CASE WHEN NOT EXISTS (SELECT 1 FROM employer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, 'проектов: ' || coalesce(v.projects, '?') || ' · отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/employer/' || v.login || '.html'\n    FROM employer_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'работа', CASE WHEN NOT EXISTS (SELECT 1 FROM work_version o WHERE o.work_id = v.work_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.work_id), 'фрилансер ' || coalesce(v.freelancer_login, '?'), v.url\n    FROM work_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    CASE v.about WHEN 'employer' THEN 'о заказчике ' || v.employer_login ELSE 'о фрилансере ' || v.freelancer_login END || coalesce(' · ' || v.grade || '★', ''), substr(coalesce(v.comment, ''), 1, 100), CASE v.about WHEN 'employer' THEN 'https://freelancehunt.com/employer/' || v.employer_login || '.html' ELSE 'https://freelancehunt.com/freelancer/' || v.freelancer_login || '.html' END\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), 'читается раз в минуту', x.url\n    FROM queue x WHERE x.kind IN ('feed') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 2)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Время"
+              },
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Что"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 138
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "выдача": {
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "свежая выдача": {
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "каталог": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "лента API": {
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "карточка": {
+                        "color": "purple",
+                        "index": 4
+                      },
+                      "гиг": {
+                        "color": "green",
+                        "index": 5
+                      },
+                      "заказ": {
+                        "color": "green",
+                        "index": 6
+                      },
+                      "проект": {
+                        "color": "green",
+                        "index": 7
+                      },
+                      "страница проекта": {
+                        "color": "green",
+                        "index": 8
+                      },
+                      "продавец": {
+                        "color": "blue",
+                        "index": 9
+                      },
+                      "фрилансер": {
+                        "color": "blue",
+                        "index": 10
+                      },
+                      "заказчик": {
+                        "color": "blue",
+                        "index": 11
+                      },
+                      "отзыв": {
+                        "color": "yellow",
+                        "index": 12
+                      },
+                      "отзывы": {
+                        "color": "yellow",
+                        "index": 13
+                      },
+                      "ставка": {
+                        "color": "yellow",
+                        "index": 14
+                      },
+                      "портфолио": {
+                        "color": "orange",
+                        "index": 15
+                      },
+                      "работа": {
+                        "color": "orange",
+                        "index": 16
+                      },
+                      "файл": {
+                        "color": "#8e8e8e",
+                        "index": 17
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Запись"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 86
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "новая": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "изменена": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "прочитана": {
+                        "color": "text",
+                        "index": 2
+                      },
+                      "ошибка": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "снята": {
+                        "color": "purple",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Название"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 79
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Подробно"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "links": [
+        {
+          "title": "База Freelancehunt",
+          "url": "/d/fh-db?kiosk"
+        }
+      ],
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "Fiverr: что пишется в базу",
+      "description": "Та же лента, что на странице «База Fiverr»: последние записи базы Fiverr вперемешку, свежие сверху, только чтение. «Запись»: новая — такого в базе ещё не было; изменена — появилась новая версия известной записи; прочитана — выдача или лента прочитана снова; ошибка — страница не прочиталась: сборщик повторит или бросил её; снята — сайт ответил 404 или 410, страницы больше нет. Название открывает страницу на площадке.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "fiverr"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Время"
+              },
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Что"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "выдача": {
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "свежая выдача": {
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "каталог": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "лента API": {
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "карточка": {
+                        "color": "purple",
+                        "index": 4
+                      },
+                      "гиг": {
+                        "color": "green",
+                        "index": 5
+                      },
+                      "заказ": {
+                        "color": "green",
+                        "index": 6
+                      },
+                      "проект": {
+                        "color": "green",
+                        "index": 7
+                      },
+                      "страница проекта": {
+                        "color": "green",
+                        "index": 8
+                      },
+                      "продавец": {
+                        "color": "blue",
+                        "index": 9
+                      },
+                      "фрилансер": {
+                        "color": "blue",
+                        "index": 10
+                      },
+                      "заказчик": {
+                        "color": "blue",
+                        "index": 11
+                      },
+                      "отзыв": {
+                        "color": "yellow",
+                        "index": 12
+                      },
+                      "отзывы": {
+                        "color": "yellow",
+                        "index": 13
+                      },
+                      "ставка": {
+                        "color": "yellow",
+                        "index": 14
+                      },
+                      "портфолио": {
+                        "color": "orange",
+                        "index": 15
+                      },
+                      "работа": {
+                        "color": "orange",
+                        "index": 16
+                      },
+                      "файл": {
+                        "color": "#8e8e8e",
+                        "index": 17
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Запись"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 86
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "новая": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "изменена": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "прочитана": {
+                        "color": "text",
+                        "index": 2
+                      },
+                      "ошибка": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "снята": {
+                        "color": "purple",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Название"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 79
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Подробно"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "links": [
+        {
+          "title": "База Fiverr",
+          "url": "/d/fiverr-db?kiosk"
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "Upwork: что пишется в базу",
+      "description": "Та же лента, что на странице «База Upwork»: последние записи базы Upwork вперемешку, свежие сверху, только чтение. «Запись»: новая — такого в базе ещё не было; изменена — появилась новая версия известной записи; прочитана — выдача или лента прочитана снова; ошибка — страница не прочиталась: сборщик повторит или бросил её; снята — сайт ответил 404 или 410, страницы больше нет. Название открывает страницу на площадке.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "upwork"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "upwork"
+          },
+          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказ', CASE WHEN NOT EXISTS (SELECT 1 FROM job_version o WHERE o.job_id = v.job_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.job_id), ltrim(coalesce(CASE WHEN v.budget_cents IS NOT NULL THEN '$' || printf('%g', v.budget_cents / 100.0) || ' фикс' WHEN v.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', v.hourly_min_cents / 100.0) || CASE WHEN v.hourly_max_cents > v.hourly_min_cents THEN '–' || printf('%g', v.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN v.contract_type = 'hourly' THEN 'почасовая' WHEN v.contract_type = 'fixed' THEN 'фикс' END || ' · ', '') || coalesce('заявок: ' || v.proposals_range, '') || CASE v.availability WHEN 'available' THEN '' WHEN 'private' THEN ' · закрыт' ELSE ' · снят' END, ' ·'), v.url\n    FROM job_version v ORDER BY v.version_id DESC LIMIT 25)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(c.first_seen_at) - 2440587.5) * 86400.0), 'карточка', 'новая', c.title,\n    CASE WHEN c.search_url LIKE '%category2_uid%' THEN 'выдача категории' ELSE 'свежая выдача' END || ' · стр. ' || c.page || ', место ' || c.position || CASE WHEN c.published_at IS NULL THEN ''\n      ELSE ' · нашли через ' || replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END,\n    'https://www.upwork.com/jobs/' || c.job_id FROM job_card c ORDER BY c.rowid DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), CASE x.kind WHEN 'head' THEN 'читается каждые 30 с' ELSE '' END, x.url\n    FROM queue x WHERE x.kind IN ('head', 'search') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 4)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказ', CASE WHEN NOT EXISTS (SELECT 1 FROM job_version o WHERE o.job_id = v.job_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.job_id), ltrim(coalesce(CASE WHEN v.budget_cents IS NOT NULL THEN '$' || printf('%g', v.budget_cents / 100.0) || ' фикс' WHEN v.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', v.hourly_min_cents / 100.0) || CASE WHEN v.hourly_max_cents > v.hourly_min_cents THEN '–' || printf('%g', v.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN v.contract_type = 'hourly' THEN 'почасовая' WHEN v.contract_type = 'fixed' THEN 'фикс' END || ' · ', '') || coalesce('заявок: ' || v.proposals_range, '') || CASE v.availability WHEN 'available' THEN '' WHEN 'private' THEN ' · закрыт' ELSE ' · снят' END, ' ·'), v.url\n    FROM job_version v ORDER BY v.version_id DESC LIMIT 25)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(c.first_seen_at) - 2440587.5) * 86400.0), 'карточка', 'новая', c.title,\n    CASE WHEN c.search_url LIKE '%category2_uid%' THEN 'выдача категории' ELSE 'свежая выдача' END || ' · стр. ' || c.page || ', место ' || c.position || CASE WHEN c.published_at IS NULL THEN ''\n      ELSE ' · нашли через ' || replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END,\n    'https://www.upwork.com/jobs/' || c.job_id FROM job_card c ORDER BY c.rowid DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), CASE x.kind WHEN 'head' THEN 'читается каждые 30 с' ELSE '' END, x.url\n    FROM queue x WHERE x.kind IN ('head', 'search') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 4)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Время"
+              },
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Что"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "выдача": {
+                        "color": "purple",
+                        "index": 0
+                      },
+                      "свежая выдача": {
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "каталог": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "лента API": {
+                        "color": "purple",
+                        "index": 3
+                      },
+                      "карточка": {
+                        "color": "purple",
+                        "index": 4
+                      },
+                      "гиг": {
+                        "color": "green",
+                        "index": 5
+                      },
+                      "заказ": {
+                        "color": "green",
+                        "index": 6
+                      },
+                      "проект": {
+                        "color": "green",
+                        "index": 7
+                      },
+                      "страница проекта": {
+                        "color": "green",
+                        "index": 8
+                      },
+                      "продавец": {
+                        "color": "blue",
+                        "index": 9
+                      },
+                      "фрилансер": {
+                        "color": "blue",
+                        "index": 10
+                      },
+                      "заказчик": {
+                        "color": "blue",
+                        "index": 11
+                      },
+                      "отзыв": {
+                        "color": "yellow",
+                        "index": 12
+                      },
+                      "отзывы": {
+                        "color": "yellow",
+                        "index": 13
+                      },
+                      "ставка": {
+                        "color": "yellow",
+                        "index": 14
+                      },
+                      "портфолио": {
+                        "color": "orange",
+                        "index": 15
+                      },
+                      "работа": {
+                        "color": "orange",
+                        "index": 16
+                      },
+                      "файл": {
+                        "color": "#8e8e8e",
+                        "index": 17
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Запись"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 86
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "новая": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "изменена": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "прочитана": {
+                        "color": "text",
+                        "index": 2
+                      },
+                      "ошибка": {
+                        "color": "red",
+                        "index": 3
+                      },
+                      "снята": {
+                        "color": "purple",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Название"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 79
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Подробно"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "links": [
+        {
+          "title": "База Upwork",
+          "url": "/d/upwork-db?kiosk"
+        }
+      ],
+      "id": 9,
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "Freelancehunt: важное за сутки",
+      "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"parser-freelancehunt\"} | line_format `{{ if eq .severity_text \"ERROR\" }}✖ {{ else if hasPrefix \"WARN\" .severity_text }}⚠ {{ end }}{{ __line__ }}`",
+          "queryType": "range",
+          "maxLines": 100,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:DD.MM HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Line"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^✖",
+                      "result": {
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^⚠",
+                      "result": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Трасса"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".+",
+                      "result": {
+                        "text": "трасса",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": false,
+        "cellHeight": "sm"
+      },
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "labels": true,
+              "tsNs": true,
+              "labelTypes": true,
+              "id": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "Line": 1,
+              "Трасса": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Time",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 10,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "type": "table",
+      "title": "Fiverr: важное за сутки",
+      "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"parser-fiverr\"} | line_format `{{ if eq .severity_text \"ERROR\" }}✖ {{ else if hasPrefix \"WARN\" .severity_text }}⚠ {{ end }}{{ __line__ }}`",
+          "queryType": "range",
+          "maxLines": 100,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:DD.MM HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Line"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^✖",
+                      "result": {
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^⚠",
+                      "result": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Трасса"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".+",
+                      "result": {
+                        "text": "трасса",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": false,
+        "cellHeight": "sm"
+      },
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "labels": true,
+              "tsNs": true,
+              "labelTypes": true,
+              "id": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "Line": 1,
+              "Трасса": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Time",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 11,
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "type": "table",
+      "title": "Upwork: важное за сутки",
+      "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"parser-upwork\"} | line_format `{{ if eq .severity_text \"ERROR\" }}✖ {{ else if hasPrefix \"WARN\" .severity_text }}⚠ {{ end }}{{ __line__ }}`",
+          "queryType": "range",
+          "maxLines": 100,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:DD.MM HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Line"
+            },
+            "properties": [
+              {
+                "id": "custom.wrapText",
+                "value": true
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^✖",
+                      "result": {
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^⚠",
+                      "result": {
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Трасса"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".+",
+                      "result": {
+                        "text": "трасса",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": false,
+        "cellHeight": "sm"
+      },
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "labels": true,
+              "tsNs": true,
+              "labelTypes": true,
+              "id": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "Line": 1,
+              "Трасса": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Time",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 12,
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 8,
+        "h": 5
+      }
+    }
+  ]
+}

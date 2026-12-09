@@ -1,0 +1,58 @@
+# Live databases, read only (D-032): mode=ro, query_only, no ATTACH. Not immutable: they are written now.
+# pathPrefix file: makes the path a URI, else the driver drops mode=ro and opening a missing database
+# creates an empty file in the collector's folder, as on 07.12.2026 (D-049).
+# The three platforms: the relational layout of the collectors' results.py since 07.12.2026 (D-050).
+# temp_store(2): temporary tables and sort indexes in memory. Grafana starts plugins without TEMP and TMP,
+# so SQLite has no folder for a temporary file: from 08.12.2026 19:46 every large GROUP BY or UNION failed
+# with "unable to open database file (14)" once the databases outgrew the page cache (D-062).
+apiVersion: 1
+datasources:
+  - name: Freelancehunt
+    uid: freelancehunt
+    type: frser-sqlite-datasource
+    access: proxy
+    editable: false
+    jsonData:
+      pathPrefix: "file:"
+      path: D:/coding-agents/earnings/freelancehunt.sqlite
+      pathOptions: mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=temp_store(2)
+      attachLimit: 0
+  - name: Fiverr
+    uid: fiverr
+    type: frser-sqlite-datasource
+    access: proxy
+    editable: false
+    jsonData:
+      pathPrefix: "file:"
+      path: D:/coding-agents/earnings/fiverr.sqlite
+      pathOptions: mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=temp_store(2)
+      attachLimit: 0
+  - name: Upwork
+    uid: upwork
+    type: frser-sqlite-datasource
+    access: proxy
+    isDefault: true
+    editable: false
+    jsonData:
+      pathPrefix: "file:"
+      path: D:/coding-agents/earnings/upwork.sqlite
+      pathOptions: mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=temp_store(2)
+      attachLimit: 0
+  # The Google Trends collector's queue database (D-045), owned by that project: read only, as above.
+  - name: Trends
+    uid: trends
+    type: frser-sqlite-datasource
+    access: proxy
+    editable: false
+    jsonData:
+      pathPrefix: "file:"
+      path: D:/coding-agents/earnings/headless/google-trends/data/queue/trends.sqlite
+      pathOptions: mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=temp_store(2)
+      attachLimit: 0
+# The event bus history was removed with the bus (D-042).
+deleteDatasources:
+  - name: Шина событий
+    orgId: 1
+  # A one-off check of D-049: a missing database through pathPrefix file: stays missing.
+  - name: ro-check
+    orgId: 1

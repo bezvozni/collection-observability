@@ -1,0 +1,14 @@
+# Logs, Metrics (D-038) and Traces Drilldown (D-046) 3.2.0: every service that sends telemetry to the stack
+# shows up by service_name without a dashboard of its own. Folders are copied by manage.py setup from
+# the old pilot's state/plugins; Grafana checks their Grafana Labs signature at start.
+apiVersion: 1
+apps:
+  - type: grafana-lokiexplore-app
+    org_id: 1
+    disabled: false
+  - type: grafana-metricsdrilldown-app
+    org_id: 1
+    disabled: false
+  - type: grafana-exploretraces-app
+    org_id: 1
+    disabled: false

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "grafana",
+    "title": "Grafana: сбор, телеметрия и базы",
+    "url": "http://127.0.0.1:8890/",
+    "group": [
+      "Earnings",
+      "FL Parsing"
+    ],
+    "startup": {
+      "enabled": true,
+      "script": "earnings/fl-parsing/grafana-demo/manage.py",
+      "args": [
+        "start"
+      ],
+      "port": 8890,
+      "probe": "/api/health",
+      "expect": {
+        "database": "ok"
+      }
+    }
+  }
+]

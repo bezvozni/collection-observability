@@ -1,0 +1,37 @@
+{
+  "note": "Archives of the 23.11.2026 pilot (D-009), reused without a new download. manage.py setup checks SHA-256 before unpacking.",
+  "grafana": {
+    "version": "13.3.1",
+    "file": "grafana.tar.gz",
+    "size": 490595936,
+    "url": "https://dl.grafana.com/grafana/release/13.3.1/grafana_13.3.1_42849527790_windows_amd64.tar.gz",
+    "sha256": "cb78dceb990948fe7f1a189a0737fa7f6cf212076fc139a57d48cbc45dc0393f",
+    "verification": "Matches official Grafana download page SHA-256"
+  },
+  "sqlite_plugin": {
+    "version": "4.0.6",
+    "file": "sqlite-plugin.zip",
+    "folder": "frser-sqlite-datasource",
+    "size": 96409568,
+    "url": "https://github.com/fr-ser/grafana-sqlite-datasource/releases/download/v4.0.6/frser-sqlite-datasource-4.0.6.zip",
+    "sha256": "e5ce2354dd26ba9bea56b37f9ed4050cc917a46b858a0a191e1cafda382bf18a",
+    "verification": "Local archive fingerprint; Grafana checks the plugin signature at startup"
+  },
+  "drilldown_apps": {
+    "note": "Logs, Metrics and Traces Drilldown 3.2.0 from the old pilot's state/plugins (D-038, D-046), copied without a new download. setup checks MANIFEST.txt by SHA-256; Grafana checks the Grafana Labs signature and file hashes at startup.",
+    "folders": {
+      "grafana-lokiexplore-app": {
+        "version": "3.2.0",
+        "manifest_sha256": "71982598008d9e29959499dfd21d343bbaf93a662b812581f432a6dbac09b703"
+      },
+      "grafana-metricsdrilldown-app": {
+        "version": "3.2.0",
+        "manifest_sha256": "f4c45dcb57d27f6fca53cfe3d901511b16327b42b0957853e3acfb9c14ba3cb5"
+      },
+      "grafana-exploretraces-app": {
+        "version": "3.2.0",
+        "manifest_sha256": "d1a2ebee50035d08c1ec4a9bc9368dc70a3fc31633cd1c10ee115b10f7268df5"
+      }
+    }
+  }
+}

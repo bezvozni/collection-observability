@@ -1,0 +1,12 @@
+apiVersion: 1
+providers:
+  - name: telemetry
+    folder: Мониторы
+    type: file
+    # Dashboards exist only as files from build.py: one removed or renamed there leaves Grafana too.
+    # Viewers cannot delete dashboards either way.
+    disableDeletion: false
+    allowUiUpdates: false
+    updateIntervalSeconds: 10
+    options:
+      path: D:/coding-agents/telemetry/earnings/fl-parsing/grafana-demo/dashboards
