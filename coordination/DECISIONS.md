@@ -3163,13 +3163,13 @@ public, MIT, один коммит от bezvozni noreply; `git push --dry-run` �
 в основной папке `build.py --check` и тесты 23 + 9 + 13 OK, живая Grafana — 12 страниц.
 
 <a id="d-067"></a>
-## D-067. Правила карусели v2026-12-09: GitHub Flow вместо коммитов в `main`
+## D-067. Правила карусели v2026-12-09e: GitHub Flow вместо коммитов в `main`
 
 **Дата:** 09.12.2026. **Статус:** принято; действует после слияния PR, закрывающего issue #1.
 
 **Контекст.** Репозиторий опубликован (D-066), и на него распространяются общие правила агентов —
-блок `carousel-core-rules` из `protocols/CORE_RULES.md` в `bezvozni/agentic-carousel` (v2026-12-09,
-agentic-carousel#53). Поручение: внести блок v2026-12-09 в `AGENTS.md` и `check_agent_rules.py` из
+блок `carousel-core-rules` из `protocols/CORE_RULES.md` в `bezvozni/agentic-carousel` (v2026-12-09e,
+agentic-carousel#53 и #64). Поручение: внести блок v2026-12-09 в `AGENTS.md` и `check_agent_rules.py` из
 шаблонов карусели через issue и PR. Прежний порядок D-001 — коммиты агентов прямо в `main`.
 
 **Решение.** Блок дословно стоит в начале `AGENTS.md`, после заголовка, как его ставит `rollout.py`
@@ -3177,7 +3177,8 @@ agentic-carousel#53). Поручение: внести блок v2026-12-09 в `
 (`D:/coding-agents/telemetry.wt/…`), draft PR и слияние после «да» Ars. CI `Agent rules`
 (`.github/workflows/agent-rules.yml`, `.github/scripts/check_agent_rules.py`) проверяет имя ветки,
 draft, `Closes #` и версию правил; шаблон PR — `.github/pull_request_template.md`. Основная копия
-`D:/coding-agents/telemetry` остаётся на `main`: из неё работают Grafana и автозапуск.
+`D:/coding-agents/telemetry` остаётся на `main`: из неё работают Grafana и автозапуск до переезда в
+копию запуска `D:/coding-agents/telemetry.run/prod` по правилу «Прод только из `main`» (issue #5).
 
 **Причины.** Одни правила для всех агентов и репозиториев; ревью до слияния; CI ловит нарушения, не
 полагаясь на память агента.
