@@ -1,7 +1,7 @@
 # Наблюдение за сбором данных
 
 [![Тесты](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml/badge.svg)](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml)
-[![ADR: 66](https://img.shields.io/badge/ADR-66-blue)](coordination/DECISIONS.md)
+[![ADR: 67](https://img.shields.io/badge/ADR-67-blue)](coordination/DECISIONS.md)
 
 Показывает пользователю, что делает сбор данных проекта заработка: сборщики площадок Fiverr, Upwork,
 Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows:
