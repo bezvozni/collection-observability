@@ -9,7 +9,8 @@ permissions:
 
 jobs:
   tests:
-    # The prototype runs on Windows; its tests run there too.
+    # The prototype runs on Windows; its tests run there too. A failure is also an annotation:
+    # readable without signing in, unlike the job log.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,10 +20,10 @@ jobs:
       - name: Generated Grafana files are current
         run: python -X utf8 -B earnings/fl-parsing/grafana-demo/build.py --check
       - name: Grafana pages
-        run: python -X utf8 -B -W error -m unittest discover -s earnings/fl-parsing/grafana-demo -p test_build.py -v
+        run: python -X utf8 -B -W error .github/unittest_annotate.py earnings/fl-parsing/grafana-demo test_build.py
       - name: Telemetry stack
-        run: python -X utf8 -B -W error -m unittest discover -s stack -p test_stack.py -v
+        run: python -X utf8 -B -W error .github/unittest_annotate.py stack test_stack.py
       - name: Autostart
-        run: python -X utf8 -B -W error -m unittest discover -s startup -p test_startup.py -v
+        run: python -X utf8 -B -W error .github/unittest_annotate.py startup test_startup.py
       - name: README badges
-        run: python -X utf8 -B -W error -m unittest test_readme -v
+        run: python -X utf8 -B -W error .github/unittest_annotate.py . test_readme.py
