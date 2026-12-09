@@ -161,7 +161,8 @@ class StartupTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows job objects")
     def test_wmi_process_is_outside_the_callers_job(self):
         # Popen children stay in the caller's job (how db-growth ended with the Claude app on 06.12.2026).
-        sleeper = [runner.PYTHON, "-X", "utf8", "-B", "-I", "-c", "import time; time.sleep(60)"]
+        # The interpreter running the tests: the shared runner.PYTHON exists only on the prototype's PC.
+        sleeper = [sys.executable, "-X", "utf8", "-B", "-I", "-c", "import time; time.sleep(60)"]
         child = subprocess.Popen(sleeper, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
         detached = None
