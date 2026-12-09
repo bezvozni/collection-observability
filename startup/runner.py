@@ -1,5 +1,6 @@
 """Start registered monitors at Windows sign-in. Never starts or stops data producers.
-Every pass and its outcome goes to logs/startup.jsonl, the last report also to state/last-start.json."""
+Every pass and its outcome goes to logs/startup.jsonl, the last report also to state/last-start.json, both
+under STATE_ROOT outside the code (D-069)."""
 import contextlib
 import ctypes
 from ctypes import wintypes
@@ -7,6 +8,7 @@ import json
 import msvcrt
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
@@ -18,6 +20,11 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parent
+# Everything that is not code lives outside the code folder (issue #6, D-069): one root for every copy of the
+# code, so a deploy that moves the run copy to another commit leaves it alone. Grafana keeps its state in
+# DATA / "grafana" (manage.py), the deploy its config and journal in DATA itself (scripts/deploy.py).
+DATA = Path(r"D:\coding-agents\collection-observability.data")
+STATE_ROOT = DATA / "startup"
 PYTHON = Path(r"D:\coding-agents\tools\python311\python.exe")
 PYTHONW = PYTHON.with_name("pythonw.exe")
 POWERSHELL = (Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0"
@@ -39,9 +46,10 @@ SYNCHRONIZE = 0x00100000
 
 
 def own(relative):
-    path = (ROOT / relative).resolve()
-    if not path.is_relative_to(ROOT):
-        raise ValueError("startup write escapes its folder")
+    root = STATE_ROOT.resolve()
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError("startup write escapes its state folder")
     return path
 
 
@@ -67,6 +75,8 @@ class StartupLock:
 
 
 def validate(entry):
+    if not re.fullmatch(r"[a-z0-9-]+", str(entry.get("id", ""))):
+        raise ValueError("monitor id must be lowercase letters, digits and hyphens: it names its log files")
     config = entry["startup"]
     script = (PROJECT / config["script"]).resolve()
     if not script.is_relative_to(PROJECT) or not script.is_file() or script.suffix != ".py":
@@ -107,17 +117,16 @@ def launch(entry):
         return {"id": entry["id"], "result": "already_running", "port": config["port"]}
     if port_used(config["port"]):
         return {"id": entry["id"], "result": "port_occupied_or_not_ready", "port": config["port"]}
-    # stdout and stderr belong to the monitor being launched, not its producer.
+    # stdout and stderr belong to the monitor being launched, not its producer; outside the code, like the rest.
     monitor = script.parent.resolve()
-    logs = (monitor / "logs").resolve()
-    if not logs.is_relative_to(monitor):
-        raise ValueError("monitor log path escapes its folder")
-    logs.mkdir(exist_ok=True)
+    logs = own("logs")
+    logs.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONUTF8"] = "1"
     command = [str(PYTHON), "-X", "utf8", "-B", str(script), *config.get("args", [])]
-    with (logs / "autostart.stdout.log").open("ab") as stdout, (logs / "autostart.stderr.log").open("ab") as stderr:
+    name = entry["id"]
+    with (logs / f"{name}.stdout.log").open("ab") as stdout, (logs / f"{name}.stderr.log").open("ab") as stderr:
         process = subprocess.Popen(command, cwd=monitor, env=env, stdin=subprocess.DEVNULL, stdout=stdout,
                                    stderr=stderr, creationflags=subprocess.CREATE_NO_WINDOW)
     deadline = time.monotonic() + 25
@@ -222,7 +231,7 @@ def relaunch():
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     for relative in ("state", "logs"):
-        own(relative).mkdir(exist_ok=True)
+        own(relative).mkdir(parents=True, exist_ok=True)
     detached = DETACHED in argv
     journal({"event": "begin", "pass": "outside_caller_job" if detached else "caller", "cwd": os.getcwd(),
              "console": sys.stdout is not None})

@@ -1,9 +1,12 @@
 import ctypes
+import io
 import json
+import socket
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from ctypes import wintypes
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,6 +15,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import runner  # noqa: E402
+import move_state  # noqa: E402
 
 KERNEL32 = ctypes.WinDLL("kernel32", use_last_error=True) if sys.platform == "win32" else None
 
@@ -52,11 +56,11 @@ def entry():
 
 class StartupTests(unittest.TestCase):
     def setUp(self):
-        # The runner writes only under its own folder: here a temporary one, not the repository's state/ and logs/.
+        # The runner writes only under its state root: here a temporary one, not the real one outside the code.
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        # Resolved, like the real ROOT: a temp folder may come as a short 8.3 name (C:\Users\RUNNER~1 on GitHub).
-        moved = patch.object(runner, "ROOT", Path(folder.name).resolve())
+        # A temp folder may come as a short 8.3 name (C:\Users\RUNNER~1 on GitHub): own() resolves it.
+        moved = patch.object(runner, "STATE_ROOT", Path(folder.name) / "startup")
         moved.start()
         self.addCleanup(moved.stop)
 
@@ -76,6 +80,30 @@ class StartupTests(unittest.TestCase):
             self.assertEqual(runner.launch(entry())["result"], "port_occupied_or_not_ready")
             spawn.assert_not_called()
 
+    def test_state_is_outside_the_code(self):
+        # Issue #6, D-069: a deploy moves the run copy to another commit; the state must not be in it.
+        self.assertEqual(runner.DATA.name, "collection-observability.data")
+        self.assertFalse(runner.DATA.resolve().is_relative_to(runner.PROJECT.resolve()))
+        with self.assertRaises(ValueError):
+            runner.own("../outside")
+
+    def test_monitor_output_goes_to_the_state_root(self):
+        process = unittest.mock.Mock(pid=7, returncode=None)
+        process.poll.return_value = None
+        with patch.object(runner, "healthy", side_effect=[False, True]), \
+                patch.object(runner, "port_used", return_value=False), \
+                patch.object(runner.subprocess, "Popen", return_value=process) as spawn:
+            self.assertEqual(runner.launch(entry())["result"], "started")
+        self.assertEqual(spawn.call_args.kwargs["cwd"], runner.PROJECT / "earnings/fl-parsing/grafana-demo")
+        for stream in ("stdout", "stderr"):
+            self.assertTrue(runner.own(f"logs/grafana.{stream}.log").is_file(), stream)
+
+    def test_monitor_id_must_be_a_plain_name(self):
+        item = entry()
+        item["id"] = "../grafana"
+        with self.assertRaises(ValueError):
+            runner.validate(item)
+
     def test_external_producer_script_cannot_be_registered_as_monitor(self):
         item = entry()
         item["startup"]["script"] = "../earnings/session_provider/vpn_hub/server.py"
@@ -83,7 +111,7 @@ class StartupTests(unittest.TestCase):
             runner.validate(item)
 
     def test_concurrent_startup_is_locked(self):
-        runner.own("state").mkdir(exist_ok=True)
+        runner.own("state").mkdir(parents=True, exist_ok=True)
         with runner.StartupLock() as first:
             with runner.StartupLock() as second:
                 self.assertTrue(first)
@@ -144,7 +172,7 @@ class StartupTests(unittest.TestCase):
         self.assertEqual((line["at"], line["launch"], line["results"]), (report["at"], "outside_caller_job", []))
 
     def test_a_pass_that_finds_the_lock_taken_says_so(self):
-        runner.own("state").mkdir()
+        runner.own("state").mkdir(parents=True)
         runner.own("logs").mkdir()
         with runner.StartupLock():
             self.assertIsNone(runner.start_all({"launch": "outside_caller_job"}))
@@ -181,6 +209,71 @@ class StartupTests(unittest.TestCase):
             if detached:
                 terminate(detached)
 
+
+
+class MoveStateTests(unittest.TestCase):
+    """startup/move_state.py: the state of a copy goes to DATA once, by rename, or not at all (issue #6)."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.project, self.data = Path(folder.name) / "code", Path(folder.name) / "data"
+        demo = self.project / "earnings/fl-parsing/grafana-demo"
+        for name, text in {"state/data/grafana.db": "db", "state/runtime/bin/grafana.exe": "exe",
+                           "logs/autostart.stdout.log": "out", "logs/autostart.stderr.log": ""}.items():
+            (demo / name).parent.mkdir(parents=True, exist_ok=True)
+            (demo / name).write_text(text, encoding="utf-8")
+        for name in ("startup/state/last-start.json", "startup/logs/startup.jsonl"):
+            (self.project / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.project / name).write_text("{}", encoding="utf-8")
+        self.pairs = move_state.moves(self.project, self.data)
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        self.addCleanup(listener.close)
+        self.free_port = listener.getsockname()[1]  # bound, not listening: nothing answers there
+
+    def run_main(self, *argv, port=None):
+        with patch("sys.stdout", new_callable=io.StringIO) as out:
+            code = move_state.main(list(argv), self.pairs, self.free_port if port is None else port)
+        return code, json.loads(out.getvalue())
+
+    def test_plan_moves_nothing(self):
+        code, report = self.run_main()
+        self.assertEqual((code, report["apply"]), (0, False))
+        self.assertEqual(len(report["moves"]), 5)
+        self.assertTrue((self.project / "earnings/fl-parsing/grafana-demo/state/data/grafana.db").exists())
+        self.assertFalse(self.data.exists())
+
+    def test_apply_moves_everything_and_compares(self):
+        code, report = self.run_main("--apply")
+        self.assertEqual((code, report["same"]), (0, True))
+        self.assertEqual((self.data / "grafana/data/grafana.db").read_text(encoding="utf-8"), "db")
+        self.assertEqual((self.data / "startup/logs/grafana.stdout.log").read_text(encoding="utf-8"), "out")
+        self.assertTrue((self.data / "startup/logs/startup.jsonl").exists())
+        self.assertTrue((self.data / "startup/state/last-start.json").exists())
+        self.assertFalse((self.project / "earnings/fl-parsing/grafana-demo/state").exists())
+        self.assertEqual(self.run_main("--apply")[0], 2, "a second run has nothing to move")
+
+    def test_existing_target_is_not_merged(self):
+        (self.data / "grafana").mkdir(parents=True)
+        code, report = self.run_main("--apply")
+        self.assertEqual(code, 2)
+        self.assertIn(str(self.data / "grafana"), report["targets"])
+        self.assertTrue((self.project / "startup/state/last-start.json").exists(), "nothing moved")
+
+    def test_running_grafana_is_not_moved(self):
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            code, report = self.run_main("--apply", port=server.getsockname()[1])
+        self.assertEqual(code, 2)
+        self.assertIn("manage.py stop", report["refused"])
+        self.assertFalse(self.data.exists())
+
+    def test_real_targets_are_outside_the_code(self):
+        for source, target in move_state.moves():
+            self.assertTrue(source.is_relative_to(runner.PROJECT), source)
+            self.assertTrue(target.is_relative_to(runner.DATA), target)
 
 if __name__ == "__main__":
     unittest.main()

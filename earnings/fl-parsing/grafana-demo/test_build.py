@@ -6,6 +6,7 @@ import functools
 import json
 import re
 import sys
+import tempfile
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -22,6 +23,7 @@ from boards.platforms import PLATFORMS, journal  # noqa: E402
 from boards.site import render  # noqa: E402
 from boards.sql import NBSP, rowid_since  # noqa: E402
 from boards.trends_map import TREND_DAY, daily  # noqa: E402
+import manage  # noqa: E402
 
 WRITES = re.compile(r"\b(INSERT|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLACE\s+INTO|CREATE|DROP|ALTER|ATTACH|DETACH|"
                     r"VACUUM|REINDEX|ANALYZE|BEGIN|COMMIT)\b|\bPRAGMA\s+\w+\s*=", re.IGNORECASE)
@@ -204,7 +206,8 @@ class BuildTest(unittest.TestCase):
         # a column per platform: pages from Tempo, counts from Prometheus, what goes into the database from
         # SQLite, the log from Loki. The collectors' services are parser-<platform> (fl-curiosity PR 140).
         ini = (ROOT / "grafana.ini").read_text(encoding="utf-8")
-        self.assertRegex(ini, r"(?m)^default_home_dashboard_path = .*/grafana-demo/dashboards/now\.json$")
+        self.assertIn(f"cfg:dashboards.default_home_dashboard_path={ROOT.as_posix()}/dashboards/now.json",
+                      manage.command())
         self.assertRegex(ini, r"(?m)^min_refresh_interval = 1s$")
         board = rendered()["dashboards/now.json"]
         self.assertEqual((board["uid"], board["title"], board["refresh"]), ("now", "Сейчас", "5s"))
@@ -505,7 +508,8 @@ class BuildTest(unittest.TestCase):
         self.assertRegex(ini, r"(?m)^http_addr = 127\.0\.0\.1$")
         self.assertRegex(ini, r"(?m)^org_role = Viewer$")
         self.assertRegex(ini, r"(?m)^plugin_admin_enabled = false$")
-        self.assertRegex(ini, r"(?m)^admin_password = \$__file\{")
+        self.assertIn(f"cfg:security.admin_password=$__file{{{manage.PASSWORD.as_posix()}}}", manage.command())
+        self.assertNotRegex(ini, r"(?m)^admin_password")
         self.assertRegex(ini, r"(?m)^\[smtp\]\nenabled = false$")
         alerting = sorted(p.name for p in (ROOT / "provisioning/alerting").iterdir())
         self.assertEqual(alerting, ["rules.yaml"])
@@ -513,6 +517,70 @@ class BuildTest(unittest.TestCase):
         for word in ("contactPoints", "notification_settings", "receiver"):
             self.assertNotIn(word, rules)
 
+
+
+class StateOutsideCodeTest(unittest.TestCase):
+    """Issue #6, D-069: Grafana's state lives outside every copy of the code; the code names no copy."""
+
+    def test_config_names_no_copy_of_the_code(self):
+        # Settings only, comments aside: a drive path may point at the collectors' databases, nothing else.
+        files = [ROOT / "grafana.ini", *sorted((ROOT / "provisioning").rglob("*.yaml"))]
+        for path in files:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.lstrip().startswith("#") or not re.search(r"(?<![A-Za-z])[A-Za-z]:[/\\]", line):
+                    continue
+                self.assertEqual(path.name, "sqlite.yaml", line)
+                self.assertRegex(line, r"^      path: D:/coding-agents/earnings/")
+        provider = (ROOT / "provisioning/dashboards/monitors.yaml").read_text(encoding="utf-8")
+        self.assertRegex(provider, r"(?m)^      path: dashboards$")
+        self.assertNotRegex((ROOT / "grafana.ini").read_text(encoding="utf-8"), r"(?m)^\[paths\]$")
+
+    def test_state_is_outside_the_code(self):
+        self.assertEqual((manage.STATE.parent.name, manage.STATE.name), ("collection-observability.data", "grafana"))
+        self.assertFalse(manage.STATE.resolve().is_relative_to(manage.PROJECT.resolve()))
+        for path in (manage.RUNTIME, manage.PLUGINS, manage.RECORD, manage.PASSWORD, manage.PILOT_DOWNLOADS):
+            self.assertTrue(path.is_relative_to(manage.STATE), path)
+
+    def test_command_takes_state_from_outside_and_pages_from_this_copy(self):
+        args = dict(a[4:].split("=", 1) for a in map(str, manage.command()) if a.startswith("cfg:"))
+        state = manage.STATE.as_posix()
+        self.assertEqual(args, {
+            "paths.data": f"{state}/data", "paths.logs": f"{state}/logs", "paths.plugins": f"{state}/plugins",
+            "paths.provisioning": f"{ROOT.as_posix()}/provisioning",
+            "security.admin_password": f"$__file{{{state}/admin-password.txt}}",
+            "dashboards.default_home_dashboard_path": f"{ROOT.as_posix()}/dashboards/now.json"})
+        self.assertEqual(manage.command()[-7:-6], [ROOT / "grafana.ini"])
+
+    def test_start_runs_grafana_in_this_folder(self):
+        # The dashboards provider's path is relative: Grafana resolves it against its working folder.
+        with mock.patch.object(manage, "record", return_value=None), \
+                mock.patch.object(manage, "occupied", return_value=False), \
+                mock.patch.object(manage, "home", return_value=ROOT), \
+                mock.patch.object(manage, "PASSWORD", ROOT / "grafana.ini"), \
+                mock.patch.object(Path, "exists", return_value=True), \
+                mock.patch.object(manage.runner, "start_outside_job", side_effect=RuntimeError("stop here")) as create:
+            with self.assertRaises(RuntimeError):
+                manage.start()
+        command, cwd = create.call_args.args
+        self.assertEqual(cwd, ROOT)
+        self.assertEqual(command[:2], [ROOT / "bin" / "grafana.exe", "server"])
+
+    def test_grafana_recorded_in_the_old_place_is_still_found(self):
+        # After a pull and before move_state.py: stop must reach the Grafana started from the old state.
+        with tempfile.TemporaryDirectory() as folder:
+            legacy = Path(folder) / "state"
+            legacy.mkdir()
+            (legacy / "process.json").write_text('{"pid": 1, "image": "g", "created": 2}', encoding="utf-8")
+            with mock.patch.object(manage, "RECORD", Path(folder) / "new" / "process.json"),                     mock.patch.object(manage, "LEGACY_STATE", legacy):
+                self.assertEqual(manage.record(), {"pid": 1, "image": "g", "created": 2})
+                with mock.patch.object(manage, "occupied", return_value=False),                         mock.patch.object(manage, "home", return_value=Path(folder) / "new"),                         mock.patch.object(manage, "owned", return_value=False):
+                    with self.assertRaisesRegex(SystemExit, "move_state.py --apply"):
+                        manage.start()
+
+    def test_writes_stay_in_the_state(self):
+        with self.assertRaises(RuntimeError):
+            manage.own(ROOT / "state" / "process.json")
+        self.assertEqual(manage.own(manage.RECORD), manage.RECORD.resolve())
 
 if __name__ == "__main__":
     unittest.main()
