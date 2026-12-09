@@ -55,7 +55,8 @@ class StartupTests(unittest.TestCase):
         # The runner writes only under its own folder: here a temporary one, not the repository's state/ and logs/.
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        moved = patch.object(runner, "ROOT", Path(folder.name))
+        # Resolved, like the real ROOT: a temp folder may come as a short 8.3 name (C:\Users\RUNNER~1 on GitHub).
+        moved = patch.object(runner, "ROOT", Path(folder.name).resolve())
         moved.start()
         self.addCleanup(moved.stop)
 
