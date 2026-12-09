@@ -17,7 +17,8 @@
 
 **Дата фиксации:** 2026-11-22.
 
-**Статус:** Принято пользователем.
+**Статус:** Принято пользователем. Порядок «ветка main, коммиты прямо в неё» заменён
+[D-067](#d-067); журнал решений и правила коммитов остаются.
 
 **Источник:** прямое поручение в чате веб-мониторов
 `01a1fe36-fc87-72a0-9c22-6deaa13a0e02`: «теперь сам перечитай агентс и приведи
@@ -3161,6 +3162,34 @@ Grafana не знает (значка не было), стал `dashboard`.
 public, MIT, один коммит от bezvozni noreply; `git push --dry-run` старой ветки отвергнут хуком;
 в основной папке `build.py --check` и тесты 23 + 9 + 13 OK, живая Grafana — 12 страниц.
 
+<a id="d-067"></a>
+## D-067. Правила карусели v2026-12-09e: GitHub Flow вместо коммитов в `main`
+
+**Дата:** 09.12.2026. **Статус:** принято; действует после слияния PR, закрывающего issue #1.
+
+**Контекст.** Репозиторий опубликован (D-066), и на него распространяются общие правила агентов —
+блок `carousel-core-rules` из `protocols/CORE_RULES.md` в `bezvozni/agentic-carousel` (v2026-12-09e,
+agentic-carousel#53 и #64). Поручение: внести блок v2026-12-09 в `AGENTS.md` и `check_agent_rules.py` из
+шаблонов карусели через issue и PR. Прежний порядок D-001 — коммиты агентов прямо в `main`.
+
+**Решение.** Блок дословно стоит в начале `AGENTS.md`, после заголовка, как его ставит `rollout.py`
+карусели. Каждая правка — issue, ветка `<агент>/<issue>-<суть>` от `origin/main` в своём worktree
+(`D:/coding-agents/telemetry.wt/…`), draft PR и слияние после «да» Ars. CI `Agent rules`
+(`.github/workflows/agent-rules.yml`, `.github/scripts/check_agent_rules.py`) проверяет имя ветки,
+draft, `Closes #` и версию правил; шаблон PR — `.github/pull_request_template.md`. Основная копия
+`D:/coding-agents/telemetry` остаётся на `main`: из неё работают Grafana и автозапуск до переезда в
+копию запуска `D:/coding-agents/collection-observability.run/prod` по правилу «Прод только из `main`» (issue #5).
+
+**Причины.** Одни правила для всех агентов и репозиториев; ревью до слияния; CI ловит нарушения, не
+полагаясь на память агента.
+
+**Варианты.** Проверка ADR карусели (`adr.yml`, `docs/adr/`) не ставится: у репозитория свой журнал —
+этот файл, а блок запрещает заводить второй. Проверку числа записей ведёт `test_readme.py` (значок ADR).
+
+**Проверка.** CI `Agent rules` на PR этой правки; `check_agent_rules.py` локально на событии этого PR и
+тесты шаблона карусели (`github-workflow/templates/agent-rules/test_check_agent_rules.py`) против копии;
+`test_readme.py` — значок ADR совпадает с числом записей.
+
 <a id="d-068"></a>
 ## D-068. Прод из копии запуска `collection-observability.run/prod`, деплой `scripts/deploy.py`
 
@@ -3169,7 +3198,7 @@ public, MIT, один коммит от bezvozni noreply; `git push --dry-run` �
 **Контекст.** Правило карусели v2026-12-09e «Прод только из `main`» (agentic-carousel#64, PR #66): прод
 работает из копии запуска `<репо>.run/prod`, detached на коммите из `origin/main`; данные вне папки кода;
 деплой — команда по шаблону карусели. Задача — issue #5. Сейчас стек и Grafana :8890 запущены из основной
-копии `D:/coding-agents/telemetry` (`aaf024c` = `origin/main`).
+копии `D:/coding-agents/telemetry` на `aaf024c`.
 
 **Решение.** Копия запуска — `D:/coding-agents/collection-observability.run/prod`: по имени репозитория, как велит
 `<репо>.run/prod`, а не по старому имени папки; `worktrees.py` узнаёт её по родителю `*.run`. Всё, что не
