@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    # The prototype runs on Windows; its tests run there too.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generated Grafana files are current
+        run: python -X utf8 -B earnings/fl-parsing/grafana-demo/build.py --check
+      - name: Grafana pages
+        run: python -X utf8 -B -W error -m unittest discover -s earnings/fl-parsing/grafana-demo -p test_build.py -v
+      - name: Telemetry stack
+        run: python -X utf8 -B -W error -m unittest discover -s stack -p test_stack.py -v
+      - name: Autostart
+        run: python -X utf8 -B -W error -m unittest discover -s startup -p test_startup.py -v
+      - name: README badges
+        run: python -X utf8 -B -W error -m unittest test_readme -v

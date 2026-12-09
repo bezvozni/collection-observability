@@ -1,5 +1,8 @@
 # Наблюдение за сбором данных
 
+[![Тесты](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml/badge.svg)](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml)
+[![ADR: 66](https://img.shields.io/badge/ADR-66-blue)](coordination/DECISIONS.md)
+
 Показывает пользователю, что делает сбор данных проекта заработка: сборщики площадок Fiverr, Upwork,
 Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows:
 пути в конфигурации абсолютные (`D:/coding-agents/telemetry`, до 07.12.2026 — `web-monitors`, D-043).
@@ -28,12 +31,16 @@ Freelancehunt и Google Trends, их базы и шлюз запросов. Ра
 python -X utf8 -B -m unittest discover -s stack -p test_stack.py
 python -X utf8 -B -m unittest discover -s startup -p test_startup.py
 python -X utf8 -B -m unittest discover -s earnings/fl-parsing/grafana-demo -p test_build.py
+python -X utf8 -B -m unittest test_readme
 python -X utf8 -B earnings/fl-parsing/grafana-demo/verify.py
 ```
 
 Наборы идут на общем Python 3.11 без внешних пакетов. test_stack.py вызывает `docker compose config`
 (без docker CLI пропускается); образы стека проверяют свои конфиги через
-`python -X utf8 -B stack/check_configs.py`. verify.py проверяет запущенную Grafana.
+`python -X utf8 -B stack/check_configs.py`. verify.py проверяет запущенную Grafana. Те же наборы,
+кроме verify.py, при каждом пуше гоняет GitHub Actions (`.github/workflows/tests.yml`, Windows) — значок
+«Тесты». Значок ADR — число записей в `coordination/DECISIONS.md`; test_readme.py следит, чтобы оно
+совпадало: добавив решение, увеличить число в значке.
 
 ## История и восстановление
 
