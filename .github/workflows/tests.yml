@@ -25,5 +25,7 @@ jobs:
         run: python -X utf8 -B -W error .github/unittest_annotate.py stack test_stack.py
       - name: Autostart
         run: python -X utf8 -B -W error .github/unittest_annotate.py startup test_startup.py
+      - name: Deploy
+        run: python -X utf8 -B -W error .github/unittest_annotate.py scripts "test_*.py"
       - name: README badges
         run: python -X utf8 -B -W error .github/unittest_annotate.py . test_readme.py

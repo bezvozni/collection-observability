@@ -1,0 +1,77 @@
+# Деплой: прод только из `main`
+
+Правило карусели v2026-12-09e «Прод только из `main`» (bezvozni/agentic-carousel#64), issue #5,
+решение [D-068](../coordination/DECISIONS.md#d-068). Прод — стек Docker (Alloy, Loki, Prometheus, Tempo)
+и Grafana :8890 — работает из копии запуска, detached на коммите из `origin/main`. Ветки `prod` нет,
+автодеплоя нет: деплой запускает Ars или агент по его просьбе.
+
+| Что | Где |
+|---|---|
+| Основная копия: в ней не работают, только обновляют | `D:/coding-agents/telemetry` |
+| Копия запуска: из неё работают стек и Grafana, агенты в ней не правят | `D:/coding-agents/telemetry.run/prod` |
+| Вне кода: `deploy.json`, журнал `deploy.jsonl`, состояние Grafana и автозапуска (issue #6) | `D:/coding-agents/telemetry.data/` |
+| Данные стека: тома `telemetry_alloy`, `telemetry_loki`, `telemetry_prometheus`, `telemetry_tempo` | диск Docker |
+
+## Команды
+
+`deploy.py` — дословная копия шаблона карусели (`github-workflow/templates/deploy`), `test_deploy.py` —
+его тесты. Своё у проекта — крючки [stack_hooks.py](stack_hooks.py) и [deploy.example.json](deploy.example.json).
+
+```powershell
+python scripts/deploy.py --config D:/coding-agents/telemetry.data/deploy.json --dry-run   # только проверки
+python scripts/deploy.py --config D:/coding-agents/telemetry.data/deploy.json             # origin/main
+python scripts/deploy.py --config D:/coding-agents/telemetry.data/deploy.json --sha SHA   # откат на коммит из main
+```
+
+Откат: деплой прежнего SHA из `main` (он в журнале, поле `previous`), затем revert плохого коммита в
+`main` через PR. Отказ до изменений (код 2): копия грязная, на ветке или коммит не из `origin/main`.
+
+| Крючок | Команда | Что делает |
+|---|---|---|
+| `install` | `stack_hooks.py check` | `build.py --check` и все наборы тестов на Python этого ПК, до перезапуска |
+| `restart` | `stack_hooks.py restart` | `docker compose up -d`; `--force-recreate`, если изменился `stack/compose.yaml` (встроенные конфиги Compose за изменение не считает); `manage.py stop` и `start`, если изменились `grafana.ini`, `provisioning/` или `manage.py`. Тот же SHA ещё раз — полный перезапуск |
+| `health` | `stack_hooks.py health` | Grafana `/api/health` (`database: ok`), Loki `/ready`, Prometheus `/-/ready`, Tempo `/ready`, Alloy `/-/ready`; 6 попыток через 10 с |
+
+Дашборды Grafana перечитывает сама каждые 10 с (`provisioning/dashboards/monitors.yaml`), перезапуск
+для них не нужен. `service.version` = SHA крючки получают в `OTEL_RESOURCE_ATTRIBUTES`; свои программы
+стека телеметрию не шлют, поэтому атрибут здесь никуда не уходит.
+
+## Проверка «данные вне кода», 09.12.2026
+
+| Часть | Вне папки кода | Факт |
+|---|---|---|
+| Стек Docker | да | именованные тома на диске Docker, конфиги встроены в `compose.yaml`, имя проекта задано (`name: telemetry`): смена папки их не трогает |
+| Grafana | нет | `earnings/fl-parsing/grafana-demo/state/`: runtime, `data/` (grafana.db), `plugins/`, `logs/`, `databases/`, пароль, `process.json` |
+| Пути Grafana | нет | `grafana.ini` (6 путей) и `provisioning/dashboards/monitors.yaml` указывают на `D:/coding-agents/telemetry` |
+| Автозапуск | нет | `startup/state/`, `startup/logs/`; ключ HKCU Run «CodingAgents Telemetry» запускает `D:/coding-agents/telemetry/startup/runner.py` |
+
+Поэтому переключению предшествует issue #6: корень состояния `D:/coding-agents/telemetry.data/`, пути
+кода — от копии, из которой запущена Grafana.
+
+## Переключение на копию запуска (один раз, после «да» Ars)
+
+Статус на 09.12.2026: подготовлено, не переключено. Стек и Grafana работают из основной копии на
+`aaf024c` — это SHA для отката, если переключение не удастся.
+
+0. Условия: слиты #5 и #6, основная копия чистая и подтянута (`git pull --ff-only`). Записать
+   `git -C D:/coding-agents/telemetry rev-parse HEAD` — SHA для отката.
+1. `scripts/deploy.example.json` → `D:/coding-agents/telemetry.data/deploy.json`. Из основной копии:
+   `python scripts/deploy.py --config D:/coding-agents/telemetry.data/deploy.json --init` — создаёт
+   `telemetry.run/prod` detached на `origin/main`; `worktrees.py status` показывает её как `RUN`.
+2. Остановить Grafana основной копии: `manage.py stop` (дальше Grafana недоступна до шага 4).
+3. Перенести состояние в `telemetry.data/` по раскладке #6: Grafana (`state/` целиком), автозапуск
+   (`startup/state`, `startup/logs`). Сверить число и размер файлов до и после.
+4. Деплой того же SHA: `python D:/coding-agents/telemetry.run/prod/scripts/deploy.py --config
+   D:/coding-agents/telemetry.data/deploy.json`. Крючок `restart` пересоздаёт контейнеры из копии
+   запуска (данные в томах, перерыв в приёме OTLP — секунды) и запускает Grafana из неё; `health`
+   ждёт все пять служб.
+5. Автозапуск: значение HKCU Run «CodingAgents Telemetry» →
+   `D:\coding-agents\tools\python311\pythonw.exe -X utf8 -B D:\coding-agents\telemetry.run\prod\startup\runner.py`.
+   Менять из обычного терминала: из приложения Claude запись в HKCU видит только само приложение.
+6. Проверка: `docker compose ls` — конфиг из `telemetry.run\prod\stack\compose.yaml`; командная строка
+   Grafana — `grafana.ini` копии запуска; `verify.py` — все страницы; `worktrees.py status` — `RUN`; в
+   основной копии ничего не запущено и не осталось `state/`.
+
+Откат переключения: после #6 состояние не зависит от копии кода, поэтому вернуть запуск в основную копию:
+`docker compose -f D:/coding-agents/telemetry/stack/compose.yaml up -d --force-recreate`, Grafana —
+`manage.py stop` в копии запуска и `manage.py start` в основной, прежнее значение HKCU Run.
