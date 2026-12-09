@@ -19,7 +19,7 @@ Freelancehunt и Google Trends, их базы и шлюз запросов. Ра
 - [Карта страниц Grafana](DASHBOARDS.md): обзор, шлюз (статус, запросы, капча, маршруты, модели),
   Trends, Fiverr, Upwork, FH, затем их базы; строятся, когда приходят данные (D-044).
 - [Автозапуск](startup/README.md) Grafana при входе в Windows по [registry.json](registry.json).
-- [Деплой](scripts/README.md): прод из копии запуска `telemetry.run/prod` на коммите из `main`,
+- [Деплой](scripts/README.md): прод из копии запуска `collection-observability.run/prod` на коммите из `main`,
   `scripts/deploy.py` с проверкой живости стека и откатом на прежний SHA (D-068).
 - Производители данных остаются в своих проектах; здесь нет их кода, управляющих API и учётных данных.
 

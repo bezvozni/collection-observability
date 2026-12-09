@@ -3162,7 +3162,7 @@ public, MIT, один коммит от bezvozni noreply; `git push --dry-run` �
 в основной папке `build.py --check` и тесты 23 + 9 + 13 OK, живая Grafana — 12 страниц.
 
 <a id="d-068"></a>
-## D-068. Прод из копии запуска `telemetry.run/prod`, деплой `scripts/deploy.py`
+## D-068. Прод из копии запуска `collection-observability.run/prod`, деплой `scripts/deploy.py`
 
 **Дата:** 09.12.2026. **Статус:** принято; переключение — после #6 и «да» Ars.
 
@@ -3171,14 +3171,18 @@ public, MIT, один коммит от bezvozni noreply; `git push --dry-run` �
 деплой — команда по шаблону карусели. Задача — issue #5. Сейчас стек и Grafana :8890 запущены из основной
 копии `D:/coding-agents/telemetry` (`aaf024c` = `origin/main`).
 
-**Решение.** Копия запуска — `D:/coding-agents/telemetry.run/prod`: имя основной папки, как у
-`telemetry.wt`, и `worktrees.py` узнаёт её по родителю `*.run`. Всё, что не код, — в
-`D:/coding-agents/telemetry.data/`: `deploy.json`, журнал деплоя и состояние Grafana и автозапуска (#6).
+**Решение.** Копия запуска — `D:/coding-agents/collection-observability.run/prod`: по имени репозитория, как велит
+`<репо>.run/prod`, а не по старому имени папки; `worktrees.py` узнаёт её по родителю `*.run`. Всё, что не
+код, — в `D:/coding-agents/collection-observability.data/`: `deploy.json`, журнал деплоя и состояние Grafana и автозапуска (#6).
 `scripts/deploy.py` и `scripts/test_deploy.py` — дословные копии шаблона карусели; своё у проекта —
 крючки `scripts/stack_hooks.py`: `check` (build.py --check и все наборы тестов до перезапуска), `restart`
 (`docker compose up -d`, `--force-recreate` при изменении `stack/compose.yaml`, перезапуск Grafana при
 изменении `grafana.ini`, `provisioning/` или `manage.py`; тот же SHA ещё раз — полный перезапуск) и
 `health` (Grafana, Loki, Prometheus, Tempo, Alloy).
+
+Основная копия после переключения переименовывается в `D:/coding-agents/collection-observability` (Ars, 09.12.2026: «и папку ж
+на пк переименовать надо»): переименованием и `git worktree repair`, а не новым клоном — копия запуска
+остаётся worktree того же `.git`.
 
 **Причины.** В проде только проверенный `main`; смена коммита не трогает данные; откат — деплой прежнего
 SHA. Полный перезапуск на тот же SHA делает переключение обычным деплоем: контейнеры и Grafana после него
@@ -3186,7 +3190,7 @@ SHA. Полный перезапуск на тот же SHA делает пер�
 перечитывает сама.
 
 **Варианты.** Перезапускать всё на каждом деплое — проще, но Grafana недоступна до минуты без нужды.
-Хранить состояние в `telemetry.run/` рядом с копией — смешивает копии кода с данными, которые нельзя
+Хранить состояние в `collection-observability.run/` рядом с копией — смешивает копии кода с данными, которые нельзя
 пересоздать.
 
 **Проверка.** `scripts/test_stack_hooks.py` (что перезапускается при каких файлах, проверка живости на

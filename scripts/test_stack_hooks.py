@@ -122,7 +122,7 @@ class ExampleConfig(unittest.TestCase):
     def test_example_is_a_valid_deploy_config(self):
         path = Path(__file__).with_name("deploy.example.json")
         cfg = deploy.load(str(path))  # refuses a journal inside the run copy
-        self.assertEqual(Path(cfg["run"]).parent.name, "telemetry.run")  # worktrees.py: RUN or DRIFT
+        self.assertEqual(Path(cfg["run"]).parent.name, "collection-observability.run")  # worktrees.py: RUN or DRIFT
         self.assertEqual(Path(cfg["run"]).name, "prod")
         for hook, command in (("install", "check"), ("restart", "restart"), ("health", "health")):
             self.assertTrue(cfg[hook].endswith(f"scripts/stack_hooks.py {command}"), hook)

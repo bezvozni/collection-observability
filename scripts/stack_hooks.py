@@ -1,6 +1,6 @@
 """Telemetry hooks for scripts/deploy.py (issue #5, D-068): check, restart, health.
 
-deploy.py runs them in the run copy D:/coding-agents/telemetry.run/prod with DEPLOY_SHA and
+deploy.py runs them in the run copy D:/coding-agents/collection-observability.run/prod with DEPLOY_SHA and
 DEPLOY_PREVIOUS set (scripts/deploy.example.json):
 
     python -X utf8 -B scripts/stack_hooks.py check    # install: generated files and offline tests of this commit
