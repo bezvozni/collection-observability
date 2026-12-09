@@ -46,22 +46,26 @@ python scripts/deploy.py --config D:/coding-agents/collection-observability.data
 | Пути Grafana | нет | `grafana.ini` (6 путей) и `provisioning/dashboards/monitors.yaml` указывают на `D:/coding-agents/telemetry` |
 | Автозапуск | нет | `startup/state/`, `startup/logs/`; ключ HKCU Run «CodingAgents Telemetry» запускает `D:/coding-agents/telemetry/startup/runner.py` |
 
-Поэтому переключению предшествует issue #6: корень состояния `D:/coding-agents/collection-observability.data/`, пути
-кода — от копии, из которой запущена Grafana.
+Поэтому переключению предшествует issue #6 (PR #8, D-069): корень состояния `D:/coding-agents/collection-observability.data/`
+(`grafana/`, `startup/`), пути Grafana — аргументами `cfg:` из `manage.py`, провижининг и главная — из копии,
+из которой запущена Grafana. Перенос прежнего состояния — `startup/move_state.py`.
 
 ## Переключение на копию запуска (один раз, после «да» Ars)
 
 Статус на 09.12.2026: подготовлено, не переключено. Стек и Grafana работают из основной копии на
 `aaf024c` — это SHA для отката, если переключение не удастся.
 
-0. Условия: слиты #5 и #6, основная копия чистая и подтянута (`git pull --ff-only`). Записать
+0. Условия: слиты PR #7 и PR #8 (#8 — прямо перед переключением: подтянутая основная копия ищет состояние уже
+   вне кода), основная копия чистая и подтянута (`git pull --ff-only`). Записать
    `git -C D:/coding-agents/telemetry rev-parse HEAD` — SHA для отката.
 1. `scripts/deploy.example.json` → `D:/coding-agents/collection-observability.data/deploy.json`. Из основной копии:
    `python scripts/deploy.py --config D:/coding-agents/collection-observability.data/deploy.json --init` — создаёт
    `collection-observability.run/prod` detached на `origin/main`; `worktrees.py status` показывает её как `RUN`.
-2. Остановить Grafana основной копии: `manage.py stop` (дальше Grafana недоступна до шага 4).
-3. Перенести состояние в `collection-observability.data/` по раскладке #6: Grafana (`state/` целиком), автозапуск
-   (`startup/state`, `startup/logs`). Сверить число и размер файлов до и после.
+2. Остановить Grafana основной копии: `manage.py stop` (дальше Grafana недоступна до шага 4). После #8 он
+   находит запись запущенной по-старому Grafana в прежнем `grafana-demo/state`.
+3. Перенести состояние из основной копии: `python -X utf8 -B startup/move_state.py` — план (09.12: 16 285 файлов,
+   1,85 ГБ Grafana, плюс `startup/state`, `startup/logs` и вывод автозапуска), затем с `--apply` —
+   переименование папок на том же диске и сверка файлов и байтов. Пока Grafana отвечает, `--apply` отказывает.
 4. Деплой того же SHA: `python D:/coding-agents/collection-observability.run/prod/scripts/deploy.py --config
    D:/coding-agents/collection-observability.data/deploy.json`. Крючок `restart` пересоздаёт контейнеры из копии
    запуска (данные в томах, перерыв в приёме OTLP — секунды) и запускает Grafana из неё; `health`
