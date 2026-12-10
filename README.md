@@ -1,11 +1,12 @@
 # Наблюдение за сбором данных
 
 [![Тесты](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml/badge.svg)](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml)
-[![ADR: 66](https://img.shields.io/badge/ADR-66-blue)](coordination/DECISIONS.md)
+[![ADR: 69](https://img.shields.io/badge/ADR-69-blue)](coordination/DECISIONS.md)
 
 Показывает пользователю, что делает сбор данных проекта заработка: сборщики площадок Fiverr, Upwork,
-Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows:
-пути в конфигурации абсолютные (`D:/coding-agents/telemetry`, до 07.12.2026 — `web-monitors`, D-043).
+Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows: код в
+`D:/coding-agents/telemetry` (до 07.12.2026 — `web-monitors`, D-043), состояние Grafana и автозапуска —
+вне кода, в `D:/coding-agents/collection-observability.data` ([D-069](coordination/DECISIONS.md#d-069)).
 Лицензия — [MIT](LICENSE).
 
 - [Grafana](earnings/fl-parsing/grafana-demo/README.md) :8890 — единственный интерфейс наблюдения.
@@ -19,6 +20,8 @@ Freelancehunt и Google Trends, их базы и шлюз запросов. Ра
 - [Карта страниц Grafana](DASHBOARDS.md): обзор, шлюз (статус, запросы, капча, маршруты, модели),
   Trends, Fiverr, Upwork, FH, затем их базы; строятся, когда приходят данные (D-044).
 - [Автозапуск](startup/README.md) Grafana при входе в Windows по [registry.json](registry.json).
+- [Деплой](scripts/README.md): прод из копии запуска `collection-observability.run/prod` на коммите из `main`,
+  `scripts/deploy.py` с проверкой живости стека и откатом на прежний SHA (D-068).
 - Производители данных остаются в своих проектах; здесь нет их кода, управляющих API и учётных данных.
 
 Сняты (код и история — в Git до своих коммитов): монитор VPN Hub :8878 (D-035), итог парсеров :8883
@@ -31,6 +34,7 @@ Freelancehunt и Google Trends, их базы и шлюз запросов. Ра
 python -X utf8 -B -m unittest discover -s stack -p test_stack.py
 python -X utf8 -B -m unittest discover -s startup -p test_startup.py
 python -X utf8 -B -m unittest discover -s earnings/fl-parsing/grafana-demo -p test_build.py
+python -X utf8 -B -m unittest discover -s scripts -p "test_*.py"
 python -X utf8 -B -m unittest test_readme
 python -X utf8 -B earnings/fl-parsing/grafana-demo/verify.py
 ```

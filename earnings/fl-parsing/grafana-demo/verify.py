@@ -17,7 +17,8 @@ attributes, and one refresh of all its panels at once, as the browser sends them
 (D-045, D-047): one refresh of the panels on their first screen is timed against their interval: Grafana
 cancels queries still running at each tick, so a refresh must fit it (D-060). A panel's range is its own
 window, the list «Период» read as its default.
-The report goes to state/acceptance.json; exit code 1 on any failure.
+The report goes to acceptance.json in Grafana's state outside the code (manage.STATE, D-069); exit code 1 on
+any failure.
 """
 import json
 import statistics
@@ -30,6 +31,7 @@ from pathlib import Path
 
 from boards import platforms
 from boards.nav import TABS
+import manage  # STATE: acceptance.json outside the code (D-069)
 
 ROOT = Path(__file__).resolve().parent
 URL = "http://127.0.0.1:8890"
@@ -418,8 +420,8 @@ def main():
 
     report["ok"] = not failures
     report["failures"] = failures
-    (ROOT / "state").mkdir(exist_ok=True)
-    (ROOT / "state" / "acceptance.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    manage.STATE.mkdir(parents=True, exist_ok=True)
+    (manage.STATE / "acceptance.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     for e in report["panels"]:
         name = e.get("title") or ("аннотация: " + e["annotation"] if "annotation" in e else f"{e['type']} без заголовка")
         rows = sum(r["rows"] for r in e.get("results", {}).values()) if "results" in e else "—"
