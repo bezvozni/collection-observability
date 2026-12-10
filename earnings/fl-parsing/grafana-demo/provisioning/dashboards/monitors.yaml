@@ -9,4 +9,5 @@ providers:
     allowUiUpdates: false
     updateIntervalSeconds: 10
     options:
-      path: D:/coding-agents/telemetry/earnings/fl-parsing/grafana-demo/dashboards
+      # Relative to Grafana's working folder: manage.py starts it in grafana-demo of the copy it runs from (D-069).
+      path: dashboards

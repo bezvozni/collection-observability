@@ -12,9 +12,14 @@ Drilldown apps are copied from the old pilot's state/plugins after their MANIFES
 matches DOWNLOAD.json (D-038). Without the sources it stops and names them: downloading
 needs the user's consent.
 
+The state is outside the code (issue #6, D-069): STATE is D:/coding-agents/collection-observability.data/grafana
+whichever copy of the code runs this, so stop in one copy and start in another act on the same Grafana.
+grafana.ini holds no paths: start passes them as cfg: arguments, state from STATE, provisioning and
+the home page from this copy, and runs Grafana in this folder for the relative dashboards path.
+
 `start` creates Grafana through WMI (Win32_Process.Create, as startup/runner.py does),
 so the server is not a member of the caller's job object and survives the Claude app
-quitting. Grafana logs into state/logs. `stop` ends only the recorded process after
+quitting. Grafana logs into STATE/logs. `stop` ends only the recorded process after
 checking its image path and creation time. No Windows service, no autostart entry.
 """
 from __future__ import annotations
@@ -36,26 +41,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parents[2]
-STATE = ROOT / "state"
+
+sys.path.insert(0, str(PROJECT / "startup"))
+import runner  # noqa: E402  DATA; start_outside_job: WMI launch outside the caller's job
+
+STATE = runner.DATA / "grafana"
 RUNTIME = STATE / "runtime"
 PLUGINS = STATE / "plugins"
 RECORD = STATE / "process.json"
 PASSWORD = STATE / "admin-password.txt"
 # The old pilot folder ../grafana that held the archives went to the Recycle Bin in D-042: setup takes them
-# from this folder's state/downloads (or --from) and the Drilldown folders from state/downloads/plugins.
+# from STATE/downloads (or --from) and the Drilldown folders from STATE/downloads/plugins.
 PILOT_DOWNLOADS = STATE / "downloads"
 PILOT_PLUGINS = STATE / "downloads" / "plugins"
 PORT = 8890
 URL = f"http://127.0.0.1:{PORT}"
-
-sys.path.insert(0, str(PROJECT / "startup"))
-import runner  # noqa: E402  start_outside_job: WMI launch outside the caller's job
+# Before D-069 the state lived in this folder. After a pull and before startup/move_state.py the running
+# Grafana is still recorded there: stop and status find it, start names the move (issue #6).
+LEGACY_STATE = ROOT / "state"
 
 
 def own(path: Path) -> Path:
     path = path.resolve()
-    if not path.is_relative_to(ROOT):
-        raise RuntimeError(f"write path escapes grafana-demo: {path}")
+    if not path.is_relative_to(STATE.resolve()):
+        raise RuntimeError(f"write path escapes the Grafana state folder: {path}")
     return path
 
 
@@ -139,7 +148,10 @@ def identity(pid):
 
 
 def record():
-    return json.loads(RECORD.read_text(encoding="utf-8")) if RECORD.exists() else None
+    for path in (RECORD, LEGACY_STATE / "process.json"):
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+    return None
 
 
 def owned(rec):
@@ -160,6 +172,18 @@ def health():
         return None
 
 
+def command():
+    """grafana-server with every path as a cfg: argument (D-069): grafana.ini has none, so it serves every copy."""
+    return [home() / "bin" / "grafana.exe", "server", "--homepath", home(), "--config", ROOT / "grafana.ini",
+            f"cfg:paths.data={(STATE / 'data').as_posix()}",
+            f"cfg:paths.logs={(STATE / 'logs').as_posix()}",
+            f"cfg:paths.plugins={PLUGINS.as_posix()}",
+            f"cfg:paths.provisioning={(ROOT / 'provisioning').as_posix()}",
+            # The path, not the password, is on the command line; Grafana reads the file itself.
+            f"cfg:security.admin_password=$__file{{{PASSWORD.as_posix()}}}",
+            f"cfg:dashboards.default_home_dashboard_path={(ROOT / 'dashboards' / 'now.json').as_posix()}"]
+
+
 def status():
     rec = record()
     return {"url": URL, "process": rec, "alive": owned(rec), "port_open": occupied(), "health": health()}
@@ -171,28 +195,30 @@ def start():
         print(json.dumps({"url": URL, "already_running": True, "pid": rec["pid"]}))
         return
     if owned(rec):
-        raise SystemExit("Процесс записан и жив, но не отвечает: проверьте state/logs, затем stop")
+        raise SystemExit(f"Процесс записан и жив, но не отвечает: проверьте {STATE / 'logs'}, затем stop")
     if occupied():
         raise SystemExit(f"Порт {PORT} занят чужим процессом")
     binary = home() / "bin" / "grafana.exe"
+    if not binary.exists() and LEGACY_STATE.exists():
+        raise SystemExit(f"Состояние ещё в {LEGACY_STATE}: сначала python -X utf8 -B startup/move_state.py --apply")
     if not binary.exists() or not PASSWORD.exists():
         raise SystemExit("Нет runtime: сначала manage.py setup")
-    command = [binary, "server", "--homepath", home(), "--config", ROOT / "grafana.ini"]
-    pid = runner.start_outside_job(command, home())
+    # Working folder: this grafana-demo, where the dashboards provider's relative path points (monitors.yaml).
+    pid = runner.start_outside_job(command(), ROOT)
     rec = identity(pid)
     if not rec or Path(rec["image"]) != binary.resolve():
-        raise SystemExit(f"Процесс {pid} завершился сразу: см. state/logs/grafana.log")
+        raise SystemExit(f"Процесс {pid} завершился сразу: см. {STATE / 'logs' / 'grafana.log'}")
     own(RECORD).write_text(json.dumps(rec, indent=2), encoding="utf-8")
     deadline = time.monotonic() + 300
     while time.monotonic() < deadline:
         if not owned(rec):
-            raise SystemExit("Grafana завершилась при запуске: см. state/logs/grafana.log")
+            raise SystemExit(f"Grafana завершилась при запуске: см. {STATE / 'logs' / 'grafana.log'}")
         state = health()
         if state and state.get("database") == "ok":
             print(json.dumps({"url": URL, "pid": pid, "health": state}, ensure_ascii=False))
             return
         time.sleep(.5)
-    raise SystemExit("Grafana не ответила за 300 с: см. state/logs/grafana.log")
+    raise SystemExit(f"Grafana не ответила за 300 с: см. {STATE / 'logs' / 'grafana.log'}")
 
 
 def stop():

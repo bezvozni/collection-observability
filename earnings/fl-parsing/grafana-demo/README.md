@@ -26,7 +26,7 @@
 Из этой папки:
 
 ```powershell
-python -X utf8 -B manage.py setup    # распаковать Grafana 13.3.1 и плагин SQLite 4.0.6 в state/
+python -X utf8 -B manage.py setup    # распаковать Grafana 13.3.1 и плагин SQLite 4.0.6 в состояние
 python -X utf8 -B manage.py start    # первый запуск 1–4 мин: Grafana создаёт свою grafana.db; дальше 20–60 с
 python -X utf8 -B manage.py status
 python -X utf8 -B manage.py stop     # завершает только записанный процесс и ждёт, пока освободится порт
@@ -35,17 +35,24 @@ python -X utf8 -B verify.py          # проверка через HTTP API ра
 python -X utf8 -B -m unittest test_build.py
 ```
 
-- `setup` ничего не скачивает. Архивы берёт из `state/downloads` этой папки (или `--from`) и сверяет
+- Состояние Grafana — вне кода, в `D:/coding-agents/collection-observability.data/grafana` (D-069): runtime, `data/` (grafana.db),
+  `plugins/`, `logs/`, `databases/`, пароль, `process.json`. Корень один для всех копий кода, поэтому
+  `stop` в одной копии и `start` в другой действуют на одну Grafana. В grafana.ini путей нет: `start`
+  передаёт их аргументами `cfg:` (состояние — отсюда, provisioning и главная — из копии, откуда запущена
+  Grafana) и запускает её в этой папке, потому что путь страниц в `provisioning/dashboards/monitors.yaml`
+  относительный. Перенос прежнего `state/` из копии — `startup/move_state.py`.
+- `setup` ничего не скачивает. Архивы берёт из `downloads` состояния (или `--from`) и сверяет
   SHA-256 с DOWNLOAD.json. Папки Logs Drilldown и Metrics Drilldown 3.2.0 копирует из
-  `state/downloads/plugins`, если SHA-256 их MANIFEST.txt совпал с DOWNLOAD.json; подпись Grafana Labs и хеши
+  `downloads/plugins` состояния, если SHA-256 их MANIFEST.txt совпал с DOWNLOAD.json; подпись Grafana Labs и хеши
   файлов Grafana проверяет при запуске. Без архивов он останавливается и называет файлы: скачивание — только с
   согласия пользователя. Старый пилот `../grafana`, где лежали архивы, ушёл в Корзину (D-042): Grafana
   уже установлена, для переустановки архивы нужно вернуть из Корзины или скачать заново. Пароль
-  администратора он кладёт в `state/admin-password.txt`; Git его не видит.
+  администратора он кладёт в `admin-password.txt` состояния, вне репозитория.
 - `stop` завершает Grafana вместе с деревом процессов плагинов (`taskkill /T`): без этого процессы
   `gpx_*` переживали её и копились (D-042).
 - `start` запускает Grafana через WMI, вне job object вызывающего (как startup/runner.py, D-020).
-  Автозапуск пишет вывод `manage.py` в `logs/autostart.*.log`, журнал Grafana — `state/logs/grafana.log`.
+  Автозапуск пишет вывод `manage.py` в `D:/coding-agents/collection-observability.data/startup/logs/grafana.*.log`, журнал Grafana —
+  `logs/grafana.log` состояния.
 - Дашборды и правила генерирует `build.py` из пакета `boards/`: модуль на страницу или семейство страниц
   (`now`, `collection`, `databases`, `collectors`, `trends*`, `platform_db` с `fiverr`, `upwork`,
   `freelancehunt`), общее — `sql` (выражения SQLite), `grafana` (панели, страница, периоды), `canvas`
@@ -61,7 +68,7 @@ python -X utf8 -B -m unittest test_build.py
   `parser-*`: у другой пробы, `otel-logprobe`, только логи).
   У «Сейчас» он проверяет, что каждая панель отдаёт строки, страницы из Tempo приходят со своими
   атрибутами, и трижды замеряет одно обновление всех её панелей разом, как их шлёт браузер.
-  Итог пишет в `state/acceptance.json`. Сверку вердиктов с :8883 (совпали по трём площадкам 07.12.2026,
+  Итог пишет в `acceptance.json` состояния. Сверку вердиктов с :8883 (совпали по трём площадкам 07.12.2026,
   D-034) он больше не делает: :8883 снята (D-037).
 - `test_build.py` работает без Grafana. Он проверяет, что JSON актуален и SQL только читает, что
   шины нет ни в одном дашборде и правиле, а её источник и правила удаляются provisioning, что вердикт

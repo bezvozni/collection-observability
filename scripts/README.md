@@ -83,3 +83,8 @@ python scripts/deploy.py --config D:/coding-agents/collection-observability.data
 Откат переключения: после #6 состояние не зависит от копии кода, поэтому вернуть запуск в основную копию:
 `docker compose -f D:/coding-agents/telemetry/stack/compose.yaml up -d --force-recreate`, Grafana —
 `manage.py stop` в копии запуска и `manage.py start` в основной, прежнее значение HKCU Run.
+Если плох сам код #8 — откат к коду до D-069: Grafana остановить, в основной копии
+`python -X utf8 -B startup/move_state.py --back`, затем `--back --apply` (состояние возвращается в неё; запускать
+только из основной копии), основную копию — на SHA, записанный в шаге 0, и `manage.py start` в ней; затем revert
+#8 в `main` через PR. `deploy.py --sha` ниже этого PR не откатывает: до #7 нет `stack_hooks.py`, до #8 состояние
+живёт в копии.

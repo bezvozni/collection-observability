@@ -1,11 +1,12 @@
 # Наблюдение за сбором данных
 
 [![Тесты](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml/badge.svg)](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml)
-[![ADR: 68](https://img.shields.io/badge/ADR-68-blue)](coordination/DECISIONS.md)
+[![ADR: 69](https://img.shields.io/badge/ADR-69-blue)](coordination/DECISIONS.md)
 
 Показывает пользователю, что делает сбор данных проекта заработка: сборщики площадок Fiverr, Upwork,
-Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows:
-пути в конфигурации абсолютные (`D:/coding-agents/telemetry`, до 07.12.2026 — `web-monitors`, D-043).
+Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows: код в
+`D:/coding-agents/telemetry` (до 07.12.2026 — `web-monitors`, D-043), состояние Grafana и автозапуска —
+вне кода, в `D:/coding-agents/collection-observability.data` ([D-069](coordination/DECISIONS.md#d-069)).
 Лицензия — [MIT](LICENSE).
 
 - [Grafana](earnings/fl-parsing/grafana-demo/README.md) :8890 — единственный интерфейс наблюдения.
