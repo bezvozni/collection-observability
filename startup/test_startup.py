@@ -254,6 +254,19 @@ class MoveStateTests(unittest.TestCase):
         self.assertFalse((self.project / "earnings/fl-parsing/grafana-demo/state").exists())
         self.assertEqual(self.run_main("--apply")[0], 2, "a second run has nothing to move")
 
+    def test_back_returns_everything_to_the_copy(self):
+        self.assertEqual(self.run_main("--back", "--apply")[0], 2, "nothing in DATA yet")
+        self.assertEqual(self.run_main("--apply")[0], 0)
+        code, report = self.run_main("--back", "--apply")
+        self.assertEqual((code, report["back"], report["same"]), (0, True, True))
+        demo = self.project / "earnings/fl-parsing/grafana-demo"
+        self.assertEqual((demo / "state/data/grafana.db").read_text(encoding="utf-8"), "db")
+        self.assertEqual((demo / "logs/autostart.stdout.log").read_text(encoding="utf-8"), "out")
+        self.assertTrue((self.project / "startup/logs/startup.jsonl").exists())
+        self.assertTrue((self.project / "startup/state/last-start.json").exists())
+        self.assertFalse((self.project / "startup/logs/grafana.stdout.log").exists(), "the log went back to grafana-demo")
+        self.assertFalse((self.data / "grafana").exists() or (self.data / "startup/logs").exists())
+
     def test_existing_target_is_not_merged(self):
         (self.data / "grafana").mkdir(parents=True)
         code, report = self.run_main("--apply")
