@@ -1,0 +1,12 @@
+{
+  "_comment": "collection-observability (issue #5, D-068). Copy to D:/coding-agents/collection-observability.data/deploy.json, outside the repository and the run copy (collection-observability.data also keeps the journal and the Grafana and autostart state, issue #6), and run: python scripts/deploy.py --config D:/coding-agents/collection-observability.data/deploy.json. repo is the main copy D:/coding-agents/telemetry; it keeps that path. Hooks run in the run copy; see scripts/README.md.",
+  "repo": "D:/coding-agents/telemetry",
+  "run": "D:/coding-agents/collection-observability.run/prod",
+  "log": "D:/coding-agents/collection-observability.data/deploy.jsonl",
+  "install": "D:\\coding-agents\\tools\\python311\\python.exe -X utf8 -B scripts/stack_hooks.py check",
+  "restart": "D:\\coding-agents\\tools\\python311\\python.exe -X utf8 -B scripts/stack_hooks.py restart",
+  "health": "D:\\coding-agents\\tools\\python311\\python.exe -X utf8 -B scripts/stack_hooks.py health",
+  "health_tries": 6,
+  "health_wait": 10,
+  "hook_timeout": 900
+}
