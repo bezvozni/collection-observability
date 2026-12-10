@@ -5,13 +5,15 @@
 # - Configs are inline (`configs.<name>.content`, Compose >= 2.23.1): Compose copies them into the
 #   containers, so no container refers to a host path and the project folder can be renamed.
 # - Data lives in the named volumes telemetry_alloy, telemetry_loki, telemetry_prometheus and
-#   telemetry_tempo on the Docker disk, outside Git.
+#   telemetry_tempo on the Docker disk, outside Git. Their names are fixed below: they come from the
+#   project's first name, telemetry, and Docker cannot rename a volume (D-070).
+# - The project is named after the repository (D-070), so containers are collection-observability-<service>-1.
 # - Every port is published on 127.0.0.1 only. Images are pinned to the multi-arch index digest and
 #   never pulled by Compose (pull_policy: never): they are pulled by digest beforehand, deliberately.
 # - Settings that add to the event -> Grafana delay are written out even where they equal the default.
 #
 # Start from the repository root: docker compose -f stack/compose.yaml up -d
-name: telemetry
+name: collection-observability
 
 services:
   alloy:
@@ -93,9 +95,13 @@ services:
 
 volumes:
   alloy:
+    name: telemetry_alloy
   loki:
+    name: telemetry_loki
   prometheus:
+    name: telemetry_prometheus
   tempo:
+    name: telemetry_tempo
 
 configs:
   alloy:

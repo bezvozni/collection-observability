@@ -54,9 +54,10 @@ docker compose -f stack/compose.yaml down
 - Все конфиги встроены в `compose.yaml` (`configs.<имя>.content`). Compose копирует их в контейнер при
   создании, поэтому ни один контейнер не ссылается на путь хоста. Bind mount каталога репозитория
   сломался бы после переименования папки (`web-monitors` → `telemetry`, D-043): Docker при перезапуске искал бы старый путь.
-- Данные — в именованных томах проекта `telemetry` на диске Docker Desktop
+- Данные — в именованных томах `telemetry_*` на диске Docker Desktop
   (`D:\coding-agents\tools\docker-data\disk\docker_data.vhdx`, проверено 07.12). Имена томов не зависят
-  от папки: имя проекта задано в файле (`name: telemetry`).
+  от папки и от имени проекта: они заданы в файле явно. Проект — `collection-observability`, по имени
+  репозитория (D-070); тома сохранили имена прежнего проекта `telemetry`.
 - После переименования папки достаточно `docker compose -f stack/compose.yaml up -d` из нового пути:
   проект, тома и контейнеры те же.
 

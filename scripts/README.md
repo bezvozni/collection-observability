@@ -41,7 +41,7 @@ python scripts/deploy.py --config D:/coding-agents/collection-observability.data
 
 | Часть | Вне папки кода | Факт |
 |---|---|---|
-| Стек Docker | да | именованные тома на диске Docker, конфиги встроены в `compose.yaml`, имя проекта задано (`name: telemetry`): смена папки их не трогает |
+| Стек Docker | да | именованные тома на диске Docker, конфиги встроены в `compose.yaml`, имя проекта задано (`name: collection-observability`, D-070), имена томов — явно: смена папки их не трогает |
 | Grafana | нет | `earnings/fl-parsing/grafana-demo/state/`: runtime, `data/` (grafana.db), `plugins/`, `logs/`, `databases/`, пароль, `process.json` |
 | Пути Grafana | нет | `grafana.ini` (6 путей) и `provisioning/dashboards/monitors.yaml` указывают на `D:/coding-agents/telemetry` |
 | Автозапуск | нет | `startup/state/`, `startup/logs/`; ключ HKCU Run «CodingAgents Telemetry» запускает `D:/coding-agents/telemetry/startup/runner.py` |
