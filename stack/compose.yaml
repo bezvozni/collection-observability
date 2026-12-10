@@ -261,6 +261,8 @@ configs:
       # how slowly and with which errors, built from the traces themselves.
       metrics_generator:
         registry:
+          # Every 15 s by default; everything runs on one PC, so the span metrics go out every 2 s.
+          collection_interval: 2s
           external_labels:
             source: tempo
         storage:
@@ -268,6 +270,10 @@ configs:
           remote_write:
             - url: http://prometheus:9090/api/v1/write
               send_exemplars: true
+
+      # A trace is searchable once the live store commits it: every 5 s by default, here every 1 s.
+      live_store:
+        commit_interval: 1s
 
       storage:
         trace:
