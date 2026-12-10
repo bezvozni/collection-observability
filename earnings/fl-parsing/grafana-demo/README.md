@@ -78,7 +78,8 @@ python -X utf8 -B -m unittest test_build.py
 
 ## Данные и безопасность
 
-- Источники: `D:/coding-agents/earnings/freelancehunt.sqlite`, `fiverr.sqlite`, `upwork.sqlite` —
+- Источники: `D:/coding-agents/earnings/headless/fl-curiosity.data/results/` — `freelancehunt.sqlite`,
+  `fiverr.sqlite`, `upwork.sqlite` (сборщики держат результаты вне своего кода, issue #13) —
   раскладка 6 общего `results.py` сборщиков, с 07.12.2026 (D-050); ход сборщиков — Loki стека
   телеметрии. Таблицы журнала для «Сбора» (таблицы версий `*_version` и прочитанные страницы очереди)
   лежат в boards/platforms.py. Порог «стоит» перенесли из parsers/growth.py бывшего итога :8883 без

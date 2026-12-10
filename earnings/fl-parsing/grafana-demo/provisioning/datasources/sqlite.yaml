@@ -2,6 +2,7 @@
 # pathPrefix file: makes the path a URI, else the driver drops mode=ro and opening a missing database
 # creates an empty file in the collector's folder, as on 07.12.2026 (D-049).
 # The three platforms: the relational layout of the collectors' results.py since 07.12.2026 (D-050).
+# Paths: the collectors keep results outside their code, fl-curiosity.data/results and google-trends.data/queue (issue #13).
 # temp_store(2): temporary tables and sort indexes in memory. Grafana starts plugins without TEMP and TMP,
 # so SQLite has no folder for a temporary file: from 08.12.2026 19:46 every large GROUP BY or UNION failed
 # with "unable to open database file (14)" once the databases outgrew the page cache (D-062).
@@ -14,7 +15,7 @@ datasources:
     editable: false
     jsonData:
       pathPrefix: "file:"
-      path: D:/coding-agents/earnings/freelancehunt.sqlite
+      path: D:/coding-agents/earnings/headless/fl-curiosity.data/results/freelancehunt.sqlite
       pathOptions: mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=temp_store(2)
       attachLimit: 0
   - name: Fiverr
@@ -24,7 +25,7 @@ datasources:
     editable: false
     jsonData:
       pathPrefix: "file:"
-      path: D:/coding-agents/earnings/fiverr.sqlite
+      path: D:/coding-agents/earnings/headless/fl-curiosity.data/results/fiverr.sqlite
       pathOptions: mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=temp_store(2)
       attachLimit: 0
   - name: Upwork
@@ -35,7 +36,7 @@ datasources:
     editable: false
     jsonData:
       pathPrefix: "file:"
-      path: D:/coding-agents/earnings/upwork.sqlite
+      path: D:/coding-agents/earnings/headless/fl-curiosity.data/results/upwork.sqlite
       pathOptions: mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=temp_store(2)
       attachLimit: 0
   # The Google Trends collector's queue database (D-045), owned by that project: read only, as above.
@@ -46,7 +47,7 @@ datasources:
     editable: false
     jsonData:
       pathPrefix: "file:"
-      path: D:/coding-agents/earnings/headless/google-trends/data/queue/trends.sqlite
+      path: D:/coding-agents/earnings/headless/google-trends.data/queue/trends.sqlite
       pathOptions: mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=temp_store(2)
       attachLimit: 0
 # The event bus history was removed with the bus (D-042).
