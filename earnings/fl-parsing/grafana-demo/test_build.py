@@ -145,7 +145,7 @@ class BuildTest(unittest.TestCase):
         prefixes = re.findall(r"^\s+pathPrefix: (.+)$", text, re.MULTILINE)
         self.assertEqual(len(paths), 4)
         # D-050: the platforms' relational databases.
-        self.assertEqual(paths[:3], [f"D:/coding-agents/earnings/{p}.sqlite"
+        self.assertEqual(paths[:3], [f"D:/coding-agents/earnings/headless/fl-curiosity.data/results/{p}.sqlite"
                                      for p in ("freelancehunt", "fiverr", "upwork")])
         self.assertEqual(len(options), 4)
         # D-049: without the file: prefix the driver drops mode=ro, and opening a missing database
@@ -286,7 +286,7 @@ class BuildTest(unittest.TestCase):
     def test_trends_page(self):
         self.assert_live_page(rendered()["dashboards/trends-db.json"], "trends-db", "База Trends", "trends")
         text = (ROOT / "provisioning/datasources/sqlite.yaml").read_text(encoding="utf-8")
-        self.assertIn("path: D:/coding-agents/earnings/headless/google-trends/data/queue/trends.sqlite", text)
+        self.assertIn("path: D:/coding-agents/earnings/headless/google-trends.data/queue/trends.sqlite", text)
 
     def test_platform_pages(self):
         # D-047: Fiverr, Upwork and Freelancehunt databases drawn like the Trends page, in the user's order.
