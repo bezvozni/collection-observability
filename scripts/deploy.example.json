@@ -1,5 +1,5 @@
 {
-  "_comment": "collection-observability (issue #5, D-068). Copy to D:/coding-agents/collection-observability.data/deploy.json, outside the repository and the run copy (collection-observability.data also keeps the journal and the Grafana and autostart state, issue #6), and run: python scripts/deploy.py --config D:/coding-agents/collection-observability.data/deploy.json. repo is the main copy: D:/coding-agents/telemetry until its rename to D:/coding-agents/collection-observability (step 7 of the switch in scripts/README.md). Hooks run in the run copy; see scripts/README.md.",
+  "_comment": "collection-observability (issue #5, D-068). Copy to D:/coding-agents/collection-observability.data/deploy.json, outside the repository and the run copy (collection-observability.data also keeps the journal and the Grafana and autostart state, issue #6), and run: python scripts/deploy.py --config D:/coding-agents/collection-observability.data/deploy.json. repo is the main copy D:/coding-agents/telemetry; it keeps that path. Hooks run in the run copy; see scripts/README.md.",
   "repo": "D:/coding-agents/telemetry",
   "run": "D:/coding-agents/collection-observability.run/prod",
   "log": "D:/coding-agents/collection-observability.data/deploy.jsonl",

@@ -1,16 +1,16 @@
 # Деплой: прод только из `main`
 
-Правило карусели v2026-12-09e «Прод только из `main`» (bezvozni/agentic-carousel#64), issue #5,
+Правило карусели «Деплой и прод» (carousel-core-rules v2026-12-09i, bezvozni/agentic-carousel#64), issue #5,
 решение [D-068](../coordination/DECISIONS.md#d-068). Прод — стек Docker (Alloy, Loki, Prometheus, Tempo)
 и Grafana :8890 — работает из копии запуска, detached на коммите из `origin/main`. Ветки `prod` нет,
 автодеплоя нет: деплой запускает Ars или агент по его просьбе.
 
 | Что | Где |
 |---|---|
-| Основная копия: в ней не работают, только обновляют | `D:/coding-agents/telemetry`, после переключения — `D:/coding-agents/collection-observability` (шаг 7) |
+| Основная копия: в ней не работают, только обновляют | `D:/coding-agents/telemetry`: не переименовывается, на этот путь ссылаются общий `AGENTS.md`, навык `telemetry` и другие проекты |
 | Копия запуска: из неё работают стек и Grafana, агенты в ней не правят | `D:/coding-agents/collection-observability.run/prod` |
 | Вне кода: `deploy.json`, журнал `deploy.jsonl`, состояние Grafana и автозапуска (issue #6) | `D:/coding-agents/collection-observability.data/` |
-| Имена копий — по репозиторию `collection-observability` (правило `<репо>.run/prod`), а не по старому имени папки | |
+| Копия запуска и данные названы по репозиторию `collection-observability` (правило `<репо>.run/prod`) | |
 | Данные стека: тома `telemetry_alloy`, `telemetry_loki`, `telemetry_prometheus`, `telemetry_tempo` | диск Docker |
 
 ## Команды
@@ -52,12 +52,13 @@ python scripts/deploy.py --config D:/coding-agents/collection-observability.data
 
 ## Переключение на копию запуска (один раз, после «да» Ars)
 
-Статус на 09.12.2026: подготовлено, не переключено. Стек и Grafana работают из основной копии на
-`aaf024c` — это SHA для отката, если переключение не удастся.
+Статус на 10.12.2026: подготовлено, не переключено. Стек и Grafana работают из основной копии на
+`3ca7a98` (код стека тот же, что у `aaf024c`, с которого они запущены) — это SHA до переключения.
 
-0. Условия: слиты PR #7 и PR #8 (#8 — прямо перед переключением: подтянутая основная копия ищет состояние уже
-   вне кода), основная копия чистая и подтянута (`git pull --ff-only`). Записать
-   `git -C D:/coding-agents/telemetry rev-parse HEAD` — SHA для отката.
+0. Условия: слиты PR #7 и PR #8. Основную копию до переключения не подтягивать: подтянутая, она после
+   перезагрузки ПК не запустит Grafana, пока состояние не перенесено (`manage.py start` отсылает к
+   `move_state.py`). В начале переключения: записать `git -C D:/coding-agents/telemetry rev-parse HEAD` — SHA до
+   переключения, затем в чистой основной копии `git pull --ff-only`.
 1. `scripts/deploy.example.json` → `D:/coding-agents/collection-observability.data/deploy.json`. Из основной копии:
    `python scripts/deploy.py --config D:/coding-agents/collection-observability.data/deploy.json --init` — создаёт
    `collection-observability.run/prod` detached на `origin/main`; `worktrees.py status` показывает её как `RUN`.
@@ -76,15 +77,8 @@ python scripts/deploy.py --config D:/coding-agents/collection-observability.data
 6. Проверка: `docker compose ls` — конфиг из `collection-observability.run\prod\stack\compose.yaml`; командная строка
    Grafana — `grafana.ini` копии запуска; `verify.py` — все страницы; `worktrees.py status` — `RUN`; в
    основной копии ничего не запущено и не осталось `state/`.
-7. Переименовать основную копию по репозиторию, когда из неё ничего не запущено (после шагов 4–6)
-   и в ней нет открытых сессий Claude и Codex: их рабочая папка пропадёт. Из обычного терминала:
-   `Rename-Item D:\coding-agents\telemetry collection-observability`, то же для `telemetry.wt`, если там остались
-   worktree, затем `git -C D:/coding-agents/collection-observability worktree repair`: он чинит ссылки worktree и
-   копии запуска. В `collection-observability.data/deploy.json` поле `repo` → `D:/coding-agents/collection-observability`.
-   Пути в `AGENTS.md`, `README.md`, навыке `telemetry` (и его копиях в `~/.claude/skills`,
-   `~/.codex/skills`) и в `D:/coding-agents/AGENTS.md` — отдельным PR. Удалять и клонировать заново
-   нельзя: копия запуска — worktree этого `.git`, без него она отвалится; в `.git` же локальный хук
-   pre-push и личность git репозитория.
+Основная копия остаётся `D:/coding-agents/telemetry` (карусель, 10.12.2026): на этот путь ссылаются общий
+`AGENTS.md`, навык `telemetry` и другие проекты. Копия запуска и данные названы по репозиторию, это не мешает.
 
 Откат переключения: после #6 состояние не зависит от копии кода, поэтому вернуть запуск в основную копию:
 `docker compose -f D:/coding-agents/telemetry/stack/compose.yaml up -d --force-recreate`, Grafana —
