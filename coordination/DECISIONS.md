@@ -3190,6 +3190,43 @@ draft, `Closes #` и версию правил; шаблон PR — `.github/pul
 тесты шаблона карусели (`github-workflow/templates/agent-rules/test_check_agent_rules.py`) против копии;
 `test_readme.py` — значок ADR совпадает с числом записей.
 
+<a id="d-068"></a>
+## D-068. Прод из копии запуска `collection-observability.run/prod`, деплой `scripts/deploy.py`
+
+**Дата:** 09.12.2026. **Статус:** принято; переключение — после #6 и «да» Ars.
+
+**Контекст.** Правило карусели v2026-12-09e «Прод только из `main`» (agentic-carousel#64, PR #66): прод
+работает из копии запуска `<репо>.run/prod`, detached на коммите из `origin/main`; данные вне папки кода;
+деплой — команда по шаблону карусели. Задача — issue #5. Сейчас стек и Grafana :8890 запущены из основной
+копии `D:/coding-agents/telemetry` на `aaf024c`.
+
+**Решение.** Копия запуска — `D:/coding-agents/collection-observability.run/prod`: по имени репозитория, как велит
+`<репо>.run/prod`, а не по старому имени папки; `worktrees.py` узнаёт её по родителю `*.run`. Всё, что не
+код, — в `D:/coding-agents/collection-observability.data/`: `deploy.json`, журнал деплоя и состояние Grafana и автозапуска (#6).
+`scripts/deploy.py` и `scripts/test_deploy.py` — дословные копии шаблона карусели; своё у проекта —
+крючки `scripts/stack_hooks.py`: `check` (build.py --check и все наборы тестов до перезапуска), `restart`
+(`docker compose up -d`, `--force-recreate` при изменении `stack/compose.yaml`, перезапуск Grafana при
+изменении `grafana.ini`, `provisioning/` или `manage.py`; тот же SHA ещё раз — полный перезапуск) и
+`health` (Grafana, Loki, Prometheus, Tempo, Alloy).
+
+Основная копия остаётся `D:/coding-agents/telemetry` и не переименовывается (карусель, 10.12.2026): на этот путь
+ссылаются общий `AGENTS.md`, навык `telemetry` и другие проекты. Если переименование понадобится, это отдельное
+issue со списком всех ссылок.
+
+**Причины.** В проде только проверенный `main`; смена коммита не трогает данные; откат — деплой прежнего
+SHA. Полный перезапуск на тот же SHA делает переключение обычным деплоем: контейнеры и Grafana после него
+запущены из копии запуска. Выборочный перезапуск не роняет Grafana ради правки страницы: дашборды она
+перечитывает сама.
+
+**Варианты.** Перезапускать всё на каждом деплое — проще, но Grafana недоступна до минуты без нужды.
+Хранить состояние в `collection-observability.run/` рядом с копией — смешивает копии кода с данными, которые нельзя
+пересоздать.
+
+**Проверка.** `scripts/test_stack_hooks.py` (что перезапускается при каких файлах, проверка живости на
+локальном сервере, пример `deploy.json` проходит `deploy.load` и указывает на `*.run/prod`),
+`scripts/test_deploy.py` (шаблон: отказ при грязной копии, ветке, коммите не из `main`; журнал; откат).
+План переключения и откат — `scripts/README.md`.
+
 <a id="d-069"></a>
 ## D-069. Состояние Grafana и автозапуска вне кода: `D:/coding-agents/collection-observability.data`
 
