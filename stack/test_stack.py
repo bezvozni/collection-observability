@@ -33,7 +33,7 @@ class StackTest(unittest.TestCase):
         cls.content = {name: item["content"] for name, item in cls.config["configs"].items()}
 
     def test_project_images_and_restart(self):
-        self.assertEqual(self.config["name"], "telemetry")
+        self.assertEqual(self.config["name"], "collection-observability")  # D-070: named after the repository
         self.assertEqual({name: s["image"] for name, s in self.services.items()}, IMAGES)
         for service in self.services.values():
             self.assertEqual(service["restart"], "unless-stopped")
@@ -51,6 +51,7 @@ class StackTest(unittest.TestCase):
         for name, service in self.services.items():
             self.assertEqual([(v["type"], v["target"]) for v in service["volumes"]], [("volume", DATA[name])])
             self.assertEqual([c["source"] for c in service["configs"]], [name])
+        # D-070: the volumes keep the names, and the data, of the project's first name.
         self.assertEqual({v["name"] for v in self.config["volumes"].values()},
                          {"telemetry_alloy", "telemetry_loki", "telemetry_prometheus", "telemetry_tempo"})
         for name, item in self.config["configs"].items():
