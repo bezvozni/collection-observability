@@ -27,6 +27,13 @@ python scripts/deploy.py --config D:/coding-agents/collection-observability.data
 Откат: деплой прежнего SHA из `main` (он в журнале, поле `previous`), затем revert плохого коммита в
 `main` через PR. Отказ до изменений (код 2): копия грязная, на ветке или коммит не из `origin/main`.
 
+Разовый шаг перед первым деплоем с [D-070](../coordination/DECISIONS.md#d-070) (#16: проект Compose
+`collection-observability` вместо `telemetry`): сначала `docker compose -p telemetry down` — без `-v`, иначе
+Docker удалит тома `telemetry_*` с логами, метриками и трассами. Без этого шага новые контейнеры не займут
+порты старых, и деплой остановится на `restart failed` (данные целы, старый стек продолжает работать). Приём
+OTLP прерывается от `down` до конца деплоя, около минуты. Откат: `docker compose -p collection-observability
+down` (тоже без `-v`) и деплой прежнего SHA.
+
 | Крючок | Команда | Что делает |
 |---|---|---|
 | `install` | `stack_hooks.py check` | `build.py --check` и все наборы тестов на Python этого ПК, до перезапуска |
