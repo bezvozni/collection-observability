@@ -2247,13 +2247,13 @@
     },
     {
       "type": "row",
-      "title": "Словарь базы",
+      "title": "Файлы: на ПК и на Google Диске",
       "collapsed": true,
       "panels": [
         {
           "type": "table",
-          "title": "Таблицы upwork.sqlite",
-          "description": "Что лежит в базе сборщика и сколько строк сейчас. Первая строка — версия раскладки базы: страница сделана под 6, другая значит, что сборщики поменяли таблицы. Только чтение.",
+          "title": "Где лежат скачанные файлы",
+          "description": "Скачанные картинки, видео и вложения по месту, один файл на содержимое. В режиме медиа cloud сборщик раз в час перекладывает файлы старше 15 минут в папку выгрузки («ждёт выгрузки») и переносит их rclone на Google Диск; «Последний» — когда файл последним попал туда. Объём файлов на ПК не считается: это дорого для страницы. Ошибки выгрузки — в журнале сборщика (Logs Drilldown, сервис parser-площадка, «offload failed»). Только чтение.",
           "datasource": {
             "type": "frser-sqlite-datasource",
             "uid": "upwork"
@@ -2265,8 +2265,146 @@
                 "type": "frser-sqlite-datasource",
                 "uid": "upwork"
               },
-              "queryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 6' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'job_card', 'первая карточка заказа в выдаче: где и на каком месте найден, оплата', (SELECT count(*) FROM job_card)\nUNION ALL SELECT 2, 'job', 'заказы', (SELECT count(*) FROM job)\nUNION ALL SELECT 3, 'job_version', 'версии заказов: оплата, заявки, заказчик, доступен ли', (SELECT count(*) FROM job_version)\nUNION ALL SELECT 4, 'job_skill', 'навыки заказа', (SELECT count(*) FROM job_skill)\nUNION ALL SELECT 5, 'job_allowed_country', 'страны, откуда можно откликнуться', (SELECT count(*) FROM job_allowed_country)\nUNION ALL SELECT 6, 'skill', 'навыки Upwork', (SELECT count(*) FROM skill)\nUNION ALL SELECT 7, 'category', 'категории Upwork', (SELECT count(*) FROM category)\nUNION ALL SELECT 8, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nORDER BY ord",
-              "rawQueryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 6' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'job_card', 'первая карточка заказа в выдаче: где и на каком месте найден, оплата', (SELECT count(*) FROM job_card)\nUNION ALL SELECT 2, 'job', 'заказы', (SELECT count(*) FROM job)\nUNION ALL SELECT 3, 'job_version', 'версии заказов: оплата, заявки, заказчик, доступен ли', (SELECT count(*) FROM job_version)\nUNION ALL SELECT 4, 'job_skill', 'навыки заказа', (SELECT count(*) FROM job_skill)\nUNION ALL SELECT 5, 'job_allowed_country', 'страны, откуда можно откликнуться', (SELECT count(*) FROM job_allowed_country)\nUNION ALL SELECT 6, 'skill', 'навыки Upwork', (SELECT count(*) FROM skill)\nUNION ALL SELECT 7, 'category', 'категории Upwork', (SELECT count(*) FROM category)\nUNION ALL SELECT 8, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nORDER BY ord",
+              "queryText": "WITH p AS (SELECT location, count(*) AS n, sum(bytes) AS b, max(placed_at) AS t FROM file_place GROUP BY location),\na AS (SELECT count(DISTINCT sha256) AS n FROM files)\nSELECT 1 AS ord, 'на диске ПК' AS \"Где\", (SELECT n FROM a) - coalesce((SELECT sum(n) FROM p WHERE location <> 'local'), 0) AS n,\n  NULL AS b, NULL AS time\nUNION ALL SELECT 2, 'ждёт выгрузки', coalesce((SELECT n FROM p WHERE location = 'outbox'), 0),\n  (SELECT b FROM p WHERE location = 'outbox'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'outbox')\nUNION ALL SELECT 3, 'на Google Диске', coalesce((SELECT n FROM p WHERE location = 'cloud'), 0),\n  (SELECT b FROM p WHERE location = 'cloud'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'cloud')\nORDER BY ord",
+              "rawQueryText": "WITH p AS (SELECT location, count(*) AS n, sum(bytes) AS b, max(placed_at) AS t FROM file_place GROUP BY location),\na AS (SELECT count(DISTINCT sha256) AS n FROM files)\nSELECT 1 AS ord, 'на диске ПК' AS \"Где\", (SELECT n FROM a) - coalesce((SELECT sum(n) FROM p WHERE location <> 'local'), 0) AS n,\n  NULL AS b, NULL AS time\nUNION ALL SELECT 2, 'ждёт выгрузки', coalesce((SELECT n FROM p WHERE location = 'outbox'), 0),\n  (SELECT b FROM p WHERE location = 'outbox'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'outbox')\nUNION ALL SELECT 3, 'на Google Диске', coalesce((SELECT n FROM p WHERE location = 'cloud'), 0),\n  (SELECT b FROM p WHERE location = 'cloud'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'cloud')\nORDER BY ord",
+              "queryType": "table",
+              "timeColumns": [
+                "time"
+              ]
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ord"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "viz": true,
+                      "legend": true,
+                      "tooltip": true
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "n"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Файлов"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "b"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Объём"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "bytes"
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "—"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Последний"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:DD.MM HH:mm"
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "—"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "id": 9,
+          "gridPos": {
+            "x": 0,
+            "y": 45,
+            "w": 24,
+            "h": 5
+          },
+          "timeFrom": "$period",
+          "hideTimeOverride": true
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "row",
+      "title": "Словарь базы",
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "table",
+          "title": "Таблицы upwork.sqlite",
+          "description": "Что лежит в базе сборщика и сколько строк сейчас. Первая строка — версия раскладки базы: страница сделана под 8, другая значит, что сборщики поменяли таблицы. Только чтение.",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "upwork"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "frser-sqlite-datasource",
+                "uid": "upwork"
+              },
+              "queryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 8' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'job_card', 'первая карточка заказа в выдаче: где и на каком месте найден, оплата', (SELECT count(*) FROM job_card)\nUNION ALL SELECT 2, 'job', 'заказы', (SELECT count(*) FROM job)\nUNION ALL SELECT 3, 'job_version', 'версии заказов: оплата, заявки, заказчик, доступен ли', (SELECT count(*) FROM job_version)\nUNION ALL SELECT 4, 'job_skill', 'навыки заказа', (SELECT count(*) FROM job_skill)\nUNION ALL SELECT 5, 'job_allowed_country', 'страны, откуда можно откликнуться', (SELECT count(*) FROM job_allowed_country)\nUNION ALL SELECT 6, 'skill', 'навыки Upwork', (SELECT count(*) FROM skill)\nUNION ALL SELECT 7, 'category', 'категории Upwork', (SELECT count(*) FROM category)\nUNION ALL SELECT 8, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nUNION ALL SELECT 9, 'file_place', 'где лежит скачанный файл: на ПК, ждёт выгрузки или на Google Диске, путь там', (SELECT count(*) FROM file_place)\nORDER BY ord",
+              "rawQueryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 8' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'job_card', 'первая карточка заказа в выдаче: где и на каком месте найден, оплата', (SELECT count(*) FROM job_card)\nUNION ALL SELECT 2, 'job', 'заказы', (SELECT count(*) FROM job)\nUNION ALL SELECT 3, 'job_version', 'версии заказов: оплата, заявки, заказчик, доступен ли', (SELECT count(*) FROM job_version)\nUNION ALL SELECT 4, 'job_skill', 'навыки заказа', (SELECT count(*) FROM job_skill)\nUNION ALL SELECT 5, 'job_allowed_country', 'страны, откуда можно откликнуться', (SELECT count(*) FROM job_allowed_country)\nUNION ALL SELECT 6, 'skill', 'навыки Upwork', (SELECT count(*) FROM skill)\nUNION ALL SELECT 7, 'category', 'категории Upwork', (SELECT count(*) FROM category)\nUNION ALL SELECT 8, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nUNION ALL SELECT 9, 'file_place', 'где лежит скачанный файл: на ПК, ждёт выгрузки или на Google Диске, путь там', (SELECT count(*) FROM file_place)\nORDER BY ord",
               "queryType": "table",
               "timeColumns": []
             }
@@ -2289,12 +2427,8 @@
                 },
                 "properties": [
                   {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": true
-                    }
+                    "id": "custom.hidden",
+                    "value": true
                   }
                 ]
               },
@@ -2331,10 +2465,10 @@
               "show": false
             }
           },
-          "id": 9,
+          "id": 11,
           "gridPos": {
             "x": 0,
-            "y": 45,
+            "y": 51,
             "w": 24,
             "h": 12
           },
@@ -2342,10 +2476,10 @@
           "hideTimeOverride": true
         }
       ],
-      "id": 8,
+      "id": 10,
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 50,
         "w": 24,
         "h": 1
       }

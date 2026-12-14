@@ -255,7 +255,21 @@ def legend(path, stalled):
                      13, FLOW_MUTED)
 
 
-LAYOUT = 6  # results.py LAYOUT the platform pages are written for (D-050)
+LAYOUT = 8  # the collectors' storage LAYOUT the platform pages are written for (D-050; 8 since 14.12.2026, issue #19)
+
+
+# Where the downloaded files are (fl-curiosity ADR-0018, layout 8): a row of file_place per content once the
+# collector in cloud mode placed it; no row means the file is still only on the PC. Both tables grow with every
+# file, so the panel sits in a collapsed row and reads them only when opened, like the dictionary.
+FILES_SQL = f"""WITH p AS (SELECT location, count(*) AS n, sum(bytes) AS b, max(placed_at) AS t FROM file_place GROUP BY location),
+a AS (SELECT count(DISTINCT sha256) AS n FROM files)
+SELECT 1 AS ord, 'на диске ПК' AS "Где", (SELECT n FROM a) - coalesce((SELECT sum(n) FROM p WHERE location <> 'local'), 0) AS n,
+  NULL AS b, NULL AS time
+UNION ALL SELECT 2, 'ждёт выгрузки', coalesce((SELECT n FROM p WHERE location = 'outbox'), 0),
+  (SELECT b FROM p WHERE location = 'outbox'), (SELECT {epoch_real('t')} FROM p WHERE location = 'outbox')
+UNION ALL SELECT 3, 'на Google Диске', coalesce((SELECT n FROM p WHERE location = 'cloud'), 0),
+  (SELECT b FROM p WHERE location = 'cloud'), (SELECT {epoch_real('t')} FROM p WHERE location = 'cloud')
+ORDER BY ord"""
 
 
 def tables_sql(tables):
@@ -356,6 +370,28 @@ def database_page(page, platform, datasource, intro, flow_sql, flow, fresh, rhyt
                              "lineInterpolation": "smooth"}},
         options=ts_options(("sum", "max", "lastNotNull"))), 24, 9, newline=True)
 
+    d.row("Файлы: на ПК и на Google Диске", collapsed=True)
+    d.add(panel(
+        "table", "Где лежат скачанные файлы",
+        "Скачанные картинки, видео и вложения по месту, один файл на содержимое. В режиме медиа cloud сборщик раз в "
+        "час перекладывает файлы старше 15 минут в папку выгрузки («ждёт выгрузки») и переносит их rclone на Google "
+        "Диск; «Последний» — когда файл последним попал туда. Объём файлов на ПК не считается: это дорого для "
+        "страницы. Ошибки выгрузки — в журнале сборщика (Logs Drilldown, сервис parser-площадка, «offload "
+        "failed»). Только чтение.",
+        [target("A", datasource, FILES_SQL)], datasource,
+        defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}}},
+        overrides=[{"matcher": {"id": "byName", "options": "ord"},
+                    "properties": [{"id": "custom.hideFrom", "value": {"viz": True, "legend": True, "tooltip": True}}]},
+                   {"matcher": {"id": "byName", "options": "n"},
+                    "properties": [{"id": "displayName", "value": "Файлов"}, {"id": "unit", "value": "locale"}]},
+                   {"matcher": {"id": "byName", "options": "b"},
+                    "properties": [{"id": "displayName", "value": "Объём"}, {"id": "unit", "value": "bytes"},
+                                   {"id": "noValue", "value": "—"}]},
+                   {"matcher": {"id": "byName", "options": "time"},
+                    "properties": [{"id": "displayName", "value": "Последний"},
+                                   {"id": "unit", "value": "time:DD.MM HH:mm"}, {"id": "noValue", "value": "—"}]}],
+        options={"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}), 24, 5, newline=True)
+
     d.row("Словарь базы", collapsed=True)
     d.add(panel(
         "table", f"Таблицы {db_file}",
@@ -364,7 +400,7 @@ def database_page(page, platform, datasource, intro, flow_sql, flow, fresh, rhyt
         [target("A", datasource, tables_sql(tables), time_cols=())], datasource,
         defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}}, "unit": "locale"},
         overrides=[{"matcher": {"id": "byName", "options": "ord"},
-                    "properties": [{"id": "custom.hideFrom", "value": {"viz": True, "legend": True, "tooltip": True}}]},
+                    "properties": [{"id": "custom.hidden", "value": True}]},
                    {"matcher": {"id": "byName", "options": "Таблица"}, "properties": [{"id": "custom.width", "value": 220}]},
                    {"matcher": {"id": "byName", "options": "Строк"}, "properties": [{"id": "custom.width", "value": 120}]}],
         options={"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}), 24, 12, newline=True)
