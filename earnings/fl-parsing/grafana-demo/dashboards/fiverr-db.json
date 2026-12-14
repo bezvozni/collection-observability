@@ -2259,13 +2259,13 @@
     },
     {
       "type": "row",
-      "title": "Словарь базы",
+      "title": "Файлы: на ПК и на Google Диске",
       "collapsed": true,
       "panels": [
         {
           "type": "table",
-          "title": "Таблицы fiverr.sqlite",
-          "description": "Что лежит в базе сборщика и сколько строк сейчас. Первая строка — версия раскладки базы: страница сделана под 6, другая значит, что сборщики поменяли таблицы. Только чтение.",
+          "title": "Где лежат скачанные файлы",
+          "description": "Скачанные картинки, видео и вложения по месту, один файл на содержимое. В режиме медиа cloud сборщик раз в час перекладывает файлы старше 15 минут в папку выгрузки («ждёт выгрузки») и переносит их rclone на Google Диск; «Последний» — когда файл последним попал туда. Объём файлов на ПК не считается: это дорого для страницы. Ошибки выгрузки — в журнале сборщика (Logs Drilldown, сервис parser-площадка, «offload failed»). Только чтение.",
           "datasource": {
             "type": "frser-sqlite-datasource",
             "uid": "fiverr"
@@ -2277,8 +2277,146 @@
                 "type": "frser-sqlite-datasource",
                 "uid": "fiverr"
               },
-              "queryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 6' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'listing_page', 'страницы выдач категорий', (SELECT count(*) FROM listing_page)\nUNION ALL SELECT 2, 'listing_page_version', 'версии страниц выдач: путь, фильтр, сколько всего в выдаче', (SELECT count(*) FROM listing_page_version)\nUNION ALL SELECT 3, 'listing_page_gig', 'место каждого гига на странице выдачи', (SELECT count(*) FROM listing_page_gig)\nUNION ALL SELECT 4, 'gig', 'гиги', (SELECT count(*) FROM gig)\nUNION ALL SELECT 5, 'gig_version', 'версии гигов: название, продавец, категория, рейтинг, цена', (SELECT count(*) FROM gig_version)\nUNION ALL SELECT 6, 'gig_package', 'пакеты гига: цена, срок, правки', (SELECT count(*) FROM gig_package)\nUNION ALL SELECT 7, 'gig_package_feature', 'что входит в пакет', (SELECT count(*) FROM gig_package_feature)\nUNION ALL SELECT 8, 'gig_media', 'картинки и видео гига', (SELECT count(*) FROM gig_media)\nUNION ALL SELECT 9, 'gig_tag', 'теги гига', (SELECT count(*) FROM gig_tag)\nUNION ALL SELECT 10, 'gig_attribute', 'свойства гига', (SELECT count(*) FROM gig_attribute)\nUNION ALL SELECT 11, 'gig_faq', 'вопросы и ответы гига', (SELECT count(*) FROM gig_faq)\nUNION ALL SELECT 12, 'seller', 'продавцы', (SELECT count(*) FROM seller)\nUNION ALL SELECT 13, 'seller_version', 'версии продавцов: уровень, страна, рейтинг, заказы', (SELECT count(*) FROM seller_version)\nUNION ALL SELECT 14, 'seller_gig', 'гиги в профиле продавца', (SELECT count(*) FROM seller_gig)\nUNION ALL SELECT 15, 'seller_skill', 'навыки продавца', (SELECT count(*) FROM seller_skill)\nUNION ALL SELECT 16, 'seller_language', 'языки продавца', (SELECT count(*) FROM seller_language)\nUNION ALL SELECT 17, 'seller_education', 'образование продавца', (SELECT count(*) FROM seller_education)\nUNION ALL SELECT 18, 'seller_certification', 'сертификаты продавца', (SELECT count(*) FROM seller_certification)\nUNION ALL SELECT 19, 'seller_work_experience', 'опыт работы продавца', (SELECT count(*) FROM seller_work_experience)\nUNION ALL SELECT 20, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 21, 'review_version', 'версии отзывов: покупатель, страна, оценка, текст, цена заказа', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 22, 'portfolio_project', 'работы портфолио', (SELECT count(*) FROM portfolio_project)\nUNION ALL SELECT 23, 'portfolio_project_version', 'версии работ портфолио', (SELECT count(*) FROM portfolio_project_version)\nUNION ALL SELECT 24, 'portfolio_item', 'картинки и видео работы', (SELECT count(*) FROM portfolio_item)\nUNION ALL SELECT 25, 'portfolio_industry', 'отрасли работы', (SELECT count(*) FROM portfolio_industry)\nUNION ALL SELECT 26, 'category', 'категории Fiverr', (SELECT count(*) FROM category)\nUNION ALL SELECT 27, 'subcategory', 'подкатегории Fiverr', (SELECT count(*) FROM subcategory)\nUNION ALL SELECT 28, 'nested_subcategory', 'вложенные подкатегории Fiverr', (SELECT count(*) FROM nested_subcategory)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'skill', 'навыки', (SELECT count(*) FROM skill)\nUNION ALL SELECT 31, 'industry', 'отрасли', (SELECT count(*) FROM industry)\nUNION ALL SELECT 32, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nORDER BY ord",
-              "rawQueryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 6' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'listing_page', 'страницы выдач категорий', (SELECT count(*) FROM listing_page)\nUNION ALL SELECT 2, 'listing_page_version', 'версии страниц выдач: путь, фильтр, сколько всего в выдаче', (SELECT count(*) FROM listing_page_version)\nUNION ALL SELECT 3, 'listing_page_gig', 'место каждого гига на странице выдачи', (SELECT count(*) FROM listing_page_gig)\nUNION ALL SELECT 4, 'gig', 'гиги', (SELECT count(*) FROM gig)\nUNION ALL SELECT 5, 'gig_version', 'версии гигов: название, продавец, категория, рейтинг, цена', (SELECT count(*) FROM gig_version)\nUNION ALL SELECT 6, 'gig_package', 'пакеты гига: цена, срок, правки', (SELECT count(*) FROM gig_package)\nUNION ALL SELECT 7, 'gig_package_feature', 'что входит в пакет', (SELECT count(*) FROM gig_package_feature)\nUNION ALL SELECT 8, 'gig_media', 'картинки и видео гига', (SELECT count(*) FROM gig_media)\nUNION ALL SELECT 9, 'gig_tag', 'теги гига', (SELECT count(*) FROM gig_tag)\nUNION ALL SELECT 10, 'gig_attribute', 'свойства гига', (SELECT count(*) FROM gig_attribute)\nUNION ALL SELECT 11, 'gig_faq', 'вопросы и ответы гига', (SELECT count(*) FROM gig_faq)\nUNION ALL SELECT 12, 'seller', 'продавцы', (SELECT count(*) FROM seller)\nUNION ALL SELECT 13, 'seller_version', 'версии продавцов: уровень, страна, рейтинг, заказы', (SELECT count(*) FROM seller_version)\nUNION ALL SELECT 14, 'seller_gig', 'гиги в профиле продавца', (SELECT count(*) FROM seller_gig)\nUNION ALL SELECT 15, 'seller_skill', 'навыки продавца', (SELECT count(*) FROM seller_skill)\nUNION ALL SELECT 16, 'seller_language', 'языки продавца', (SELECT count(*) FROM seller_language)\nUNION ALL SELECT 17, 'seller_education', 'образование продавца', (SELECT count(*) FROM seller_education)\nUNION ALL SELECT 18, 'seller_certification', 'сертификаты продавца', (SELECT count(*) FROM seller_certification)\nUNION ALL SELECT 19, 'seller_work_experience', 'опыт работы продавца', (SELECT count(*) FROM seller_work_experience)\nUNION ALL SELECT 20, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 21, 'review_version', 'версии отзывов: покупатель, страна, оценка, текст, цена заказа', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 22, 'portfolio_project', 'работы портфолио', (SELECT count(*) FROM portfolio_project)\nUNION ALL SELECT 23, 'portfolio_project_version', 'версии работ портфолио', (SELECT count(*) FROM portfolio_project_version)\nUNION ALL SELECT 24, 'portfolio_item', 'картинки и видео работы', (SELECT count(*) FROM portfolio_item)\nUNION ALL SELECT 25, 'portfolio_industry', 'отрасли работы', (SELECT count(*) FROM portfolio_industry)\nUNION ALL SELECT 26, 'category', 'категории Fiverr', (SELECT count(*) FROM category)\nUNION ALL SELECT 27, 'subcategory', 'подкатегории Fiverr', (SELECT count(*) FROM subcategory)\nUNION ALL SELECT 28, 'nested_subcategory', 'вложенные подкатегории Fiverr', (SELECT count(*) FROM nested_subcategory)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'skill', 'навыки', (SELECT count(*) FROM skill)\nUNION ALL SELECT 31, 'industry', 'отрасли', (SELECT count(*) FROM industry)\nUNION ALL SELECT 32, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nORDER BY ord",
+              "queryText": "WITH p AS (SELECT location, count(*) AS n, sum(bytes) AS b, max(placed_at) AS t FROM file_place GROUP BY location),\na AS (SELECT count(DISTINCT sha256) AS n FROM files)\nSELECT 1 AS ord, 'на диске ПК' AS \"Где\", (SELECT n FROM a) - coalesce((SELECT sum(n) FROM p WHERE location <> 'local'), 0) AS n,\n  NULL AS b, NULL AS time\nUNION ALL SELECT 2, 'ждёт выгрузки', coalesce((SELECT n FROM p WHERE location = 'outbox'), 0),\n  (SELECT b FROM p WHERE location = 'outbox'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'outbox')\nUNION ALL SELECT 3, 'на Google Диске', coalesce((SELECT n FROM p WHERE location = 'cloud'), 0),\n  (SELECT b FROM p WHERE location = 'cloud'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'cloud')\nORDER BY ord",
+              "rawQueryText": "WITH p AS (SELECT location, count(*) AS n, sum(bytes) AS b, max(placed_at) AS t FROM file_place GROUP BY location),\na AS (SELECT count(DISTINCT sha256) AS n FROM files)\nSELECT 1 AS ord, 'на диске ПК' AS \"Где\", (SELECT n FROM a) - coalesce((SELECT sum(n) FROM p WHERE location <> 'local'), 0) AS n,\n  NULL AS b, NULL AS time\nUNION ALL SELECT 2, 'ждёт выгрузки', coalesce((SELECT n FROM p WHERE location = 'outbox'), 0),\n  (SELECT b FROM p WHERE location = 'outbox'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'outbox')\nUNION ALL SELECT 3, 'на Google Диске', coalesce((SELECT n FROM p WHERE location = 'cloud'), 0),\n  (SELECT b FROM p WHERE location = 'cloud'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'cloud')\nORDER BY ord",
+              "queryType": "table",
+              "timeColumns": [
+                "time"
+              ]
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ord"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "viz": true,
+                      "legend": true,
+                      "tooltip": true
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "n"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Файлов"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "b"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Объём"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "bytes"
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "—"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Последний"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:DD.MM HH:mm"
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "—"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "id": 9,
+          "gridPos": {
+            "x": 0,
+            "y": 45,
+            "w": 24,
+            "h": 5
+          },
+          "timeFrom": "$period",
+          "hideTimeOverride": true
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "row",
+      "title": "Словарь базы",
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "table",
+          "title": "Таблицы fiverr.sqlite",
+          "description": "Что лежит в базе сборщика и сколько строк сейчас. Первая строка — версия раскладки базы: страница сделана под 8, другая значит, что сборщики поменяли таблицы. Только чтение.",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "frser-sqlite-datasource",
+                "uid": "fiverr"
+              },
+              "queryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 8' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'listing_page', 'страницы выдач категорий', (SELECT count(*) FROM listing_page)\nUNION ALL SELECT 2, 'listing_page_version', 'версии страниц выдач: путь, фильтр, сколько всего в выдаче', (SELECT count(*) FROM listing_page_version)\nUNION ALL SELECT 3, 'listing_page_gig', 'место каждого гига на странице выдачи', (SELECT count(*) FROM listing_page_gig)\nUNION ALL SELECT 4, 'gig', 'гиги', (SELECT count(*) FROM gig)\nUNION ALL SELECT 5, 'gig_version', 'версии гигов: название, продавец, категория, рейтинг, цена', (SELECT count(*) FROM gig_version)\nUNION ALL SELECT 6, 'gig_package', 'пакеты гига: цена, срок, правки', (SELECT count(*) FROM gig_package)\nUNION ALL SELECT 7, 'gig_package_feature', 'что входит в пакет', (SELECT count(*) FROM gig_package_feature)\nUNION ALL SELECT 8, 'gig_media', 'картинки и видео гига', (SELECT count(*) FROM gig_media)\nUNION ALL SELECT 9, 'gig_tag', 'теги гига', (SELECT count(*) FROM gig_tag)\nUNION ALL SELECT 10, 'gig_attribute', 'свойства гига', (SELECT count(*) FROM gig_attribute)\nUNION ALL SELECT 11, 'gig_faq', 'вопросы и ответы гига', (SELECT count(*) FROM gig_faq)\nUNION ALL SELECT 12, 'seller', 'продавцы', (SELECT count(*) FROM seller)\nUNION ALL SELECT 13, 'seller_version', 'версии продавцов: уровень, страна, рейтинг, заказы', (SELECT count(*) FROM seller_version)\nUNION ALL SELECT 14, 'seller_gig', 'гиги в профиле продавца', (SELECT count(*) FROM seller_gig)\nUNION ALL SELECT 15, 'seller_skill', 'навыки продавца', (SELECT count(*) FROM seller_skill)\nUNION ALL SELECT 16, 'seller_language', 'языки продавца', (SELECT count(*) FROM seller_language)\nUNION ALL SELECT 17, 'seller_education', 'образование продавца', (SELECT count(*) FROM seller_education)\nUNION ALL SELECT 18, 'seller_certification', 'сертификаты продавца', (SELECT count(*) FROM seller_certification)\nUNION ALL SELECT 19, 'seller_work_experience', 'опыт работы продавца', (SELECT count(*) FROM seller_work_experience)\nUNION ALL SELECT 20, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 21, 'review_version', 'версии отзывов: покупатель, страна, оценка, текст, цена заказа', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 22, 'portfolio_project', 'работы портфолио', (SELECT count(*) FROM portfolio_project)\nUNION ALL SELECT 23, 'portfolio_project_version', 'версии работ портфолио', (SELECT count(*) FROM portfolio_project_version)\nUNION ALL SELECT 24, 'portfolio_item', 'картинки и видео работы', (SELECT count(*) FROM portfolio_item)\nUNION ALL SELECT 25, 'portfolio_industry', 'отрасли работы', (SELECT count(*) FROM portfolio_industry)\nUNION ALL SELECT 26, 'category', 'категории Fiverr', (SELECT count(*) FROM category)\nUNION ALL SELECT 27, 'subcategory', 'подкатегории Fiverr', (SELECT count(*) FROM subcategory)\nUNION ALL SELECT 28, 'nested_subcategory', 'вложенные подкатегории Fiverr', (SELECT count(*) FROM nested_subcategory)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'skill', 'навыки', (SELECT count(*) FROM skill)\nUNION ALL SELECT 31, 'industry', 'отрасли', (SELECT count(*) FROM industry)\nUNION ALL SELECT 32, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nUNION ALL SELECT 33, 'file_place', 'где лежит скачанный файл: на ПК, ждёт выгрузки или на Google Диске, путь там', (SELECT count(*) FROM file_place)\nORDER BY ord",
+              "rawQueryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 8' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'listing_page', 'страницы выдач категорий', (SELECT count(*) FROM listing_page)\nUNION ALL SELECT 2, 'listing_page_version', 'версии страниц выдач: путь, фильтр, сколько всего в выдаче', (SELECT count(*) FROM listing_page_version)\nUNION ALL SELECT 3, 'listing_page_gig', 'место каждого гига на странице выдачи', (SELECT count(*) FROM listing_page_gig)\nUNION ALL SELECT 4, 'gig', 'гиги', (SELECT count(*) FROM gig)\nUNION ALL SELECT 5, 'gig_version', 'версии гигов: название, продавец, категория, рейтинг, цена', (SELECT count(*) FROM gig_version)\nUNION ALL SELECT 6, 'gig_package', 'пакеты гига: цена, срок, правки', (SELECT count(*) FROM gig_package)\nUNION ALL SELECT 7, 'gig_package_feature', 'что входит в пакет', (SELECT count(*) FROM gig_package_feature)\nUNION ALL SELECT 8, 'gig_media', 'картинки и видео гига', (SELECT count(*) FROM gig_media)\nUNION ALL SELECT 9, 'gig_tag', 'теги гига', (SELECT count(*) FROM gig_tag)\nUNION ALL SELECT 10, 'gig_attribute', 'свойства гига', (SELECT count(*) FROM gig_attribute)\nUNION ALL SELECT 11, 'gig_faq', 'вопросы и ответы гига', (SELECT count(*) FROM gig_faq)\nUNION ALL SELECT 12, 'seller', 'продавцы', (SELECT count(*) FROM seller)\nUNION ALL SELECT 13, 'seller_version', 'версии продавцов: уровень, страна, рейтинг, заказы', (SELECT count(*) FROM seller_version)\nUNION ALL SELECT 14, 'seller_gig', 'гиги в профиле продавца', (SELECT count(*) FROM seller_gig)\nUNION ALL SELECT 15, 'seller_skill', 'навыки продавца', (SELECT count(*) FROM seller_skill)\nUNION ALL SELECT 16, 'seller_language', 'языки продавца', (SELECT count(*) FROM seller_language)\nUNION ALL SELECT 17, 'seller_education', 'образование продавца', (SELECT count(*) FROM seller_education)\nUNION ALL SELECT 18, 'seller_certification', 'сертификаты продавца', (SELECT count(*) FROM seller_certification)\nUNION ALL SELECT 19, 'seller_work_experience', 'опыт работы продавца', (SELECT count(*) FROM seller_work_experience)\nUNION ALL SELECT 20, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 21, 'review_version', 'версии отзывов: покупатель, страна, оценка, текст, цена заказа', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 22, 'portfolio_project', 'работы портфолио', (SELECT count(*) FROM portfolio_project)\nUNION ALL SELECT 23, 'portfolio_project_version', 'версии работ портфолио', (SELECT count(*) FROM portfolio_project_version)\nUNION ALL SELECT 24, 'portfolio_item', 'картинки и видео работы', (SELECT count(*) FROM portfolio_item)\nUNION ALL SELECT 25, 'portfolio_industry', 'отрасли работы', (SELECT count(*) FROM portfolio_industry)\nUNION ALL SELECT 26, 'category', 'категории Fiverr', (SELECT count(*) FROM category)\nUNION ALL SELECT 27, 'subcategory', 'подкатегории Fiverr', (SELECT count(*) FROM subcategory)\nUNION ALL SELECT 28, 'nested_subcategory', 'вложенные подкатегории Fiverr', (SELECT count(*) FROM nested_subcategory)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'skill', 'навыки', (SELECT count(*) FROM skill)\nUNION ALL SELECT 31, 'industry', 'отрасли', (SELECT count(*) FROM industry)\nUNION ALL SELECT 32, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nUNION ALL SELECT 33, 'file_place', 'где лежит скачанный файл: на ПК, ждёт выгрузки или на Google Диске, путь там', (SELECT count(*) FROM file_place)\nORDER BY ord",
               "queryType": "table",
               "timeColumns": []
             }
@@ -2301,12 +2439,8 @@
                 },
                 "properties": [
                   {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": true
-                    }
+                    "id": "custom.hidden",
+                    "value": true
                   }
                 ]
               },
@@ -2343,10 +2477,10 @@
               "show": false
             }
           },
-          "id": 9,
+          "id": 11,
           "gridPos": {
             "x": 0,
-            "y": 45,
+            "y": 51,
             "w": 24,
             "h": 12
           },
@@ -2354,10 +2488,10 @@
           "hideTimeOverride": true
         }
       ],
-      "id": 8,
+      "id": 10,
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 50,
         "w": 24,
         "h": 1
       }

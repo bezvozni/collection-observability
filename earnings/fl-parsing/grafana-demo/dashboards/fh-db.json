@@ -2247,13 +2247,13 @@
     },
     {
       "type": "row",
-      "title": "Словарь базы",
+      "title": "Файлы: на ПК и на Google Диске",
       "collapsed": true,
       "panels": [
         {
           "type": "table",
-          "title": "Таблицы freelancehunt.sqlite",
-          "description": "Что лежит в базе сборщика и сколько строк сейчас. Первая строка — версия раскладки базы: страница сделана под 6, другая значит, что сборщики поменяли таблицы. Только чтение.",
+          "title": "Где лежат скачанные файлы",
+          "description": "Скачанные картинки, видео и вложения по месту, один файл на содержимое. В режиме медиа cloud сборщик раз в час перекладывает файлы старше 15 минут в папку выгрузки («ждёт выгрузки») и переносит их rclone на Google Диск; «Последний» — когда файл последним попал туда. Объём файлов на ПК не считается: это дорого для страницы. Ошибки выгрузки — в журнале сборщика (Logs Drilldown, сервис parser-площадка, «offload failed»). Только чтение.",
           "datasource": {
             "type": "frser-sqlite-datasource",
             "uid": "freelancehunt"
@@ -2265,8 +2265,146 @@
                 "type": "frser-sqlite-datasource",
                 "uid": "freelancehunt"
               },
-              "queryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 6' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'project', 'проекты', (SELECT count(*) FROM project)\nUNION ALL SELECT 2, 'project_version', 'версии проектов из ленты API: название, бюджет, статус, заказчик, сроки', (SELECT count(*) FROM project_version)\nUNION ALL SELECT 3, 'project_page', 'страницы проектов', (SELECT count(*) FROM project_page)\nUNION ALL SELECT 4, 'project_page_version', 'версии страниц проектов: просмотры, ставки, категория', (SELECT count(*) FROM project_page_version)\nUNION ALL SELECT 5, 'project_skill', 'навыки проекта', (SELECT count(*) FROM project_skill)\nUNION ALL SELECT 6, 'project_tag', 'теги проекта', (SELECT count(*) FROM project_tag)\nUNION ALL SELECT 7, 'project_update', 'уточнения заказчика к проекту', (SELECT count(*) FROM project_update)\nUNION ALL SELECT 8, 'project_attachment', 'вложения страницы проекта', (SELECT count(*) FROM project_attachment)\nUNION ALL SELECT 9, 'project_status', 'статусы проектов', (SELECT count(*) FROM project_status)\nUNION ALL SELECT 10, 'bid', 'ставки', (SELECT count(*) FROM bid)\nUNION ALL SELECT 11, 'bid_version', 'версии ставок: фрилансер, сумма, срок, текст', (SELECT count(*) FROM bid_version)\nUNION ALL SELECT 12, 'bid_work', 'работы портфолио, приложенные к ставке', (SELECT count(*) FROM bid_work)\nUNION ALL SELECT 13, 'employer', 'заказчики', (SELECT count(*) FROM employer)\nUNION ALL SELECT 14, 'employer_version', 'версии профилей заказчиков', (SELECT count(*) FROM employer_version)\nUNION ALL SELECT 15, 'freelancer', 'фрилансеры', (SELECT count(*) FROM freelancer)\nUNION ALL SELECT 16, 'freelancer_version', 'версии профилей фрилансеров', (SELECT count(*) FROM freelancer_version)\nUNION ALL SELECT 17, 'freelancer_skill', 'навыки и цены фрилансера', (SELECT count(*) FROM freelancer_skill)\nUNION ALL SELECT 18, 'freelancer_specialization', 'специализации и место в рейтинге', (SELECT count(*) FROM freelancer_specialization)\nUNION ALL SELECT 19, 'freelancer_language', 'языки фрилансера', (SELECT count(*) FROM freelancer_language)\nUNION ALL SELECT 20, 'freelancer_tag', 'теги фрилансера', (SELECT count(*) FROM freelancer_tag)\nUNION ALL SELECT 21, 'freelancer_compliment', 'похвалы клиентов', (SELECT count(*) FROM freelancer_compliment)\nUNION ALL SELECT 22, 'freelancer_work', 'работы в портфолио фрилансера', (SELECT count(*) FROM freelancer_work)\nUNION ALL SELECT 23, 'work', 'работы портфолио', (SELECT count(*) FROM work)\nUNION ALL SELECT 24, 'work_version', 'версии работ портфолио', (SELECT count(*) FROM work_version)\nUNION ALL SELECT 25, 'work_media', 'файлы работы', (SELECT count(*) FROM work_media)\nUNION ALL SELECT 26, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 27, 'review_version', 'версии отзывов: о ком, оценка, текст, проект', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 28, 'skill', 'навыки Freelancehunt', (SELECT count(*) FROM skill)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nORDER BY ord",
-              "rawQueryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 6' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'project', 'проекты', (SELECT count(*) FROM project)\nUNION ALL SELECT 2, 'project_version', 'версии проектов из ленты API: название, бюджет, статус, заказчик, сроки', (SELECT count(*) FROM project_version)\nUNION ALL SELECT 3, 'project_page', 'страницы проектов', (SELECT count(*) FROM project_page)\nUNION ALL SELECT 4, 'project_page_version', 'версии страниц проектов: просмотры, ставки, категория', (SELECT count(*) FROM project_page_version)\nUNION ALL SELECT 5, 'project_skill', 'навыки проекта', (SELECT count(*) FROM project_skill)\nUNION ALL SELECT 6, 'project_tag', 'теги проекта', (SELECT count(*) FROM project_tag)\nUNION ALL SELECT 7, 'project_update', 'уточнения заказчика к проекту', (SELECT count(*) FROM project_update)\nUNION ALL SELECT 8, 'project_attachment', 'вложения страницы проекта', (SELECT count(*) FROM project_attachment)\nUNION ALL SELECT 9, 'project_status', 'статусы проектов', (SELECT count(*) FROM project_status)\nUNION ALL SELECT 10, 'bid', 'ставки', (SELECT count(*) FROM bid)\nUNION ALL SELECT 11, 'bid_version', 'версии ставок: фрилансер, сумма, срок, текст', (SELECT count(*) FROM bid_version)\nUNION ALL SELECT 12, 'bid_work', 'работы портфолио, приложенные к ставке', (SELECT count(*) FROM bid_work)\nUNION ALL SELECT 13, 'employer', 'заказчики', (SELECT count(*) FROM employer)\nUNION ALL SELECT 14, 'employer_version', 'версии профилей заказчиков', (SELECT count(*) FROM employer_version)\nUNION ALL SELECT 15, 'freelancer', 'фрилансеры', (SELECT count(*) FROM freelancer)\nUNION ALL SELECT 16, 'freelancer_version', 'версии профилей фрилансеров', (SELECT count(*) FROM freelancer_version)\nUNION ALL SELECT 17, 'freelancer_skill', 'навыки и цены фрилансера', (SELECT count(*) FROM freelancer_skill)\nUNION ALL SELECT 18, 'freelancer_specialization', 'специализации и место в рейтинге', (SELECT count(*) FROM freelancer_specialization)\nUNION ALL SELECT 19, 'freelancer_language', 'языки фрилансера', (SELECT count(*) FROM freelancer_language)\nUNION ALL SELECT 20, 'freelancer_tag', 'теги фрилансера', (SELECT count(*) FROM freelancer_tag)\nUNION ALL SELECT 21, 'freelancer_compliment', 'похвалы клиентов', (SELECT count(*) FROM freelancer_compliment)\nUNION ALL SELECT 22, 'freelancer_work', 'работы в портфолио фрилансера', (SELECT count(*) FROM freelancer_work)\nUNION ALL SELECT 23, 'work', 'работы портфолио', (SELECT count(*) FROM work)\nUNION ALL SELECT 24, 'work_version', 'версии работ портфолио', (SELECT count(*) FROM work_version)\nUNION ALL SELECT 25, 'work_media', 'файлы работы', (SELECT count(*) FROM work_media)\nUNION ALL SELECT 26, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 27, 'review_version', 'версии отзывов: о ком, оценка, текст, проект', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 28, 'skill', 'навыки Freelancehunt', (SELECT count(*) FROM skill)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nORDER BY ord",
+              "queryText": "WITH p AS (SELECT location, count(*) AS n, sum(bytes) AS b, max(placed_at) AS t FROM file_place GROUP BY location),\na AS (SELECT count(DISTINCT sha256) AS n FROM files)\nSELECT 1 AS ord, 'на диске ПК' AS \"Где\", (SELECT n FROM a) - coalesce((SELECT sum(n) FROM p WHERE location <> 'local'), 0) AS n,\n  NULL AS b, NULL AS time\nUNION ALL SELECT 2, 'ждёт выгрузки', coalesce((SELECT n FROM p WHERE location = 'outbox'), 0),\n  (SELECT b FROM p WHERE location = 'outbox'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'outbox')\nUNION ALL SELECT 3, 'на Google Диске', coalesce((SELECT n FROM p WHERE location = 'cloud'), 0),\n  (SELECT b FROM p WHERE location = 'cloud'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'cloud')\nORDER BY ord",
+              "rawQueryText": "WITH p AS (SELECT location, count(*) AS n, sum(bytes) AS b, max(placed_at) AS t FROM file_place GROUP BY location),\na AS (SELECT count(DISTINCT sha256) AS n FROM files)\nSELECT 1 AS ord, 'на диске ПК' AS \"Где\", (SELECT n FROM a) - coalesce((SELECT sum(n) FROM p WHERE location <> 'local'), 0) AS n,\n  NULL AS b, NULL AS time\nUNION ALL SELECT 2, 'ждёт выгрузки', coalesce((SELECT n FROM p WHERE location = 'outbox'), 0),\n  (SELECT b FROM p WHERE location = 'outbox'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'outbox')\nUNION ALL SELECT 3, 'на Google Диске', coalesce((SELECT n FROM p WHERE location = 'cloud'), 0),\n  (SELECT b FROM p WHERE location = 'cloud'), (SELECT ((julianday(t) - 2440587.5) * 86400.0) FROM p WHERE location = 'cloud')\nORDER BY ord",
+              "queryType": "table",
+              "timeColumns": [
+                "time"
+              ]
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "ord"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hideFrom",
+                    "value": {
+                      "viz": true,
+                      "legend": true,
+                      "tooltip": true
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "n"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Файлов"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "b"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Объём"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "bytes"
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "—"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Последний"
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:DD.MM HH:mm"
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "—"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": {
+              "show": false
+            }
+          },
+          "id": 9,
+          "gridPos": {
+            "x": 0,
+            "y": 45,
+            "w": 24,
+            "h": 5
+          },
+          "timeFrom": "$period",
+          "hideTimeOverride": true
+        }
+      ],
+      "id": 8,
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "row",
+      "title": "Словарь базы",
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "table",
+          "title": "Таблицы freelancehunt.sqlite",
+          "description": "Что лежит в базе сборщика и сколько строк сейчас. Первая строка — версия раскладки базы: страница сделана под 8, другая значит, что сборщики поменяли таблицы. Только чтение.",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "freelancehunt"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "frser-sqlite-datasource",
+                "uid": "freelancehunt"
+              },
+              "queryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 8' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'project', 'проекты', (SELECT count(*) FROM project)\nUNION ALL SELECT 2, 'project_version', 'версии проектов из ленты API: название, бюджет, статус, заказчик, сроки', (SELECT count(*) FROM project_version)\nUNION ALL SELECT 3, 'project_page', 'страницы проектов', (SELECT count(*) FROM project_page)\nUNION ALL SELECT 4, 'project_page_version', 'версии страниц проектов: просмотры, ставки, категория', (SELECT count(*) FROM project_page_version)\nUNION ALL SELECT 5, 'project_skill', 'навыки проекта', (SELECT count(*) FROM project_skill)\nUNION ALL SELECT 6, 'project_tag', 'теги проекта', (SELECT count(*) FROM project_tag)\nUNION ALL SELECT 7, 'project_update', 'уточнения заказчика к проекту', (SELECT count(*) FROM project_update)\nUNION ALL SELECT 8, 'project_attachment', 'вложения страницы проекта', (SELECT count(*) FROM project_attachment)\nUNION ALL SELECT 9, 'project_status', 'статусы проектов', (SELECT count(*) FROM project_status)\nUNION ALL SELECT 10, 'bid', 'ставки', (SELECT count(*) FROM bid)\nUNION ALL SELECT 11, 'bid_version', 'версии ставок: фрилансер, сумма, срок, текст', (SELECT count(*) FROM bid_version)\nUNION ALL SELECT 12, 'bid_work', 'работы портфолио, приложенные к ставке', (SELECT count(*) FROM bid_work)\nUNION ALL SELECT 13, 'employer', 'заказчики', (SELECT count(*) FROM employer)\nUNION ALL SELECT 14, 'employer_version', 'версии профилей заказчиков', (SELECT count(*) FROM employer_version)\nUNION ALL SELECT 15, 'freelancer', 'фрилансеры', (SELECT count(*) FROM freelancer)\nUNION ALL SELECT 16, 'freelancer_version', 'версии профилей фрилансеров', (SELECT count(*) FROM freelancer_version)\nUNION ALL SELECT 17, 'freelancer_skill', 'навыки и цены фрилансера', (SELECT count(*) FROM freelancer_skill)\nUNION ALL SELECT 18, 'freelancer_specialization', 'специализации и место в рейтинге', (SELECT count(*) FROM freelancer_specialization)\nUNION ALL SELECT 19, 'freelancer_language', 'языки фрилансера', (SELECT count(*) FROM freelancer_language)\nUNION ALL SELECT 20, 'freelancer_tag', 'теги фрилансера', (SELECT count(*) FROM freelancer_tag)\nUNION ALL SELECT 21, 'freelancer_compliment', 'похвалы клиентов', (SELECT count(*) FROM freelancer_compliment)\nUNION ALL SELECT 22, 'freelancer_work', 'работы в портфолио фрилансера', (SELECT count(*) FROM freelancer_work)\nUNION ALL SELECT 23, 'work', 'работы портфолио', (SELECT count(*) FROM work)\nUNION ALL SELECT 24, 'work_version', 'версии работ портфолио', (SELECT count(*) FROM work_version)\nUNION ALL SELECT 25, 'work_media', 'файлы работы', (SELECT count(*) FROM work_media)\nUNION ALL SELECT 26, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 27, 'review_version', 'версии отзывов: о ком, оценка, текст, проект', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 28, 'skill', 'навыки Freelancehunt', (SELECT count(*) FROM skill)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nUNION ALL SELECT 31, 'file_place', 'где лежит скачанный файл: на ПК, ждёт выгрузки или на Google Диске, путь там', (SELECT count(*) FROM file_place)\nORDER BY ord",
+              "rawQueryText": "SELECT -1 AS ord, 'user_version' AS \"Таблица\", 'версия раскладки базы; страница сделана под 8' AS \"Что хранит\", (SELECT user_version FROM pragma_user_version) AS \"Строк\"\nUNION ALL SELECT 0, 'queue', 'очередь сборщика: страница, вид, состояние, последнее чтение, когда читать снова, ошибка', (SELECT count(*) FROM queue)\nUNION ALL SELECT 1, 'project', 'проекты', (SELECT count(*) FROM project)\nUNION ALL SELECT 2, 'project_version', 'версии проектов из ленты API: название, бюджет, статус, заказчик, сроки', (SELECT count(*) FROM project_version)\nUNION ALL SELECT 3, 'project_page', 'страницы проектов', (SELECT count(*) FROM project_page)\nUNION ALL SELECT 4, 'project_page_version', 'версии страниц проектов: просмотры, ставки, категория', (SELECT count(*) FROM project_page_version)\nUNION ALL SELECT 5, 'project_skill', 'навыки проекта', (SELECT count(*) FROM project_skill)\nUNION ALL SELECT 6, 'project_tag', 'теги проекта', (SELECT count(*) FROM project_tag)\nUNION ALL SELECT 7, 'project_update', 'уточнения заказчика к проекту', (SELECT count(*) FROM project_update)\nUNION ALL SELECT 8, 'project_attachment', 'вложения страницы проекта', (SELECT count(*) FROM project_attachment)\nUNION ALL SELECT 9, 'project_status', 'статусы проектов', (SELECT count(*) FROM project_status)\nUNION ALL SELECT 10, 'bid', 'ставки', (SELECT count(*) FROM bid)\nUNION ALL SELECT 11, 'bid_version', 'версии ставок: фрилансер, сумма, срок, текст', (SELECT count(*) FROM bid_version)\nUNION ALL SELECT 12, 'bid_work', 'работы портфолио, приложенные к ставке', (SELECT count(*) FROM bid_work)\nUNION ALL SELECT 13, 'employer', 'заказчики', (SELECT count(*) FROM employer)\nUNION ALL SELECT 14, 'employer_version', 'версии профилей заказчиков', (SELECT count(*) FROM employer_version)\nUNION ALL SELECT 15, 'freelancer', 'фрилансеры', (SELECT count(*) FROM freelancer)\nUNION ALL SELECT 16, 'freelancer_version', 'версии профилей фрилансеров', (SELECT count(*) FROM freelancer_version)\nUNION ALL SELECT 17, 'freelancer_skill', 'навыки и цены фрилансера', (SELECT count(*) FROM freelancer_skill)\nUNION ALL SELECT 18, 'freelancer_specialization', 'специализации и место в рейтинге', (SELECT count(*) FROM freelancer_specialization)\nUNION ALL SELECT 19, 'freelancer_language', 'языки фрилансера', (SELECT count(*) FROM freelancer_language)\nUNION ALL SELECT 20, 'freelancer_tag', 'теги фрилансера', (SELECT count(*) FROM freelancer_tag)\nUNION ALL SELECT 21, 'freelancer_compliment', 'похвалы клиентов', (SELECT count(*) FROM freelancer_compliment)\nUNION ALL SELECT 22, 'freelancer_work', 'работы в портфолио фрилансера', (SELECT count(*) FROM freelancer_work)\nUNION ALL SELECT 23, 'work', 'работы портфолио', (SELECT count(*) FROM work)\nUNION ALL SELECT 24, 'work_version', 'версии работ портфолио', (SELECT count(*) FROM work_version)\nUNION ALL SELECT 25, 'work_media', 'файлы работы', (SELECT count(*) FROM work_media)\nUNION ALL SELECT 26, 'review', 'отзывы', (SELECT count(*) FROM review)\nUNION ALL SELECT 27, 'review_version', 'версии отзывов: о ком, оценка, текст, проект', (SELECT count(*) FROM review_version)\nUNION ALL SELECT 28, 'skill', 'навыки Freelancehunt', (SELECT count(*) FROM skill)\nUNION ALL SELECT 29, 'tag', 'теги', (SELECT count(*) FROM tag)\nUNION ALL SELECT 30, 'files', 'скачанные файлы: размер, тип, путь', (SELECT count(*) FROM files)\nUNION ALL SELECT 31, 'file_place', 'где лежит скачанный файл: на ПК, ждёт выгрузки или на Google Диске, путь там', (SELECT count(*) FROM file_place)\nORDER BY ord",
               "queryType": "table",
               "timeColumns": []
             }
@@ -2289,12 +2427,8 @@
                 },
                 "properties": [
                   {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": true
-                    }
+                    "id": "custom.hidden",
+                    "value": true
                   }
                 ]
               },
@@ -2331,10 +2465,10 @@
               "show": false
             }
           },
-          "id": 9,
+          "id": 11,
           "gridPos": {
             "x": 0,
-            "y": 45,
+            "y": 51,
             "w": 24,
             "h": 12
           },
@@ -2342,10 +2476,10 @@
           "hideTimeOverride": true
         }
       ],
-      "id": 8,
+      "id": 10,
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 50,
         "w": 24,
         "h": 1
       }

@@ -410,6 +410,31 @@ class BuildTest(unittest.TestCase):
         phrase = boards["dashboards/trends-finds.json"]["templating"]["list"][0]
         self.assertEqual((phrase["name"], phrase["hide"], phrase["datasource"]["uid"]), ("phrase", 2, "trends"))
 
+    def test_files_by_place_on_layout_8(self):
+        # Issue #19: the collectors' layout 8 (fl-curiosity ADR-0018) says in file_place where a downloaded file
+        # is; no row means only on the PC. Tables as the collector creates them; two URLs share one content.
+        import sqlite3
+        from boards.platform_db import FILES_SQL, LAYOUT
+        self.assertEqual(LAYOUT, 8)
+        db = sqlite3.connect(":memory:")
+        db.executescript("""
+            CREATE TABLE files(url TEXT PRIMARY KEY, sha256 TEXT NOT NULL, path TEXT NOT NULL, bytes INTEGER NOT NULL,
+              content_type TEXT NOT NULL, downloaded_at TEXT NOT NULL) WITHOUT ROWID;
+            CREATE TABLE file_place(sha256 TEXT PRIMARY KEY, location TEXT NOT NULL
+              CHECK(location IN ('local','outbox','cloud')), path TEXT NOT NULL, remote TEXT, bytes INTEGER NOT NULL,
+              placed_at TEXT NOT NULL) WITHOUT ROWID;
+            INSERT INTO files VALUES ('u1', 's1', 's1.jpg', 100, 'image/jpeg', '2026-12-14T06:00:00Z'),
+              ('u2', 's1', 's1.jpg', 100, 'image/jpeg', '2026-12-14T06:00:00Z'),
+              ('u3', 's2', 's2.mp4', 50, 'video/mp4', '2026-12-14T06:00:00Z'),
+              ('u4', 's3', 's3.png', 70, 'image/png', '2026-12-14T06:00:00Z');
+            INSERT INTO file_place VALUES ('s1', 'cloud', 'a/01.jpg', 'gdrive:x/fiverr', 100, '2026-12-14T06:40:00Z'),
+              ('s2', 'outbox', 'a/02.mp4', NULL, 50, '2026-12-14T06:41:00Z');
+        """)
+        rows = [(where, n, b) for _, where, n, b, _ in db.execute(FILES_SQL)]
+        self.assertEqual(rows, [("на диске ПК", 1, None), ("ждёт выгрузки", 1, 50), ("на Google Диске", 1, 100)])
+        for module in (fiverr, freelancehunt, upwork):
+            self.assertIn("file_place", dict(module.TABLES))
+
     def test_trends_tree_and_finds_sql(self):
         # The tree and the finds on a small trends.sqlite in memory, with the collector's own schema:
         # seed -> a -> a1 -> a11, a -> a2, seed -> b; b also leads to a1; a2's newer decision says "lower".
