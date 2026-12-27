@@ -30,3 +30,4 @@ __pycache__/
 *.dll
 *.zip
 *.7z
+visual-out/

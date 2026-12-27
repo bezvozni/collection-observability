@@ -1,0 +1,548 @@
+{
+  "uid": "m-trends",
+  "title": "Google Trends",
+  "description": "Телефон: сбор Google Trends (D-072).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "period",
+        "label": "Период",
+        "query": "1 ч : 1h,6 ч : 6h,12 ч : 12h,сутки : 24h,неделя : 7d",
+        "current": {
+          "text": "6 ч",
+          "value": "6h"
+        },
+        "options": [
+          {
+            "text": "1 ч",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6 ч",
+            "value": "6h",
+            "selected": true
+          },
+          {
+            "text": "12 ч",
+            "value": "12h",
+            "selected": false
+          },
+          {
+            "text": "сутки",
+            "value": "24h",
+            "selected": false
+          },
+          {
+            "text": "неделя",
+            "value": "7d",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Всё",
+      "tooltip": "Главное: идёт ли сбор, капчи, свежие заказы",
+      "type": "link",
+      "url": "/d/m-now?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "type": "link",
+      "url": "/d/m-upwork?kiosk"
+    },
+    {
+      "title": "FH",
+      "type": "link",
+      "url": "/d/m-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "type": "link",
+      "url": "/d/m-fiverr?kiosk"
+    },
+    {
+      "title": "ПК",
+      "tooltip": "Полная страница для большого экрана",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    }
+  ],
+  "panels": [
+    {
+      "type": "table",
+      "title": "Google Trends: что сейчас",
+      "description": "Шлюз «на паузе» — сборщик сам ждёт, причина рядом. «Ответы» и «Новое» — за последний час.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH f AS MATERIALIZED (SELECT * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nq AS (SELECT count(*) AS total, sum(state = 'pending') AS pending, sum(state = 'done') AS done,\n  sum(state = 'failed') AS failed, max(depth) AS depth FROM query),\na AS (SELECT count(*) AS n FROM query WHERE rowid > (SELECT max(rowid) FROM query) - 20000 AND added >= (SELECT now FROM k) - 3600),\nb AS (SELECT count(*) AS n, count(DISTINCT provider) AS exits FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\nl AS (SELECT provider, fetched FROM batch ORDER BY id DESC LIMIT 1),\nw AS (SELECT count(*) AS n FROM weight WHERE measured >= (SELECT now FROM k) - 3600),\nr AS (SELECT count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\ng AS (SELECT max(until) AS until FROM route_pause WHERE key = 'gateway'),\ns AS (SELECT max(CASE WHEN key = 'gateway_pause_reason' THEN value END) AS reason,\n  max(CASE WHEN key = 'maintenance_pause' THEN value END) AS maintenance\n  FROM setting WHERE key IN ('gateway_pause_reason', 'maintenance_pause'))\nSELECT\n  (SELECT count(*) FROM branch_root) AS seeds,\n  'напр. ' || (SELECT group_concat(term, ', ') FROM (SELECT term FROM branch_root ORDER BY length(term) LIMIT 3)) || '…' AS seeds_note,\n  replace(printf('%,d', q.pending), ',', ' ') AS pending,\n  'ждут · готово ' || replace(printf('%,d', q.done), ',', ' ') || ' · не удалось ' || replace(printf('%,d', q.failed), ',', ' ') AS queue_note,\n  CASE WHEN s.maintenance = '1' THEN 'техпауза' WHEN g.until > k.now THEN 'на паузе' ELSE 'работает' END AS gateway,\n  CASE WHEN s.maintenance = '1' THEN 'сбор остановлен вручную'\n    WHEN g.until > k.now THEN 'ещё ' || CASE WHEN CAST(g.until - k.now AS INTEGER) < 60 THEN max(0, CAST(g.until - k.now AS INTEGER)) || ' с' WHEN CAST(g.until - k.now AS INTEGER) < 3600 THEN max(1, CAST(g.until - k.now AS INTEGER) / 60) || ' мин' WHEN CAST(g.until - k.now AS INTEGER) < 172800 THEN (CAST(g.until - k.now AS INTEGER) / 3600) || ' ч ' || (CAST(g.until - k.now AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(g.until - k.now AS INTEGER) / 86400) || ' д ' || (CAST(g.until - k.now AS INTEGER) % 86400 / 3600) || ' ч' END || ': ' || CASE s.reason\n      WHEN 'gateway unavailable' THEN 'шлюз недоступен или занят' WHEN 'rate limited' THEN 'Google ограничил частоту'\n      ELSE coalesce(s.reason, 'причина не записана') END\n    ELSE 'выходов за час: ' || b.exits || ' · последний ' || coalesce(l.provider, '—') END AS gateway_note,\n  replace(printf('%,d', b.n), ',', ' ') AS fetched,\n  CASE WHEN l.fetched IS NULL THEN 'ответов ещё не было'\n    ELSE 'измерено за час · последний ответ ' || CASE WHEN CAST(k.now - l.fetched AS INTEGER) < 60 THEN max(0, CAST(k.now - l.fetched AS INTEGER)) || ' с' WHEN CAST(k.now - l.fetched AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.fetched AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.fetched AS INTEGER) < 172800 THEN (CAST(k.now - l.fetched AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.fetched AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.fetched AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.fetched AS INTEGER) % 86400 / 3600) || ' ч' END || ' назад' END AS trends_note,\n  'рядов «интерес за год»: +' || replace(printf('%,d', b.n), ',', ' ') AS answer_series,\n  'замеров «общий вес»: +' || replace(printf('%,d', w.n), ',', ' ') AS answer_weight,\n  'ответов «с чем ещё ищут»: +' || replace(printf('%,d', r.n), ',', ' ') AS answer_related,\n  '+' || replace(printf('%,d', a.n), ',', ' ') AS added,\n  'за час · всего фраз ' || replace(printf('%,d', q.total), ',', ' ') || ' · связей ' || replace(printf('%,d', (SELECT count(*) FROM edge)), ',', ' ')\n    || ' · шагов от начальных тем: до ' || q.depth AS added_note,\n  CASE WHEN g.until > k.now OR s.maintenance = '1' THEN 'пауза' WHEN l.fetched IS NULL THEN 'нет данных'\n    WHEN k.now - l.fetched <= 300 THEN 'идёт' ELSE 'стоит' END AS flow\nFROM k, q, a, b, w, r, g, s LEFT JOIN l ON 1\n))\nSELECT 1 AS ord, 'Шлюз' AS \"Что\", gateway AS \"Сейчас\", gateway_note AS \"Подробно\" FROM f\nUNION ALL SELECT 2, 'Ответы', fetched, trends_note FROM f\nUNION ALL SELECT 3, 'Очередь', pending, queue_note FROM f\nUNION ALL SELECT 4, 'Новое', added, added_note FROM f\nORDER BY ord",
+          "rawQueryText": "WITH f AS MATERIALIZED (SELECT * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nq AS (SELECT count(*) AS total, sum(state = 'pending') AS pending, sum(state = 'done') AS done,\n  sum(state = 'failed') AS failed, max(depth) AS depth FROM query),\na AS (SELECT count(*) AS n FROM query WHERE rowid > (SELECT max(rowid) FROM query) - 20000 AND added >= (SELECT now FROM k) - 3600),\nb AS (SELECT count(*) AS n, count(DISTINCT provider) AS exits FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\nl AS (SELECT provider, fetched FROM batch ORDER BY id DESC LIMIT 1),\nw AS (SELECT count(*) AS n FROM weight WHERE measured >= (SELECT now FROM k) - 3600),\nr AS (SELECT count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\ng AS (SELECT max(until) AS until FROM route_pause WHERE key = 'gateway'),\ns AS (SELECT max(CASE WHEN key = 'gateway_pause_reason' THEN value END) AS reason,\n  max(CASE WHEN key = 'maintenance_pause' THEN value END) AS maintenance\n  FROM setting WHERE key IN ('gateway_pause_reason', 'maintenance_pause'))\nSELECT\n  (SELECT count(*) FROM branch_root) AS seeds,\n  'напр. ' || (SELECT group_concat(term, ', ') FROM (SELECT term FROM branch_root ORDER BY length(term) LIMIT 3)) || '…' AS seeds_note,\n  replace(printf('%,d', q.pending), ',', ' ') AS pending,\n  'ждут · готово ' || replace(printf('%,d', q.done), ',', ' ') || ' · не удалось ' || replace(printf('%,d', q.failed), ',', ' ') AS queue_note,\n  CASE WHEN s.maintenance = '1' THEN 'техпауза' WHEN g.until > k.now THEN 'на паузе' ELSE 'работает' END AS gateway,\n  CASE WHEN s.maintenance = '1' THEN 'сбор остановлен вручную'\n    WHEN g.until > k.now THEN 'ещё ' || CASE WHEN CAST(g.until - k.now AS INTEGER) < 60 THEN max(0, CAST(g.until - k.now AS INTEGER)) || ' с' WHEN CAST(g.until - k.now AS INTEGER) < 3600 THEN max(1, CAST(g.until - k.now AS INTEGER) / 60) || ' мин' WHEN CAST(g.until - k.now AS INTEGER) < 172800 THEN (CAST(g.until - k.now AS INTEGER) / 3600) || ' ч ' || (CAST(g.until - k.now AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(g.until - k.now AS INTEGER) / 86400) || ' д ' || (CAST(g.until - k.now AS INTEGER) % 86400 / 3600) || ' ч' END || ': ' || CASE s.reason\n      WHEN 'gateway unavailable' THEN 'шлюз недоступен или занят' WHEN 'rate limited' THEN 'Google ограничил частоту'\n      ELSE coalesce(s.reason, 'причина не записана') END\n    ELSE 'выходов за час: ' || b.exits || ' · последний ' || coalesce(l.provider, '—') END AS gateway_note,\n  replace(printf('%,d', b.n), ',', ' ') AS fetched,\n  CASE WHEN l.fetched IS NULL THEN 'ответов ещё не было'\n    ELSE 'измерено за час · последний ответ ' || CASE WHEN CAST(k.now - l.fetched AS INTEGER) < 60 THEN max(0, CAST(k.now - l.fetched AS INTEGER)) || ' с' WHEN CAST(k.now - l.fetched AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.fetched AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.fetched AS INTEGER) < 172800 THEN (CAST(k.now - l.fetched AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.fetched AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.fetched AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.fetched AS INTEGER) % 86400 / 3600) || ' ч' END || ' назад' END AS trends_note,\n  'рядов «интерес за год»: +' || replace(printf('%,d', b.n), ',', ' ') AS answer_series,\n  'замеров «общий вес»: +' || replace(printf('%,d', w.n), ',', ' ') AS answer_weight,\n  'ответов «с чем ещё ищут»: +' || replace(printf('%,d', r.n), ',', ' ') AS answer_related,\n  '+' || replace(printf('%,d', a.n), ',', ' ') AS added,\n  'за час · всего фраз ' || replace(printf('%,d', q.total), ',', ' ') || ' · связей ' || replace(printf('%,d', (SELECT count(*) FROM edge)), ',', ' ')\n    || ' · шагов от начальных тем: до ' || q.depth AS added_note,\n  CASE WHEN g.until > k.now OR s.maintenance = '1' THEN 'пауза' WHEN l.fetched IS NULL THEN 'нет данных'\n    WHEN k.now - l.fetched <= 300 THEN 'идёт' ELSE 'стоит' END AS flow\nFROM k, q, a, b, w, r, g, s LEFT JOIN l ON 1\n))\nSELECT 1 AS ord, 'Шлюз' AS \"Что\", gateway AS \"Сейчас\", gateway_note AS \"Подробно\" FROM f\nUNION ALL SELECT 2, 'Ответы', fetched, trends_note FROM f\nUNION ALL SELECT 3, 'Очередь', pending, queue_note FROM f\nUNION ALL SELECT 4, 'Новое', added, added_note FROM f\nORDER BY ord",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ord"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Что"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сейчас"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "работает": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "на паузе": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "техпауза": {
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Подробно"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 12
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Записей за каждые 5 минут",
+      "description": "Ответы Google и новые фразы за каждые 5 минут выбранного периода. Провал до нуля — сбор стоял.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nc AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\nr AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\na AS (SELECT CAST(added AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM query\n  WHERE rowid >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM query), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND added >= (($__from/1000)/300)*300 GROUP BY 1)\nSELECT b.time AS time, coalesce(c.n, 0) AS \"Интерес за год\", coalesce(r.n, 0) AS \"С чем ещё ищут\",\n  coalesce(a.n, 0) AS \"Новые фразы\"\nFROM b LEFT JOIN c USING(time) LEFT JOIN r USING(time) LEFT JOIN a USING(time) ORDER BY 1",
+          "rawQueryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nc AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\nr AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\na AS (SELECT CAST(added AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM query\n  WHERE rowid >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM query), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND added >= (($__from/1000)/300)*300 GROUP BY 1)\nSELECT b.time AS time, coalesce(c.n, 0) AS \"Интерес за год\", coalesce(r.n, 0) AS \"С чем ещё ищут\",\n  coalesce(a.n, 0) AS \"Новые фразы\"\nFROM b LEFT JOIN c USING(time) LEFT JOIN r USING(time) LEFT JOIN a USING(time) ORDER BY 1",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Интерес за год"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "С чем ещё ищут"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Новые фразы"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 7
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "bargauge",
+      "title": "Через какие сети шли ответы",
+      "description": "Сколько ответов Google пришло через каждую сеть шлюза за выбранный период.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT CASE substr(provider, 1, instr(provider || '-', '-') - 1) WHEN 'tor' THEN 'Tor' WHEN 'psiphon' THEN 'Psiphon' WHEN 'opera' THEN 'Opera VPN' WHEN 'geph' THEN 'Geph' WHEN 'proton' THEN 'Proton VPN' WHEN 'hide' THEN 'hide.me' WHEN 'warp' THEN 'Cloudflare WARP' WHEN 'hola' THEN 'Hola' ELSE coalesce(provider, 'неизвестно') END AS \"Выход\", count(*) AS \"Ответов\" FROM batch\nWHERE fetched >= ($__from/1000) AND fetched <= ($__to/1000) GROUP BY 1 ORDER BY 2 DESC",
+          "rawQueryText": "SELECT CASE substr(provider, 1, instr(provider || '-', '-') - 1) WHEN 'tor' THEN 'Tor' WHEN 'psiphon' THEN 'Psiphon' WHEN 'opera' THEN 'Opera VPN' WHEN 'geph' THEN 'Geph' WHEN 'proton' THEN 'Proton VPN' WHEN 'hide' THEN 'hide.me' WHEN 'warp' THEN 'Cloudflare WARP' WHEN 'hola' THEN 'Hola' ELSE coalesce(provider, 'неизвестно') END AS \"Выход\", count(*) AS \"Ответов\" FROM batch\nWHERE fetched >= ($__from/1000) AND fetched <= ($__to/1000) GROUP BY 1 ORDER BY 2 DESC",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 16
+        },
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^Ответов$/"
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 7
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Что записано последним",
+      "description": "Последние записи сборщика, свежие сверху: что Google ответил и про какую фразу.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT time, \"Событие\", \"Фраза\" FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, term, via, detail) AS (\n  SELECT * FROM (SELECT fetched, 'интерес за год', term, provider, 'недель: ' || rows FROM batch ORDER BY id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT r.fetched, 'с чем ещё ищут', r.parent, r.provider,\n      CASE (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) WHEN 0 THEN 'Google ничего не предложил'\n      ELSE 'соседних фраз: ' || (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) END\n    FROM related_response r ORDER BY r.id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT measured, 'общий вес', term, '',\n      'вес ' || printf('%.3g', value) || ' (vpn = 1), сравнили с «' || coalesce(anchor, '—') || '»'\n    FROM weight ORDER BY rowid DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT max(added), 'новые фразы', coalesce(parent, '(начальная тема)'), '',\n      'в очередь: +' || count(*) || ', шаг ' || max(depth) || ', напр. «' || min(term) || '»'\n    FROM (SELECT term, parent, depth, added FROM query ORDER BY rowid DESC LIMIT 400)\n    GROUP BY parent, CAST(added AS INTEGER) ORDER BY 1 DESC LIMIT 20))\nSELECT CAST(at AS INTEGER) AS time, CASE WHEN CAST(k.now - at AS INTEGER) < 60 THEN max(0, CAST(k.now - at AS INTEGER)) || ' с' WHEN CAST(k.now - at AS INTEGER) < 3600 THEN max(1, CAST(k.now - at AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - at AS INTEGER) < 172800 THEN (CAST(k.now - at AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - at AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - at AS INTEGER) / 86400) || ' д ' || (CAST(k.now - at AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Назад\", what AS \"Событие\", term AS \"Фраза\",\n  via AS \"Выход шлюза\", detail AS \"Подробно\"\nFROM ev, k ORDER BY at DESC LIMIT 60\n) LIMIT 15",
+          "rawQueryText": "SELECT time, \"Событие\", \"Фраза\" FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, term, via, detail) AS (\n  SELECT * FROM (SELECT fetched, 'интерес за год', term, provider, 'недель: ' || rows FROM batch ORDER BY id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT r.fetched, 'с чем ещё ищут', r.parent, r.provider,\n      CASE (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) WHEN 0 THEN 'Google ничего не предложил'\n      ELSE 'соседних фраз: ' || (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) END\n    FROM related_response r ORDER BY r.id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT measured, 'общий вес', term, '',\n      'вес ' || printf('%.3g', value) || ' (vpn = 1), сравнили с «' || coalesce(anchor, '—') || '»'\n    FROM weight ORDER BY rowid DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT max(added), 'новые фразы', coalesce(parent, '(начальная тема)'), '',\n      'в очередь: +' || count(*) || ', шаг ' || max(depth) || ', напр. «' || min(term) || '»'\n    FROM (SELECT term, parent, depth, added FROM query ORDER BY rowid DESC LIMIT 400)\n    GROUP BY parent, CAST(added AS INTEGER) ORDER BY 1 DESC LIMIT 20))\nSELECT CAST(at AS INTEGER) AS time, CASE WHEN CAST(k.now - at AS INTEGER) < 60 THEN max(0, CAST(k.now - at AS INTEGER)) || ' с' WHEN CAST(k.now - at AS INTEGER) < 3600 THEN max(1, CAST(k.now - at AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - at AS INTEGER) < 172800 THEN (CAST(k.now - at AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - at AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - at AS INTEGER) / 86400) || ' д ' || (CAST(k.now - at AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Назад\", what AS \"Событие\", term AS \"Фраза\",\n  via AS \"Выход шлюза\", detail AS \"Подробно\"\nFROM ev, k ORDER BY at DESC LIMIT 60\n) LIMIT 15",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Время"
+              },
+              {
+                "id": "unit",
+                "value": "time:HH:mm:ss"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Событие"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 122
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "интерес за год": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "общий вес": {
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "с чем ещё ищут": {
+                        "color": "yellow",
+                        "index": 2
+                      },
+                      "новые фразы": {
+                        "color": "blue",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Фраза"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 14
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    }
+  ]
+}

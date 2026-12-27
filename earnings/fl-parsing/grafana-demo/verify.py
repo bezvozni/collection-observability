@@ -30,13 +30,13 @@ import urllib.request
 from pathlib import Path
 
 from boards import platforms
-from boards.nav import TABS
+from boards.nav import PHONE_TABS, TABS
 import manage  # STATE: acceptance.json outside the code (D-069)
 
 ROOT = Path(__file__).resolve().parent
 URL = "http://127.0.0.1:8890"
 PLATFORMS = tuple(p["id"] for p in platforms.PLATFORMS)
-UIDS = tuple(tab.uid for tab in TABS)
+UIDS = tuple(tab.uid for tab in TABS + PHONE_TABS)
 GONE = ("telemetry", "bus")  # removed with the event bus (D-042)
 APPS = {"grafana-lokiexplore-app": "/a/grafana-lokiexplore-app/explore",
         "grafana-metricsdrilldown-app": "/a/grafana-metricsdrilldown-app/drilldown"}
@@ -346,13 +346,15 @@ def main():
     # База Trends (D-045): one refresh of the panels in view (the dictionary row is collapsed) well under
     # its 10 s interval; the platform database pages (D-047): their first screen, scheme, feed and fresh
     # items (Grafana loads the panels below it when scrolled to).
-    for uid in ("trends-db", "fiverr-db", "upwork-db", "fh-db"):
+    # The phone pages (D-072): all their panels, as a phone scrolls through them within one interval.
+    timed = ("trends-db", "fiverr-db", "upwork-db", "fh-db", *(tab.uid for tab in PHONE_TABS))
+    for uid in timed:
         board = boards.get(uid)
         if not board:
             continue
-        first_row = min(p["gridPos"]["y"] for p in board["panels"] if p["type"] == "row")
+        first_row = min((p["gridPos"]["y"] for p in board["panels"] if p["type"] == "row"), default=None)
         panels = [p for p in board["panels"] if p.get("targets")
-                  and (uid == "trends-db" or p["gridPos"]["y"] <= first_row + 1)]
+                  and (uid == "trends-db" or first_row is None or p["gridPos"]["y"] <= first_row + 1)]
         refresh = seconds(board["refresh"])
         rounds, slowest = [], {}
         for _ in range(3):
@@ -432,7 +434,7 @@ def main():
         print(f"    Сбор {r['platform']}: {r['verdict']} «{r['reason']}»")
     if "now_refresh" in report:
         print(f"    Сейчас, одно обновление всех панелей: {report['now_refresh']}")
-    for uid in ("trends-db", "fiverr-db", "upwork-db", "fh-db"):
+    for uid in timed:
         if f"{uid}_refresh" in report:
             print(f"    {uid}, одно обновление первого экрана: {report[uid + '_refresh']}")
     for name, detail in report["telemetry_stack"].items():

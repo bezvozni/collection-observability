@@ -1,0 +1,1158 @@
+{
+  "uid": "m-upwork",
+  "title": "Upwork",
+  "description": "Телефон: сбор Upwork за выбранный период (D-072).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "period",
+        "label": "Период",
+        "query": "1 ч : 1h,6 ч : 6h,12 ч : 12h,сутки : 24h,неделя : 7d",
+        "current": {
+          "text": "6 ч",
+          "value": "6h"
+        },
+        "options": [
+          {
+            "text": "1 ч",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6 ч",
+            "value": "6h",
+            "selected": true
+          },
+          {
+            "text": "12 ч",
+            "value": "12h",
+            "selected": false
+          },
+          {
+            "text": "сутки",
+            "value": "24h",
+            "selected": false
+          },
+          {
+            "text": "неделя",
+            "value": "7d",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Всё",
+      "tooltip": "Главное: идёт ли сбор, капчи, свежие заказы",
+      "type": "link",
+      "url": "/d/m-now?kiosk"
+    },
+    {
+      "title": "FH",
+      "type": "link",
+      "url": "/d/m-freelancehunt?kiosk"
+    },
+    {
+      "title": "Trends",
+      "type": "link",
+      "url": "/d/m-trends?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "type": "link",
+      "url": "/d/m-fiverr?kiosk"
+    },
+    {
+      "title": "ПК",
+      "tooltip": "Полная страница для большого экрана",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    }
+  ],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Upwork: за период",
+      "description": "Сколько страниц собрал сборщик за выбранный период и чем они кончились: новое; без изменений; повтор — сбой, сборщик повторит; брошена — попытки кончились; отложена — ждёт шлюз, это не сбой. Записей — сколько легло в базу. Можно собрать — сколько страниц очереди готово прямо сейчас.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "страниц",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\"}[$__range])))"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "новое",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"done\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "без изменений",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"unchanged\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "повтор",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"retry\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "брошена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"failed\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "отложена",
+          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=\"postponed\"}[$__range]))) > 0"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "записей",
+          "expr": "sum(round(increase(parser_records_saved_total{job=\"coding-agents/parser-upwork\"}[$__range])))"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "можно собрать",
+          "expr": "sum(parser_queue_ready{job=\"coding-agents/parser-upwork\"})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "G"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "H"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "I"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "J"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 22
+        }
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 6
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Новые заказы",
+      "description": "Новые заказы, которые сборщик нашёл последними, свежие сверху. Название открывает страницу на площадке.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "upwork"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "upwork"
+          },
+          "queryText": "SELECT time, replace(replace(replace(\"Заказ\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Оплата\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(c.first_seen_at,1,19)) AS INTEGER) AS time, c.title AS \"Заказ\", CASE WHEN c.budget_cents IS NOT NULL THEN '$' || printf('%g', c.budget_cents / 100.0) || ' фикс' WHEN c.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', c.hourly_min_cents / 100.0) || CASE WHEN c.hourly_max_cents > c.hourly_min_cents THEN '–' || printf('%g', c.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN c.contract_type = 'hourly' THEN 'почасовая' WHEN c.contract_type = 'fixed' THEN 'фикс' END AS \"Оплата\",\n  CASE WHEN c.published_at IS NULL THEN NULL ELSE replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END AS \"Нашли через\",\n  'стр. ' || c.page || ', № ' || c.position AS \"Место\",\n  'https://www.upwork.com/jobs/' || c.job_id AS url\nFROM (SELECT rowid AS rid, * FROM job_card ORDER BY rowid DESC LIMIT 40) c\nORDER BY c.rid DESC\n) LIMIT 10",
+          "rawQueryText": "SELECT time, replace(replace(replace(\"Заказ\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Оплата\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(c.first_seen_at,1,19)) AS INTEGER) AS time, c.title AS \"Заказ\", CASE WHEN c.budget_cents IS NOT NULL THEN '$' || printf('%g', c.budget_cents / 100.0) || ' фикс' WHEN c.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', c.hourly_min_cents / 100.0) || CASE WHEN c.hourly_max_cents > c.hourly_min_cents THEN '–' || printf('%g', c.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN c.contract_type = 'hourly' THEN 'почасовая' WHEN c.contract_type = 'fixed' THEN 'фикс' END AS \"Оплата\",\n  CASE WHEN c.published_at IS NULL THEN NULL ELSE replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END AS \"Нашли через\",\n  'стр. ' || c.page || ', № ' || c.position AS \"Место\",\n  'https://www.upwork.com/jobs/' || c.job_id AS url\nFROM (SELECT rowid AS rid, * FROM job_card ORDER BY rowid DESC LIMIT 40) c\nORDER BY c.rid DESC\n) LIMIT 10",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Когда"
+              },
+              {
+                "id": "unit",
+                "value": "time:HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 53
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Что"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Заказ"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сколько"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Оплата"
+              },
+              {
+                "id": "custom.width",
+                "value": 101
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 12
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Страниц в минуту по исходам",
+      "description": "Сколько страниц в минуту кончилось каждым исходом. Линии не сложены: каждая — своё число. Шкала логарифмическая: всплеск повторов не прижимает к нулю редкие исходы.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (parser_outcome) (rate(parser_tasks_total{job=\"coding-agents/parser-upwork\"}[$__rate_interval])) * 60",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{parser_outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "done"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "новое"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unchanged"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "без изменений"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unavailable"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "снята"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "retry"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "повтор"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "брошена"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "postponed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "отложена"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m",
+      "id": 3,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 7
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Капчи: решено и не удалось",
+      "description": "Сколько капч шлюз решил и не смог решить за каждые 15 минут для этой площадки. Много красного при малом зелёном — сбор стоит на капчах.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_captcha_solves_total{gateway_site=\"upwork\", gateway_outcome=\"done\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "решено"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_captcha_solves_total{gateway_site=\"upwork\", gateway_outcome=\"failed\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "не удалось"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 70,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "решено"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "не удалось"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "15m",
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 6
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Почему капчи не решаются",
+      "description": "Причины неудач за выбранный период, частые сверху. external_bridge_unavailable — у шлюза нет туннеля для браузера решателя; другие причины — отказы самого сервиса.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(8, sum by (gateway_solver, error_type) (round(increase(gateway_captcha_solves_total{gateway_site=\"upwork\", gateway_outcome=\"failed\"}[$__range]))) > 0), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1: $2\", \"error_type\", \"([^:]+):([^ ].*)\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Причина"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сервис"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 96
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Раз"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 53
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "parser_task_kind"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "parser_task_kind": true
+            },
+            "indexByName": {
+              "error_type": 0,
+              "gateway_solver": 1,
+              "Value": 9
+            },
+            "renameByName": {
+              "error_type": "Причина",
+              "gateway_solver": "Сервис",
+              "Value": "Раз"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Раз",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 7
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Почему страницы не собрались",
+      "description": "Страницы, которые ушли на повтор или брошены за выбранный период, частые причины сверху. Число — ответ сайта; request_failed — запрос через шлюз не прошёл; attempts_exhausted — шлюз исчерпал попытки.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(8, sum by (parser_task_kind, error_type) (round(increase(parser_tasks_total{job=\"coding-agents/parser-upwork\", parser_outcome=~\"retry|failed\", error_type!=\"\"}[$__range]))) > 0), \"Вид\", \"каталог\", \"parser_task_kind\", \"directory\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"listing\"), \"Вид\", \"выдача\", \"parser_task_kind\", \"search\"), \"Вид\", \"свежая выдача\", \"parser_task_kind\", \"head\"), \"Вид\", \"лента API\", \"parser_task_kind\", \"feed\"), \"Вид\", \"гиг\", \"parser_task_kind\", \"gig\"), \"Вид\", \"заказ\", \"parser_task_kind\", \"job\"), \"Вид\", \"проект\", \"parser_task_kind\", \"project\"), \"Вид\", \"продавец\", \"parser_task_kind\", \"seller\"), \"Вид\", \"фрилансер\", \"parser_task_kind\", \"freelancer\"), \"Вид\", \"заказчик\", \"parser_task_kind\", \"employer\"), \"Вид\", \"отзывы\", \"parser_task_kind\", \"reviews\"), \"Вид\", \"портфолио\", \"parser_task_kind\", \"portfolio\"), \"Вид\", \"работа\", \"parser_task_kind\", \"work\"), \"Вид\", \"категория\", \"parser_task_kind\", \"category\"), \"Вид\", \"файл\", \"parser_task_kind\", \"media\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1: $2\", \"error_type\", \"([^:]+):([^ ].*)\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Причина"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Вид"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 96
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Раз"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 53
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "parser_task_kind"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "parser_task_kind": true
+            },
+            "indexByName": {
+              "error_type": 0,
+              "Вид": 1,
+              "Value": 9
+            },
+            "renameByName": {
+              "error_type": "Причина",
+              "Вид": "Вид",
+              "Value": "Раз"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Раз",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 8
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "logs",
+      "title": "Важное за сутки",
+      "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"parser-upwork\"} | line_format `{{ if eq .severity_text \"ERROR\" }}✖ {{ else if hasPrefix \"WARN\" .severity_text }}⚠ {{ end }}{{ __line__ }}`",
+          "queryType": "range",
+          "maxLines": 100,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "showLabels": false,
+        "showCommonLabels": false,
+        "enableLogDetails": false,
+        "prettifyLogMessage": false,
+        "enableInfiniteScrolling": false,
+        "showControls": false,
+        "fontSize": "small",
+        "syntaxHighlighting": false
+      },
+      "timeFrom": "24h",
+      "hideTimeOverride": true,
+      "id": 7,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 8
+      }
+    }
+  ]
+}

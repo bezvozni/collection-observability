@@ -13,11 +13,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from boards import (fiverr, freelancehunt, platforms, site, trends_branches, trends_finds,  # noqa: E402
+from boards import (fiverr, freelancehunt, phone, platforms, site, trends_branches, trends_finds,  # noqa: E402
                     upwork)
 from boards.collection import PAUSED_SOURCES  # noqa: E402
 from boards.grafana import PERIODS, REFRESH_INTERVALS, all_panels  # noqa: E402
-from boards.nav import LINKS, TABS  # noqa: E402
+from boards.nav import LINKS, PC_PAGE, PHONE_TABS, TABS  # noqa: E402
 from boards.now import DATABASE_PAGES  # noqa: E402
 from boards.platforms import PLATFORMS, journal  # noqa: E402
 from boards.site import render  # noqa: E402
@@ -29,7 +29,8 @@ WRITES = re.compile(r"\b(INSERT|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLACE\s+INTO|
                     r"VACUUM|REINDEX|ANALYZE|BEGIN|COMMIT)\b|\bPRAGMA\s+\w+\s*=", re.IGNORECASE)
 
 
-BOARDS = tuple(f"dashboards/{tab.uid}.json" for tab in TABS)
+PHONE_BOARDS = tuple(f"dashboards/{tab.uid}.json" for tab in PHONE_TABS)
+BOARDS = tuple(f"dashboards/{tab.uid}.json" for tab in TABS) + PHONE_BOARDS
 PLATFORM_PAGES = {"fiverr-db": ("База Fiverr", "fiverr"), "upwork-db": ("База Upwork", "upwork"),
                   "fh-db": ("База Freelancehunt", "freelancehunt")}
 REMOVED_BUS_RULES = {"collector-tasks", "collector-captcha", "collector-gateway", "collector-incidents",
@@ -359,7 +360,7 @@ class BuildTest(unittest.TestCase):
         titles = ("страницы сейчас", "последние сбои", "что пишется в базу", "Что сборщик делает прямо сейчас",
                   "только что")
         checked = 0
-        for name in BOARDS:
+        for name in set(BOARDS) - set(PHONE_BOARDS):  # the phone pages: test_phone_pages
             for p in all_panels(rendered()[name]):
                 if p["type"] != "table" or not any(t in p["title"] for t in titles):
                     continue
@@ -384,6 +385,41 @@ class BuildTest(unittest.TestCase):
             self.assertNotIn('"URL"', sql)  # the name opens the page
         self.assertNotIn('"Страна"', fiverr.NEW_GIGS_SQL)
         self.assertNotIn('"Опубликован"', upwork.NEW_JOBS_SQL)
+
+    def test_phone_pages(self):
+        # D-072: pages of their own for a phone. One column without the live scheme and rows, every table's fixed
+        # columns leave at least 80 px of a 360 px screen to the column that wraps, legends under the chart. The
+        # links: the other phone pages and the PC page; the PC pages link to the first phone page. How the pages
+        # look is checked by visual/check.py.
+        pages = {tab.uid for tab in TABS}
+        phones = [f"/d/{tab.uid}?kiosk" for tab in PHONE_TABS]
+        self.assertEqual(LINKS[-1]["url"], phones[0])
+        self.assertFalse(set(phones[1:]) & {link["url"] for link in LINKS})
+        self.assertEqual(set(PC_PAGE), {tab.uid for tab in PHONE_TABS})
+        self.assertLessEqual(set(PC_PAGE.values()), pages)
+        for name, tab in zip(PHONE_BOARDS, PHONE_TABS):
+            board = rendered()[name]
+            self.assertEqual([link["url"] for link in board["links"]],
+                             [url for url in phones if url != f"/d/{tab.uid}?kiosk"] + [f"/d/{PC_PAGE[tab.uid]}?kiosk"])
+            for p in board["panels"]:
+                with self.subTest(f"{name}: {p['title']}"):
+                    self.assertEqual((p["gridPos"]["x"], p["gridPos"]["w"]), (0, 24))
+                    self.assertNotIn(p["type"], ("row", "canvas", "text"))
+                    self.assertTrue(p["description"])
+                    if p["type"] == "timeseries":
+                        self.assertEqual(p["options"]["legend"]["placement"], "bottom")
+                    if p["type"] == "table":
+                        widths = [x["value"] for o in p["fieldConfig"]["overrides"] for x in o["properties"]
+                                  if x["id"] == "custom.width"]
+                        self.assertLessEqual(sum(widths) + 80, phone.WIDTH)
+
+    def test_phone_titles_get_places_to_wrap(self):
+        # Grafana cuts a word longer than its column: a title joined by / or _ is spread into words.
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        for title, shown in (("HTML/CSS/React shop", "HTML / CSS / React shop"), ("a / b", "a / b"),
+                             ("module_for_shop", "module for shop"), ("Логотип", "Логотип")):
+            self.assertEqual(db.execute(f"SELECT {phone.worded_sql('?')}", (title,)).fetchone()[0], shown)
 
     def test_no_coloured_cell_backgrounds(self):
         # axe-core: Grafana writes white text on a coloured cell, 2.1:1 on green where WCAG AA needs 4.5:1.
