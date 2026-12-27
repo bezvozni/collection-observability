@@ -410,6 +410,14 @@ class BuildTest(unittest.TestCase):
         phrase = boards["dashboards/trends-finds.json"]["templating"]["list"][0]
         self.assertEqual((phrase["name"], phrase["hide"], phrase["datasource"]["uid"]), ("phrase", 2, "trends"))
 
+    def test_collector_pages_show_gateway_captchas(self):
+        # Issue #21: each collector page shows the gateway's CAPTCHA solves for its own site and the cost estimate.
+        for site in ("fiverr", "upwork", "freelancehunt"):
+            panels = {p["title"]: p for p in all_panels(rendered()[f"dashboards/collector-{site}.json"])}
+            exprs = " ".join(t["expr"] for title, p in panels.items() if "капч" in title.lower() for t in p["targets"])
+            self.assertIn(f'gateway_captcha_solves_total{{gateway_site="{site}"}}', exprs)
+            self.assertIn(f'gateway_captcha_cost.*_total", gateway_site="{site}"', exprs)
+
     def test_files_by_place_on_layout_8(self):
         # Issue #19: the collectors' layout 8 (fl-curiosity ADR-0018) says in file_place where a downloaded file
         # is; no row means only on the PC. Tables as the collector creates them; two URLs share one content.

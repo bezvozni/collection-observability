@@ -230,6 +230,65 @@ def failures_table(p):
             {"id": "sortBy", "options": {"sort": [{"field": "Сколько", "desc": True}]}}])
 
 
+# The request gateway's CAPTCHA solves for this site (request-gateway session_manager/telemetry.py, D-156 there):
+# gateway_captcha_solves_total by gateway_solver, gateway_outcome (done or failed) and error_type, and
+# gateway_captcha_cost (USD of the done solves at REQUEST_GATEWAY_SOLVE_PRICES; no price, no series: unknown, not
+# zero). The cost's unit suffix is left to a name match: the exporter decides it. Issue #21.
+SOLVES = "gateway_captcha_solves_total"
+COST = '{__name__=~"gateway_captcha_cost.*_total", gateway_site="%s"}'
+
+
+def captcha_series(p):
+    site = p["id"]
+    return panel(
+        "timeseries", f"{p['title']}: капчи шлюза по сервисам",
+        "Сколько капч для этой площадки шлюз решил (done) и не смог решить (failed) за каждые 5 минут, по "
+        "сервисам решения (CapSolver, CaptchaAI, Capzy, The Impulse). Много failed при малом done — сбор стоит на "
+        "капчах; причины — в таблице рядом. Из метрик шлюза.",
+        [series("A", f'sum by (gateway_solver, gateway_outcome) (increase({SOLVES}{{gateway_site="{site}"}}[5m]))',
+                "{{gateway_solver}} {{gateway_outcome}}")], PROMETHEUS, interval="5m",
+        defaults={"unit": "none", "decimals": 0, "min": 0,
+                  "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 70, "showPoints": "never",
+                             "stacking": {"mode": "normal", "group": "A"}}},
+        overrides=[{"matcher": {"id": "byRegexp", "options": "/ done$/"},
+                    "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}}]}],
+        options=ts_options(("sum", "lastNotNull")))
+
+
+def captcha_table(p):
+    site = p["id"]
+    solves = (f'sum by (gateway_solver, gateway_outcome, error_type) (round(increase({SOLVES}{{gateway_site="{site}"}}'
+              "[$__range]))) > 0")
+    return panel(
+        "table", f"{p['title']}: капчи за период",
+        "Капчи этой площадки за выбранный период: сервис, исход, причина неудачи и сколько. "
+        "external_bridge_unavailable — у шлюза нет туннеля Pinggy для браузера решателя; другие причины — отказы "
+        "самого сервиса.",
+        [instant("A", solves)], PROMETHEUS,
+        defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "minWidth": 60}, "decimals": 0},
+        overrides=[named("Сколько", ("custom.width", 80)), named("Исход", ("custom.width", 70))],
+        options={"showHeader": True, "cellHeight": "sm"},
+        transformations=[
+            {"id": "organize", "options": {
+                "excludeByName": {"Time": True},
+                "indexByName": {"gateway_solver": 0, "gateway_outcome": 1, "error_type": 2, "Value": 3},
+                "renameByName": {"gateway_solver": "Сервис", "gateway_outcome": "Исход", "error_type": "Причина",
+                                 "Value": "Сколько"}}},
+            {"id": "sortBy", "options": {"sort": [{"field": "Сколько", "desc": True}]}}])
+
+
+def captcha_cost(p):
+    return panel(
+        "stat", "Расход на капчи, оценка",
+        "Оценка шлюза за выбранный период: решённые капчи × цена сервиса из REQUEST_GATEWAY_SOLVE_PRICES. Это не "
+        "списание сервиса: точный остаток — в кабинетах CapSolver и CaptchaAI. «Цены не заданы» — у шлюза нет цен, "
+        "расход неизвестен, а не ноль.",
+        [instant("A", f"sum(increase({COST % p['id']}[$__range]))")], PROMETHEUS,
+        defaults={"unit": "currencyUSD", "decimals": 2, "noValue": "цены не заданы",
+                  "color": {"mode": "fixed", "fixedColor": "text"}},
+        options={"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                 "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"})
+
 def page(p):
     d = Board()
     d.add(collector_counts(p), 24, 3, newline=True)
@@ -245,6 +304,9 @@ def page(p):
         "из трасс: вид, исход, причина, длительность, страница. Время открывает трассу: видно, на каком этапе "
         "и почему.", extra=("error.type", "Причина", ERROR_WIDTH)),
           12, 9, x=12, newline=True)
+    d.add(captcha_series(p), 12, 9, x=0)
+    d.add(captcha_table(p), 8, 9, x=12)
+    d.add(captcha_cost(p), 4, 9, x=20, newline=True)
     d.add(logs_panel(p), 24, 9, newline=True)
     return dashboard(f"collector-{p['id']}", f"Сборщик {p['title']}",
                      f"Работа сборщика {p['title']} за выбранный период по этапам и видам страниц, из его "
