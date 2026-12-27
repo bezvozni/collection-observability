@@ -29,3 +29,26 @@ jobs:
         run: python -X utf8 -B -W error .github/unittest_annotate.py scripts "test_*.py"
       - name: README badges
         run: python -X utf8 -B -W error .github/unittest_annotate.py . test_readme.py
+
+  visual:
+    # The phone pages in the real Grafana and a real browser, with invented data (D-072). Linux: Grafana runs in
+    # Docker. The screenshots of every run are its artifact.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Browser
+        run: |
+          pip install -r earnings/fl-parsing/grafana-demo/visual/requirements.txt
+          playwright install --with-deps chromium
+      - name: Phone pages at 360 and 412 px, the PC strip at 1536 px
+        run: python -X utf8 -B earnings/fl-parsing/grafana-demo/visual/check.py --out visual-out
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: screenshots
+          path: visual-out
+          if-no-files-found: ignore

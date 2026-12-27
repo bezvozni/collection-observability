@@ -76,6 +76,9 @@ python -X utf8 -B -m unittest test_build.py
   «Сейчас» — главная с обновлением раз в 5 с, колонкой на площадку из Tempo, Prometheus, базы и Loki по
   сервисам `parser-*` и что уведомлений нет.
 
+- `visual/check.py` (D-072) открывает страницы для телефона в браузере на своей Grafana в Docker с выдуманными
+  данными; нужен Linux, на ПК не запускать. Его гоняет CI, снимки — в артефакте `screenshots`.
+
 ## Данные и безопасность
 
 - Источники: `D:/coding-agents/earnings/headless/fl-curiosity.data/results/` — `freelancehunt.sqlite`,

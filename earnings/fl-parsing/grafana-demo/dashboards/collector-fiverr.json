@@ -172,6 +172,12 @@
       "type": "link",
       "url": "/a/grafana-exploretraces-app/explore",
       "icon": "dashboard"
+    },
+    {
+      "title": "Телефон",
+      "tooltip": "Страницы для телефона",
+      "type": "link",
+      "url": "/d/m-now?kiosk"
     }
   ],
   "panels": [
