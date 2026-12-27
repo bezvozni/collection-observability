@@ -421,6 +421,25 @@ class BuildTest(unittest.TestCase):
                              ("module_for_shop", "module for shop"), ("Логотип", "Логотип")):
             self.assertEqual(db.execute(f"SELECT {phone.worded_sql('?')}", (title,)).fetchone()[0], shown)
 
+    def test_phone_records_of_other_days_show_the_date(self):
+        # On 27.12.2026 a gig of 14.12 showed only «20:53» and looked like today's (#29).
+        import sqlite3
+        import time
+        db = sqlite3.connect(":memory:")
+        now = int(time.time())
+
+        def shown(at):
+            return db.execute(f"SELECT {phone.when_sql('%H:%M')} FROM (SELECT ? AS time)", (at,)).fetchone()[0]
+
+        self.assertRegex(shown(now), r"^\d\d:\d\d$")
+        old = now - 13 * 86400
+        self.assertEqual(shown(old), time.strftime("%d.%m", time.localtime(old)))
+        for name in PHONE_BOARDS:
+            for p in all_panels(rendered()[name]):
+                for t in p.get("targets", ()) if p["type"] == "table" else ():
+                    if "SELECT time" in str(t.get("queryText", "")):
+                        self.assertIn('AS "Когда"', t["queryText"])
+
     def test_no_coloured_cell_backgrounds(self):
         # axe-core: Grafana writes white text on a coloured cell, 2.1:1 on green where WCAG AA needs 4.5:1.
         # Cells colour their text instead.

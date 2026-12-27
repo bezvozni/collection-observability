@@ -46,6 +46,14 @@ def worded_sql(column):
     return f"replace(replace(replace({column}, ' / ', '/'), '/', ' / '), '_', ' ')"
 
 
+def when_sql(clock):
+    """The time of a record in the PC's time zone: the clock for today, the date (14.12) for an older one, so that
+    a feed that stopped does not look fresh."""
+    return ("CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') "
+            f"THEN strftime('{clock}', time, 'unixepoch', 'localtime') "
+            "ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\"")
+
+
 def table(title, description, targets, datasource, overrides, **extra):
     return panel("table", title, description, targets, datasource,
                  defaults={"custom": {"align": "left", "cellOptions": {"type": "auto"}, "minWidth": 40}},
@@ -99,7 +107,7 @@ def fresh_sql(uid, limit):
     """The fresh items of a platform page, cut to what fits a phone: when, what (a link), for how much."""
     _, sql, name, money, _ = FRESH[uid]
     what = worded_sql(f'"{name}"')
-    return f'SELECT time, {what} AS "Что", "{money}" AS "Сколько", url FROM (\n{sql}\n) LIMIT {limit}'
+    return f'SELECT time, {when_sql("%H:%M")}, {what} AS "Что", "{money}" AS "Сколько", url FROM (\n{sql}\n) LIMIT {limit}'
 
 
 def fresh_panel(title, description, uids, limit):
@@ -107,7 +115,7 @@ def fresh_panel(title, description, uids, limit):
     name, money = (FRESH[uids[0]][2:4] if len(uids) == 1 else ("Заказ", "Оплата"))
     return table(
         title, description + " Название открывает страницу на площадке.", targets, MIXED if len(uids) > 1 else ds(uids[0]),
-        [named("time", ("displayName", "Когда"), ("unit", "time:HH:mm"), ("custom.width", fit(CLOCK_PX))),
+        [named("time", ("custom.hidden", True)), named("Когда", ("custom.width", fit(CLOCK_PX))),
          named("Что", ("displayName", name), WRAPPED,
                ("links", [{"title": "Открыть", "url": "${__data.fields.url}", "targetBlank": True}])),
          named("Сколько", ("displayName", money), ("custom.width", max(FRESH[uid][4] for uid in uids))),
@@ -283,8 +291,8 @@ def trends_page():
     add(d, table(
         "Что записано последним",
         "Последние записи сборщика, свежие сверху: что Google ответил и про какую фразу.",
-        [target("A", TRENDS, f'SELECT time, "Событие", "Фраза" FROM (\n{trends.FEED_SQL}\n) LIMIT 15')], TRENDS,
-        [named("time", ("displayName", "Время"), ("unit", "time:HH:mm:ss"), ("custom.width", fit(TIME_PX))),
+        [target("A", TRENDS, f'SELECT time, {when_sql("%H:%M:%S")}, "Событие", "Фраза" FROM (\n{trends.FEED_SQL}\n) LIMIT 15')], TRENDS,
+        [named("time", ("custom.hidden", True)), named("Когда", ("custom.width", fit(TIME_PX))),
          named("Событие", ("custom.width", fit(110)), ("custom.cellOptions", {"type": "color-text"}),
                ("mappings", value_colors({"интерес за год": "green", "общий вес": "purple", "с чем ещё ищут": "yellow",
                                           "новые фразы": "blue"}))),
