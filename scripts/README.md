@@ -37,6 +37,20 @@ python scripts/deploy.py --config D:/coding-agents/collection-observability.data
 для них не нужен. `service.version` = SHA крючки получают в `OTEL_RESOURCE_ATTRIBUTES`; свои программы
 стека телеметрию не шлют, поэтому атрибут здесь никуда не уходит.
 
+## Grafana по локальной сети (D-071)
+
+Grafana слушает все адреса, а пускает её одно правило брандмауэра Windows: порт 8890 только из локальной подсети
+и только по Wi-Fi. Ставится один раз, из PowerShell администратора:
+
+```powershell
+New-NetFirewallRule -DisplayName "Grafana 8890 (LAN only, D-071)" -Direction Inbound -Action Allow -Protocol TCP `
+  -LocalPort 8890 -Profile Public -RemoteAddress LocalSubnet -InterfaceType Wireless `
+  -Program (Get-Process grafana-server).Path
+```
+
+Откат: `Remove-NetFirewallRule -DisplayName "Grafana 8890 (LAN only, D-071)"`. Адрес для телефона — IPv4 адаптера
+Wi-Fi (`ipconfig`), он меняется со сменой сети: `http://<адрес>:8890/`.
+
 ## Проверка «данные вне кода», 09.12.2026
 
 | Часть | Вне папки кода | Факт |

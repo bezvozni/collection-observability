@@ -538,7 +538,8 @@ class BuildTest(unittest.TestCase):
 
     def test_server_local_viewer_and_no_notifications(self):
         ini = (ROOT / "grafana.ini").read_text(encoding="utf-8")
-        self.assertRegex(ini, r"(?m)^http_addr = 127\.0\.0\.1$")
+        # D-071: every address; the firewall rule lets in the local subnet only (scripts/README.md).
+        self.assertRegex(ini, r"(?m)^http_addr = 0\.0\.0\.0$")
         self.assertRegex(ini, r"(?m)^org_role = Viewer$")
         self.assertRegex(ini, r"(?m)^plugin_admin_enabled = false$")
         self.assertIn(f"cfg:security.admin_password=$__file{{{manage.PASSWORD.as_posix()}}}", manage.command())
