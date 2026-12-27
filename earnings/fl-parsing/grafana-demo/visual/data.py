@@ -84,8 +84,9 @@ CREATE TABLE gig_version(version_id INTEGER PRIMARY KEY, gig_id INTEGER, observe
 CREATE TABLE listing_page_version(version_id INTEGER PRIMARY KEY, observed_at TEXT, path TEXT, filters TEXT);
 CREATE TABLE listing_page_gig(version_id INTEGER, gig_id INTEGER);""")
     seen = times(7 * 60)
+    # A gig every 5 hours: «Новые гиги» shows the clock of today's gigs and the date of older ones.
     fill(db, "gig_version", [(i, i, iso(t), "I will " + TITLES[i % len(TITLES)], f"https://example.com/{i}", "seller",
-                              500 * (i % 9 + 1), i) for i, t in enumerate(seen, 1)])
+                              500 * (i % 9 + 1), i) for i, t in enumerate(times(7 * 60, step=5 * 3600), 1)])
     fill(db, "listing_page_version", [(i, iso(t), "/categories/x/logo-design", "filter=new")
                                       for i, t in enumerate(seen, 1)])
     journals(db, ("seller_version", "review_version", "portfolio_project_version"), seen)

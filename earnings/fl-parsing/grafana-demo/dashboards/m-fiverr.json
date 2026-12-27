@@ -431,8 +431,8 @@
             "type": "frser-sqlite-datasource",
             "uid": "fiverr"
           },
-          "queryText": "SELECT time, replace(replace(replace(\"Гиг\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Цена\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(v.observed_at,1,19)) AS INTEGER) AS time, v.title AS \"Гиг\", v.seller_username AS \"Продавец\",\n  CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END AS \"Цена\", v.reviews_count AS \"Отзывов\",\n  coalesce((SELECT replace(substr(l.path, length(rtrim(l.path, replace(l.path, '/', ''))) + 1), '-', ' ') || CASE WHEN l.filters LIKE '%filter=new%' THEN ' · новые' WHEN l.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN l.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(l.filters, instr(l.filters, 'seller_language%3A') + 18, 2) WHEN l.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(l.filters, instr(l.filters, 'seller_location%3A') + 18, 2) ELSE '' END FROM listing_page_gig o JOIN listing_page_version l ON l.version_id = o.version_id\n    WHERE o.gig_id = v.gig_id ORDER BY o.version_id LIMIT 1), 'не из выдачи') AS \"Где найден\", v.url\nFROM gig_version v WHERE NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) ORDER BY v.version_id DESC LIMIT 40\n) LIMIT 10",
-          "rawQueryText": "SELECT time, replace(replace(replace(\"Гиг\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Цена\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(v.observed_at,1,19)) AS INTEGER) AS time, v.title AS \"Гиг\", v.seller_username AS \"Продавец\",\n  CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END AS \"Цена\", v.reviews_count AS \"Отзывов\",\n  coalesce((SELECT replace(substr(l.path, length(rtrim(l.path, replace(l.path, '/', ''))) + 1), '-', ' ') || CASE WHEN l.filters LIKE '%filter=new%' THEN ' · новые' WHEN l.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN l.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(l.filters, instr(l.filters, 'seller_language%3A') + 18, 2) WHEN l.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(l.filters, instr(l.filters, 'seller_location%3A') + 18, 2) ELSE '' END FROM listing_page_gig o JOIN listing_page_version l ON l.version_id = o.version_id\n    WHERE o.gig_id = v.gig_id ORDER BY o.version_id LIMIT 1), 'не из выдачи') AS \"Где найден\", v.url\nFROM gig_version v WHERE NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) ORDER BY v.version_id DESC LIMIT 40\n) LIMIT 10",
+          "queryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Гиг\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Цена\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(v.observed_at,1,19)) AS INTEGER) AS time, v.title AS \"Гиг\", v.seller_username AS \"Продавец\",\n  CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END AS \"Цена\", v.reviews_count AS \"Отзывов\",\n  coalesce((SELECT replace(substr(l.path, length(rtrim(l.path, replace(l.path, '/', ''))) + 1), '-', ' ') || CASE WHEN l.filters LIKE '%filter=new%' THEN ' · новые' WHEN l.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN l.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(l.filters, instr(l.filters, 'seller_language%3A') + 18, 2) WHEN l.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(l.filters, instr(l.filters, 'seller_location%3A') + 18, 2) ELSE '' END FROM listing_page_gig o JOIN listing_page_version l ON l.version_id = o.version_id\n    WHERE o.gig_id = v.gig_id ORDER BY o.version_id LIMIT 1), 'не из выдачи') AS \"Где найден\", v.url\nFROM gig_version v WHERE NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) ORDER BY v.version_id DESC LIMIT 40\n) LIMIT 10",
+          "rawQueryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Гиг\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Цена\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(v.observed_at,1,19)) AS INTEGER) AS time, v.title AS \"Гиг\", v.seller_username AS \"Продавец\",\n  CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END AS \"Цена\", v.reviews_count AS \"Отзывов\",\n  coalesce((SELECT replace(substr(l.path, length(rtrim(l.path, replace(l.path, '/', ''))) + 1), '-', ' ') || CASE WHEN l.filters LIKE '%filter=new%' THEN ' · новые' WHEN l.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN l.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(l.filters, instr(l.filters, 'seller_language%3A') + 18, 2) WHEN l.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(l.filters, instr(l.filters, 'seller_location%3A') + 18, 2) ELSE '' END FROM listing_page_gig o JOIN listing_page_version l ON l.version_id = o.version_id\n    WHERE o.gig_id = v.gig_id ORDER BY o.version_id LIMIT 1), 'не из выдачи') AS \"Где найден\", v.url\nFROM gig_version v WHERE NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) ORDER BY v.version_id DESC LIMIT 40\n) LIMIT 10",
           "queryType": "table",
           "timeColumns": [
             "time"
@@ -457,13 +457,17 @@
             },
             "properties": [
               {
-                "id": "displayName",
-                "value": "Когда"
-              },
-              {
-                "id": "unit",
-                "value": "time:HH:mm"
-              },
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Когда"
+            },
+            "properties": [
               {
                 "id": "custom.width",
                 "value": 53

@@ -431,8 +431,8 @@
             "type": "frser-sqlite-datasource",
             "uid": "freelancehunt"
           },
-          "queryText": "SELECT time, replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 10",
-          "rawQueryText": "SELECT time, replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 10",
+          "queryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 10",
+          "rawQueryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 10",
           "queryType": "table",
           "timeColumns": [
             "time"
@@ -457,13 +457,17 @@
             },
             "properties": [
               {
-                "id": "displayName",
-                "value": "Когда"
-              },
-              {
-                "id": "unit",
-                "value": "time:HH:mm"
-              },
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Когда"
+            },
+            "properties": [
               {
                 "id": "custom.width",
                 "value": 53

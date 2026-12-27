@@ -578,8 +578,8 @@
             "type": "frser-sqlite-datasource",
             "uid": "upwork"
           },
-          "queryText": "SELECT time, replace(replace(replace(\"Заказ\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Оплата\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(c.first_seen_at,1,19)) AS INTEGER) AS time, c.title AS \"Заказ\", CASE WHEN c.budget_cents IS NOT NULL THEN '$' || printf('%g', c.budget_cents / 100.0) || ' фикс' WHEN c.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', c.hourly_min_cents / 100.0) || CASE WHEN c.hourly_max_cents > c.hourly_min_cents THEN '–' || printf('%g', c.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN c.contract_type = 'hourly' THEN 'почасовая' WHEN c.contract_type = 'fixed' THEN 'фикс' END AS \"Оплата\",\n  CASE WHEN c.published_at IS NULL THEN NULL ELSE replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END AS \"Нашли через\",\n  'стр. ' || c.page || ', № ' || c.position AS \"Место\",\n  'https://www.upwork.com/jobs/' || c.job_id AS url\nFROM (SELECT rowid AS rid, * FROM job_card ORDER BY rowid DESC LIMIT 40) c\nORDER BY c.rid DESC\n) LIMIT 8",
-          "rawQueryText": "SELECT time, replace(replace(replace(\"Заказ\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Оплата\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(c.first_seen_at,1,19)) AS INTEGER) AS time, c.title AS \"Заказ\", CASE WHEN c.budget_cents IS NOT NULL THEN '$' || printf('%g', c.budget_cents / 100.0) || ' фикс' WHEN c.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', c.hourly_min_cents / 100.0) || CASE WHEN c.hourly_max_cents > c.hourly_min_cents THEN '–' || printf('%g', c.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN c.contract_type = 'hourly' THEN 'почасовая' WHEN c.contract_type = 'fixed' THEN 'фикс' END AS \"Оплата\",\n  CASE WHEN c.published_at IS NULL THEN NULL ELSE replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END AS \"Нашли через\",\n  'стр. ' || c.page || ', № ' || c.position AS \"Место\",\n  'https://www.upwork.com/jobs/' || c.job_id AS url\nFROM (SELECT rowid AS rid, * FROM job_card ORDER BY rowid DESC LIMIT 40) c\nORDER BY c.rid DESC\n) LIMIT 8",
+          "queryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Заказ\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Оплата\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(c.first_seen_at,1,19)) AS INTEGER) AS time, c.title AS \"Заказ\", CASE WHEN c.budget_cents IS NOT NULL THEN '$' || printf('%g', c.budget_cents / 100.0) || ' фикс' WHEN c.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', c.hourly_min_cents / 100.0) || CASE WHEN c.hourly_max_cents > c.hourly_min_cents THEN '–' || printf('%g', c.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN c.contract_type = 'hourly' THEN 'почасовая' WHEN c.contract_type = 'fixed' THEN 'фикс' END AS \"Оплата\",\n  CASE WHEN c.published_at IS NULL THEN NULL ELSE replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END AS \"Нашли через\",\n  'стр. ' || c.page || ', № ' || c.position AS \"Место\",\n  'https://www.upwork.com/jobs/' || c.job_id AS url\nFROM (SELECT rowid AS rid, * FROM job_card ORDER BY rowid DESC LIMIT 40) c\nORDER BY c.rid DESC\n) LIMIT 8",
+          "rawQueryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Заказ\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Оплата\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(c.first_seen_at,1,19)) AS INTEGER) AS time, c.title AS \"Заказ\", CASE WHEN c.budget_cents IS NOT NULL THEN '$' || printf('%g', c.budget_cents / 100.0) || ' фикс' WHEN c.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', c.hourly_min_cents / 100.0) || CASE WHEN c.hourly_max_cents > c.hourly_min_cents THEN '–' || printf('%g', c.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN c.contract_type = 'hourly' THEN 'почасовая' WHEN c.contract_type = 'fixed' THEN 'фикс' END AS \"Оплата\",\n  CASE WHEN c.published_at IS NULL THEN NULL ELSE replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END AS \"Нашли через\",\n  'стр. ' || c.page || ', № ' || c.position AS \"Место\",\n  'https://www.upwork.com/jobs/' || c.job_id AS url\nFROM (SELECT rowid AS rid, * FROM job_card ORDER BY rowid DESC LIMIT 40) c\nORDER BY c.rid DESC\n) LIMIT 8",
           "queryType": "table",
           "timeColumns": [
             "time"
@@ -591,8 +591,8 @@
             "type": "frser-sqlite-datasource",
             "uid": "freelancehunt"
           },
-          "queryText": "SELECT time, replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 8",
-          "rawQueryText": "SELECT time, replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 8",
+          "queryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 8",
+          "rawQueryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 8",
           "queryType": "table",
           "timeColumns": [
             "time"
@@ -617,13 +617,17 @@
             },
             "properties": [
               {
-                "id": "displayName",
-                "value": "Когда"
-              },
-              {
-                "id": "unit",
-                "value": "time:HH:mm"
-              },
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Когда"
+            },
+            "properties": [
               {
                 "id": "custom.width",
                 "value": 53
