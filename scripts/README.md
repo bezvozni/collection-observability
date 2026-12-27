@@ -45,7 +45,7 @@ Grafana слушает все адреса, а пускает её одно пр
 ```powershell
 New-NetFirewallRule -DisplayName "Grafana 8890 (LAN only, D-071)" -Direction Inbound -Action Allow -Protocol TCP `
   -LocalPort 8890 -Profile Public -RemoteAddress LocalSubnet -InterfaceType Wireless `
-  -Program (Get-Process grafana-server).Path
+  -Program (Get-Process grafana).Path  # Grafana 13 on Windows runs as grafana.exe ("grafana server")
 ```
 
 Откат: `Remove-NetFirewallRule -DisplayName "Grafana 8890 (LAN only, D-071)"`. Адрес для телефона — IPv4 адаптера
