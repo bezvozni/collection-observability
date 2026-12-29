@@ -289,7 +289,7 @@ def pages_at(ref, folder):
     """The generated pages of a commit, in `folder`; the uids of the pages that are different now."""
     prefix = subprocess.run(["git", "rev-parse", "--show-prefix"], cwd=ROOT, check=True, capture_output=True,
                             text=True).stdout.strip()
-    names = subprocess.run(["git", "ls-tree", "--name-only", f"{ref}:{prefix}dashboards"], cwd=ROOT, check=True,
+    names = subprocess.run(["git", "ls-tree", "--full-tree", "--name-only", f"{ref}:{prefix}dashboards"], cwd=ROOT, check=True,
                            capture_output=True, text=True).stdout.split()
     changed = []
     for name in names:

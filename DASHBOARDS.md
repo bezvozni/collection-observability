@@ -36,7 +36,19 @@
 | **Upwork**, **FH**, **Fiverr** (`/d/m-upwork`, `/d/m-freelancehunt`, `/d/m-fiverr`) | счёт за период; новые заказы, проекты или гиги; страниц в минуту по исходам; капчи и почему не решаются; почему страницы не собрались; важное из лога за сутки |
 | **Google Trends** (`/d/m-trends`) | шлюз, ответы, очередь и новые фразы сейчас; ритм; сети шлюза; последние записи |
 
-Новую панель для телефона добавлять в `boards/phone.py` и смотреть снимки `visual/check.py`.
+Новую панель для телефона добавлять в `boards/phone.py`.
+
+## Как править страницу и сразу видеть её (D-073)
+
+В одном терминале держать Grafana с выдуманными данными, в другом собирать и снимать нужные страницы, около 10 с
+на круг (Linux с Docker, не ПК; из папки `earnings/fl-parsing/grafana-demo`):
+
+```bash
+python -X utf8 -B visual/check.py --serve
+python -X utf8 -B build.py && python -X utf8 -B visual/check.py --running --pages now,m-now --out visual-out
+```
+
+В PR те же снимки делает CI: артефакт `screenshots`, у изменённых страниц — пара «было — стало» (`before-after-*.png`).
 
 ## Страницы по отдельности (D-044)
 
