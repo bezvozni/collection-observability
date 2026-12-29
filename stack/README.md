@@ -25,8 +25,24 @@ Grafana :8890 (Windows) ◄── 127.0.0.1:3100, 127.0.0.1:9090, 127.0.0.1:3200
 | Loki | `grafana/loki:3.7.11` | 3100 | `telemetry_loki` |
 | Prometheus | `prom/prometheus:v3.16.0` | 9090 | `telemetry_prometheus` |
 | Tempo | `grafana/tempo:3.1.1` | 3200 — запросы Grafana (OTLP принимает только от Alloy внутри сети) | `telemetry_tempo` |
+| door (D-074) | `nginx:1.29-alpine` | 8891 — публичные страницы, как их видит гость | нет |
+| funnel (D-074) | `tailscale/tailscale:stable` | нет, соединяется сам | `telemetry_funnel` — вход в Tailscale |
 
 Наружу порты не публикуются. Логина нет ни у одного сервиса, поэтому только loopback.
+
+## Публичные страницы в интернете (D-074)
+
+```
+гость ──► https://monitors.<сеть>.ts.net ──► funnel ──► door (nginx: список адресов, кеш 30 с) ──► Grafana :8890
+                                                          └─ строка о посещении ──► Alloy ──► Loki ──► «Гости»
+```
+
+- Первый вход: `docker compose -f stack/compose.yaml logs funnel` печатает ссылку на login.tailscale.com; её открывает
+  владелец. В его сети должны быть включены HTTPS и Funnel. Вход хранит том `telemetry_funnel`.
+- Проверка: `python -X utf8 -B earnings/fl-parsing/grafana-demo/visual/door.py http://127.0.0.1:8891`, затем то же с
+  адресом в интернете. Она же проходит в CI.
+- Выключить: `docker compose -f stack/compose.yaml stop funnel`; включить снова — `start funnel`.
+- Публичные дашборды включает `publish.py` (его зовёт деплой). IP гостей хранятся с логами, 90 дней.
 
 ## Запуск и остановка
 

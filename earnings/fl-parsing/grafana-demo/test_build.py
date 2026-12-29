@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from boards import (fiverr, freelancehunt, phone, platforms, site, trends_branches, trends_finds,  # noqa: E402
+from boards import (fiverr, freelancehunt, phone, platforms, public, site, trends_branches, trends_finds,  # noqa: E402
                     upwork)
 from boards.collection import PAUSED_SOURCES  # noqa: E402
 from boards.grafana import PERIODS, REFRESH_INTERVALS, all_panels  # noqa: E402
@@ -24,6 +24,7 @@ from boards.site import render  # noqa: E402
 from boards.sql import NBSP, dated, rowid_since, when_sql  # noqa: E402
 from boards.trends_map import TREND_DAY, daily  # noqa: E402
 import manage  # noqa: E402
+import publish  # noqa: E402
 
 WRITES = re.compile(r"\b(INSERT|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLACE\s+INTO|CREATE|DROP|ALTER|ATTACH|DETACH|"
                     r"VACUUM|REINDEX|ANALYZE|BEGIN|COMMIT)\b|\bPRAGMA\s+\w+\s*=", re.IGNORECASE)
@@ -31,6 +32,7 @@ WRITES = re.compile(r"\b(INSERT|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLACE\s+INTO|
 
 PHONE_BOARDS = tuple(f"dashboards/{tab.uid}.json" for tab in PHONE_TABS)
 BOARDS = tuple(f"dashboards/{tab.uid}.json" for tab in TABS) + PHONE_BOARDS
+PUBLIC_BOARDS = tuple(f"dashboards/{page.uid}.json" for page in public.PAGES)
 PLATFORM_PAGES = {"fiverr-db": ("База Fiverr", "fiverr"), "upwork-db": ("База Upwork", "upwork"),
                   "fh-db": ("База Freelancehunt", "freelancehunt")}
 REMOVED_BUS_RULES = {"collector-tasks", "collector-captcha", "collector-gateway", "collector-incidents",
@@ -52,7 +54,7 @@ def rendered():
 def queries():
     """Every SQL text Grafana will run: panels, annotations, variables, alert rules."""
     rendered_files = rendered()
-    for name in BOARDS:
+    for name in BOARDS + PUBLIC_BOARDS:
         board = rendered_files[name]
         for panel in all_panels(board):
             for t in panel.get("targets", []):
@@ -413,6 +415,35 @@ class BuildTest(unittest.TestCase):
                         widths = [x["value"] for o in p["fieldConfig"]["overrides"] for x in o["properties"]
                                   if x["id"] == "custom.width"]
                         self.assertLessEqual(sum(widths) + 80, phone.WIDTH)
+
+    def test_public_pages(self):
+        # D-074: Grafana's public dashboards run only saved queries, without variables, and a guest gets every column
+        # of an answer. How the proxy lets them out is checked by stack/test_stack.py and visual/door.py.
+        for page in public.PAGES:
+            board = rendered()[f"dashboards/{page.uid}.json"]
+            with self.subTest(page.uid):
+                self.assertEqual((board["templating"]["list"], board["links"]), ([], []))
+                self.assertTrue(all(a.get("builtIn") for a in board["annotations"]["list"]))
+                text = json.dumps(board, ensure_ascii=False)
+                self.assertNotIn("/d/", text)
+                self.assertNotIn("$period", text)
+                for p in all_panels(board):
+                    for t in p.get("targets", ()):
+                        self.assertIn(t["datasource"]["type"], ("prometheus", "frser-sqlite-datasource"), p["title"])
+        self.assertNotIn('AS "Сколько", url', json.dumps(rendered()["dashboards/public-fiverr.json"], ensure_ascii=False))
+        for tab in (*TABS, *PHONE_TABS):  # a page about the guests is not for guests
+            self.assertNotIn(tab.uid, {page.uid for page in public.PAGES})
+
+    def test_publish_repairs_the_public_dashboards(self):
+        _, second, *rest = public.PAGES
+        made = [{"uid": p.uid, "dashboardUid": p.uid, "accessToken": p.token, **publish.WANTED} for p in public.PAGES]
+        self.assertEqual(publish.changes(made), [])
+        self.assertEqual([m for m, *_ in publish.changes([])], ["POST"] * len(public.PAGES))
+        foreign = {**made[0], "uid": "x", "dashboardUid": "now"}
+        off = {**made[1], "isEnabled": False}
+        moved = {**made[2], "accessToken": "f" * 32}
+        self.assertEqual([(m, path.split("/")[4]) for m, path, _ in publish.changes([made[0], foreign, off, moved, *made[3:]])],
+                         [("DELETE", "now"), ("PATCH", second.uid), ("DELETE", rest[0].uid), ("POST", rest[0].uid)])
 
     def test_phone_titles_get_places_to_wrap(self):
         # Grafana cuts a word longer than its column: a title joined by / or _ is spread into words.

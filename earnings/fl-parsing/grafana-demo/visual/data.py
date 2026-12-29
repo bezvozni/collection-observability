@@ -241,7 +241,18 @@ def prometheus(path, form):
         for m, b in zip(sets, base)]}
 
 
-def loki():
+VISITS = ("203.0.113.7 · Всё · Android", "2001:db8:85a3:8d3:1319:8a2e:370:7348 · Freelancehunt · iPhone",
+          "198.51.100.23 · /wp-login.php · Mozilla/5.0 (compatible; a robot of the internet; +http://example.com)")
+
+
+def loki(query, start=0, end=0):
+    if 'service_name="door"' in query:
+        now = time.time_ns()
+        if "count" in query:
+            return {"resultType": "vector", "result": [{"metric": {}, "value": [now / 10**9, "12"]}]}
+        values = [[str(now - i * 7000 * 10**9), VISITS[2] if 'page = ""' in query else VISITS[i % 2]] for i in range(20)]
+        values = [v for v in values if start <= int(v[0]) < (end or now + 1)]  # Grafana asks in parts
+        return {"resultType": "streams", "result": [{"stream": {"service_name": "door"}, "values": values}]}
     now = time.time_ns()
     values = [[str(now - i * 1800 * 10**9), mark + LOG[i % len(LOG)]]
               for i, mark in enumerate(("", "⚠ ", "✖ ", "", "⚠ ", "✖ "))]
@@ -279,7 +290,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             data = []
             if url.path.startswith("/loki/api/v1/query"):
-                data = loki()
+                data = loki(form.get("query", [""])[0], *(int(form.get(k, ["0"])[0]) for k in ("start", "end")))
             elif url.path.startswith("/api/v1/query") and "exemplars" not in url.path:
                 data = prometheus(url.path, form)
             answer = {"status": "success", "data": data}

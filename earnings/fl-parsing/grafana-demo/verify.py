@@ -31,12 +31,13 @@ from pathlib import Path
 
 from boards import platforms
 from boards.nav import PHONE_TABS, TABS
+from boards.public import PAGES
 import manage  # STATE: acceptance.json outside the code (D-069)
 
 ROOT = Path(__file__).resolve().parent
 URL = "http://127.0.0.1:8890"
 PLATFORMS = tuple(p["id"] for p in platforms.PLATFORMS)
-UIDS = tuple(tab.uid for tab in TABS + PHONE_TABS)
+UIDS = tuple(tab.uid for tab in [*TABS, *PHONE_TABS, *PAGES])
 GONE = ("telemetry", "bus")  # removed with the event bus (D-042)
 APPS = {"grafana-lokiexplore-app": "/a/grafana-lokiexplore-app/explore",
         "grafana-metricsdrilldown-app": "/a/grafana-metricsdrilldown-app/drilldown"}

@@ -8,6 +8,7 @@
 #   telemetry_tempo on the Docker disk, outside Git. Their names are fixed below: they come from the
 #   project's first name, telemetry, and Docker cannot rename a volume (D-070).
 # - The project is named after the repository (D-070), so containers are collection-observability-<service>-1.
+# - door and funnel let the public pages out to the internet (D-074): Funnel calls out, no port is opened for it.
 # - Every port is published on 127.0.0.1 only. Images are pinned to the multi-arch index digest and
 #   never pulled by Compose (pull_policy: never): they are pulled by digest beforehand, deliberately.
 # - Settings that add to the event -> Grafana delay are written out even where they equal the default.
@@ -93,7 +94,48 @@ services:
       - prometheus
     restart: unless-stopped
 
+  # The pages for the internet (D-074). door passes the public dashboards of Grafana and nothing else, keeps each
+  # answer for 30 s, so any number of guests costs the PC one query, and sends a line per visit to Alloy.
+  door:
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    pull_policy: never
+    # nginx looks up the names alloy and host.docker.internal only when it reads its config; after a restart of
+    # Docker their addresses may be other ones, and the visits would be sent to nobody.
+    command: ["sh", "-c", "while sleep 60; do nginx -s reload; done & exec nginx -g 'daemon off;'"]
+    configs:
+      - source: door
+        target: /etc/nginx/nginx.conf
+    ports:
+      - 127.0.0.1:8891:8080  # to look at the pages as a guest from this PC
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      - alloy
+    restart: unless-stopped
+
+  # Tailscale Funnel: https://<name>.<tailnet>.ts.net -> door. In a container: nothing is installed in Windows. The
+  # sign-in lives in its volume; without one it only waits and prints the link to sign in.
+  funnel:
+    image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    pull_policy: never
+    environment:
+      TS_HOSTNAME: monitors
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /etc/tailscale/serve.json
+    configs:
+      - source: funnel
+        target: /etc/tailscale/serve.json
+    volumes:
+      - funnel:/var/lib/tailscale
+    depends_on:
+      - door
+    restart: unless-stopped
+
 volumes:
+  funnel:
+    name: telemetry_funnel
   alloy:
     name: telemetry_alloy
   loki:
@@ -104,8 +146,165 @@ volumes:
     name: telemetry_tempo
 
 configs:
+  # $$ is Compose's way to write one dollar sign.
+  funnel:
+    content: |
+      {
+        "TCP": {"443": {"HTTPS": true}},
+        "Web": {"$${TS_CERT_DOMAIN}:443": {"Handlers": {"/": {"Proxy": "http://door:8080"}}}},
+        "AllowFunnel": {"$${TS_CERT_DOMAIN}:443": true}
+      }
+
+  door:
+    content: |
+      events {}
+
+      http {
+        include /etc/nginx/mime.types;
+        server_tokens off;
+        map_hash_bucket_size 128;
+        error_log /dev/stderr warn;
+
+        # Funnel writes the guest's address here itself and drops what the guest sent. Nobody else reaches door.
+        map $$http_x_forwarded_for $$guest {
+          default $$http_x_forwarded_for;
+          ""      $$remote_addr;
+        }
+
+        # The addresses of boards/public.py PAGES. Anything else is refused.
+        map $$uri $$page {
+          default "";
+          /public-dashboards/00000000000000000000000000000001 "Всё";
+          /public-dashboards/00000000000000000000000000000002 "Upwork";
+          /public-dashboards/00000000000000000000000000000003 "Freelancehunt";
+          /public-dashboards/00000000000000000000000000000004 "Trends";
+          /public-dashboards/00000000000000000000000000000005 "Fiverr";
+        }
+
+        # A line per opened page and per refusal, not per query of a page.
+        log_format visit escape=json '{"ip":"$$guest","page":"$$page","path":"$$uri","status":$$status,"agent":"$$http_user_agent"}';
+        access_log off;
+
+        limit_req_zone $$guest zone=requests:1m rate=50r/s;
+        limit_conn_zone $$guest zone=connections:1m;
+        limit_req_status 429;
+        limit_conn_status 429;
+        proxy_cache_path /var/cache/nginx/door keys_zone=door:1m max_size=200m inactive=1d use_temp_path=off;
+
+        upstream grafana {
+          server host.docker.internal:8890;
+        }
+
+        server {
+          listen 8080;
+          client_max_body_size 16k;
+          client_header_buffer_size 2k;  # a longer browser name would cut the line of the log
+          large_client_header_buffers 4 2k;
+          limit_req zone=requests burst=1000 nodelay;  # opening a page asks for 150 files at once
+          limit_conn connections 200;
+          limit_rate 1m;
+          absolute_redirect off;
+
+          # Nothing of the guest goes on to Grafana but the address and, below, the method.
+          proxy_pass_request_headers off;
+          proxy_set_header Host 127.0.0.1:8890;
+          proxy_set_header Accept-Encoding gzip;
+          proxy_set_header Connection "";
+          proxy_http_version 1.1;
+          proxy_hide_header Set-Cookie;
+          proxy_ignore_headers Set-Cookie Cache-Control Expires Vary;
+          gunzip on;  # for a guest without gzip
+          proxy_cache door;
+          proxy_cache_lock on;
+          proxy_cache_use_stale updating error timeout http_500 http_502 http_503 http_504;
+          proxy_read_timeout 60s;
+          add_header X-Robots-Tag "noindex, nofollow" always;
+          add_header Referrer-Policy no-referrer always;
+
+          location = /              { return 302 /public-dashboards/00000000000000000000000000000001; }
+          location = /upwork        { return 302 /public-dashboards/00000000000000000000000000000002; }
+          location = /freelancehunt { return 302 /public-dashboards/00000000000000000000000000000003; }
+          location = /trends        { return 302 /public-dashboards/00000000000000000000000000000004; }
+          location = /fiverr        { return 302 /public-dashboards/00000000000000000000000000000005; }
+          location = /robots.txt    { default_type text/plain; return 200 "User-agent: *\nDisallow: /\n"; }
+
+          location ~ "^/public-dashboards/0{31}[1-5]$$" {
+            access_log syslog:server=alloy:1514,tag=door visit;
+            limit_except GET { deny all; }
+            proxy_set_header Host 127.0.0.1:8890;
+            proxy_set_header Accept-Encoding "";
+            proxy_set_header Connection "";
+            # Grafana's page names the files of its databases and its local addresses.
+            sub_filter "D:/coding-agents/earnings/headless/fl-curiosity.data/results/" "";
+            sub_filter "D:/coding-agents/earnings/headless/google-trends.data/queue/" "";
+            sub_filter "http://127.0.0.1:8890" "";
+            sub_filter "http://127.0.0.1:9090" "";
+            sub_filter_once off;
+            proxy_cache_key $$uri;
+            proxy_cache_valid 200 30s;
+            proxy_pass http://grafana$$uri;
+          }
+
+          location ~ "^/api/public/dashboards/0{31}[1-5]$$" {
+            limit_except GET { deny all; }
+            proxy_cache_key $$uri;
+            proxy_cache_valid 200 30s;
+            proxy_pass http://grafana$$uri;
+          }
+
+          # The body is ours: a guest cannot ask for more points or make every request a new query.
+          location ~ "^/api/public/dashboards/0{31}[1-5]/panels/[0-9]{1,3}/query$$" {
+            limit_except POST { deny all; }
+            proxy_cache_methods POST;
+            proxy_cache_key $$uri;
+            proxy_cache_valid 200 30s;
+            proxy_set_header Host 127.0.0.1:8890;  # a header of its own drops the inherited ones
+            proxy_set_header Accept-Encoding gzip;
+            proxy_set_header Connection "";
+            proxy_set_header Content-Type application/json;
+            proxy_set_body '{"intervalMs":300000,"maxDataPoints":72}';
+            proxy_pass http://grafana$$uri;
+          }
+
+          # Grafana's own scripts, styles and fonts.
+          location ~ "^/public/(build|fonts|img|maps|gazetteer|lib|locales|app/plugins|plugins/(prometheus|frser-sqlite-datasource))/" {
+            limit_except GET { deny all; }
+            proxy_cache_key $$uri;
+            proxy_cache_valid 200 1d;
+            expires 1d;
+            proxy_pass http://grafana$$uri;
+          }
+
+          # What Grafana's page asks for by itself and does well without: not a guest's doing, so not in the log.
+          location ~ "^/api/public/dashboards/0{31}[1-5]/annotations$$" { default_type application/json; return 200 "[]"; }
+          location ~ "^/(ofrep/|apis/|api/live/|api/login/ping$$|public/)" { return 404; }
+
+          location / {
+            access_log syslog:server=alloy:1514,tag=door visit;
+            return 404;
+          }
+        }
+      }
+
   alloy:
     content: |
+      // The visits of the public pages (D-074), a JSON line each, from nginx of door. Kept apart by service_name.
+      loki.source.syslog "door" {
+        listener {
+          address       = "0.0.0.0:1514"
+          protocol      = "udp"
+          syslog_format = "rfc3164"
+          labels        = {service_name = "door", service_namespace = "coding-agents"}
+        }
+        forward_to = [loki.write.stack.receiver]
+      }
+
+      loki.write "stack" {
+        endpoint {
+          url = "http://loki:3100/loki/api/v1/push"
+        }
+      }
+
       // Programs on the host post OTLP/HTTP to 127.0.0.1:4318 (OpenTelemetry SDK, D-041).
       otelcol.receiver.otlp "kit" {
         http {
