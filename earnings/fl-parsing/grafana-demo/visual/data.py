@@ -1,46 +1,69 @@
-"""Invented data for the visual checks: small SQLite databases with the tables the phone pages read, and a
-stand-in for Prometheus and Loki. Nothing here comes from the collected sites: names and numbers are made up,
+"""Invented data for the visual checks: databases of the collectors' real schemas (schema/*.sql, invent.py) and a
+stand-in for Prometheus, Loki and Tempo. Nothing here comes from the collected sites: names and numbers are made up,
 long on purpose, to try the narrow columns."""
 
 import json
+import math
 import random
 import re
-import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-TITLES = ("Разработка интернет-магазина с личным кабинетом, оплатой и доставкой по всей стране",
-          "Fix a small bug in a checkout form", "Senior React/TypeScript developer for a long-term SaaS dashboard project",
-          "Логотип", "Telegram-бот для записи клиентов с напоминаниями и оплатой", "Data entry, 200 rows",
-          "payment_gateway_integration_module_for_marketplace_v2 refactoring")
-SHARED = """
-CREATE TABLE files(url TEXT PRIMARY KEY, sha256 TEXT, path TEXT, bytes INTEGER, content_type TEXT, downloaded_at TEXT);
-CREATE TABLE queue(url TEXT PRIMARY KEY, kind TEXT, status TEXT, attempts INTEGER, ready_at REAL, error TEXT,
-  added_at TEXT, done_at TEXT);"""
+from invent import Inventor, iso, spread
+
+N = 1200  # records of the main tables: a page every 4 minutes, a little over three days with a break of 3 hours
+KINDS = {  # the kinds of page of a collector, as its queue and spans name them (boards/otel.py)
+    "upwork": ("job", "head", "search"),
+    "freelancehunt": ("project", "feed", "employer", "freelancer", "reviews", "work", "media"),
+    "fiverr": ("gig", "listing", "directory", "seller", "reviews", "portfolio", "category", "media")}
+ERRORS = ("503", "request_failed:ConnectionError", "attempts_exhausted", "ParseError")
 
 
-def iso(at):
-    return datetime.fromtimestamp(at, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def clock(now, last):
+    """Times of rows that end `last` seconds ago, one in 4 minutes, with a break of 3 hours in the middle."""
+    def at(i, n):
+        back = n - i
+        return now - last - 240 * back - (3 * 3600 if back > n * 0.6 else 0)
+    return at
 
 
-def fill(db, table, rows):
-    db.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * len(rows[0]))})", rows)
+def queue(platform, at, now):
+    """The columns of a collector's queue: most pages read, some waiting, given up or gone."""
+    kinds = KINDS[platform]
+
+    def status(i):
+        return {0: "pending", 1: "failed", 2: "gone"}.get(i % 40, "pending" if i % 9 == 0 else "done")
+    return {"url": lambda i: f"https://example.com/{kinds[i % len(kinds)]}/a-page-with-a-long-address-{i}",
+            "kind": lambda i: kinds[i % len(kinds)], "status": status,
+            "attempts": lambda i: {0: 2, 1: 5, 2: 1}.get(i % 40, 0 if status(i) == "pending" else 1),
+            # A failed page failed at its row's time: ready_at is that and the pause before the next attempt.
+            "ready_at": lambda i: at(i, N) + {0: 300, 1: 86400, 2: 60}[i % 40] if i % 40 < 3 else (
+                now + 60 * spread(i, -300, 3000)),
+            "error": lambda i: ERRORS[i % len(ERRORS)] if i % 40 < 3 else None,
+            "done_at": lambda i: iso(at(i, N)) if status(i) == "done" else None}
 
 
-def database(folder, name, schema):
-    db = sqlite3.connect(folder / f"{name}.sqlite")
-    db.executescript(schema)
-    return db
+def files():
+    """Files of three places: on the PC (no row in file_place), waiting for the upload, on Google Drive."""
+    def digest(i):
+        return f"{i:064x}"
+    return ({"sha256": digest, "bytes": lambda i: 1000 * spread(i, 30, 90000)},
+            {"sha256": digest, "path": lambda i: f"seller_{i}/gigs/logo-design-{i}/01-cover.jpg",
+             "remote": "gdrive:media", "location": lambda i: "cloud" if i % 4 else "outbox",
+             "bytes": lambda i: 1000 * spread(i, 30, 90000)})
 
 
-def journals(db, tables, times):
-    """The version tables of a platform that only the verdict reads: a row per time."""
-    for table in tables:
-        db.execute(f"CREATE TABLE {table}(version_id INTEGER PRIMARY KEY, observed_at TEXT)")
-        db.executemany(f"INSERT INTO {table}(observed_at) VALUES (?)", [(iso(t),) for t in times])
+def platform(folder, name, now, last, tables, columns=None):
+    at = clock(now, last)
+    file, place = files()
+    rows = {**dict.fromkeys(tables, N), "queue": N, "files": 300, "file_place": 200}
+    db = Inventor(name, at, rows, {"queue": queue(name, at, now), "files": file, "file_place": place,
+                                   **(columns or {})}).write(folder / f"{name}.sqlite")
+    db.execute("PRAGMA user_version = 8")
+    db.close()
 
 
 def databases(folder, now=None):
@@ -49,109 +72,173 @@ def databases(folder, now=None):
     now = now or time.time()
     folder = Path(folder)
 
-    def times(last, step=240, count=300):
-        return [now - last - step * i for i in range(count)][::-1]
+    def fixed(i):
+        return i % 2 == 0
+    job = {"contract_type": lambda i: "fixed" if fixed(i) else "hourly",
+           "budget_cents": lambda i: 1000000 if i % 8 == 0 else 100 * spread(i, 5, 2900) if fixed(i) else None,
+           "hourly_min_cents": lambda i: None if fixed(i) else 12500,
+           "hourly_max_cents": lambda i: None if fixed(i) else 15000}
+    platform(folder, "upwork", now, 40, ("job", "job_version", "job_card", "job_brief"), {
+        "job_version": {**job, "url": lambda i: f"https://example.com/jobs/{i}"}, "job_card": job})
 
-    db = database(folder, "upwork", SHARED + """
-CREATE TABLE job_version(version_id INTEGER PRIMARY KEY, observed_at TEXT);
-CREATE TABLE job_card(job_id TEXT PRIMARY KEY, first_seen_at TEXT, published_at TEXT, page INTEGER, position INTEGER,
-  title TEXT, contract_type TEXT, budget_cents INTEGER, hourly_min_cents INTEGER, hourly_max_cents INTEGER);""")
-    seen = times(40)
-    db.executemany("INSERT INTO job_version(observed_at) VALUES (?)", [(iso(t),) for t in seen])
-    fill(db, "job_card", [(f"~02{i}", iso(t), iso(t - 90), 1, i % 50 + 1, TITLES[i % len(TITLES)],
-                           *(("fixed", 1000000, None, None) if i % 2 else ("hourly", None, 12500, 15000)))
-                          for i, t in enumerate(seen)])
-    fill(db, "queue", [(f"u{i}", "job", "done", 1, t, None, iso(t), iso(t)) for i, t in enumerate(seen)])
-    db.commit()
+    platform(folder, "freelancehunt", now, 3 * 3600,
+             ("project", "project_version", "bid", "bid_version", "project_page", "project_page_version", "freelancer",
+              "freelancer_version", "employer", "employer_version", "work", "work_version", "review", "review_version"),
+             {"project_version": {"budget_cents": lambda i: None if i % 3 == 0 else 15000000},
+              "bid_version": {"project_id": lambda i: N - (i * i + i) % 97, "freelancer_login": lambda i: (
+                  "studio_with_a_very_long_login" if i % 7 == 0 else f"freelancer_{(i * i) % 60}")}})
 
-    db = database(folder, "freelancehunt", SHARED + """
-CREATE TABLE project(project_id INTEGER PRIMARY KEY, first_seen_at TEXT, current_version_id INTEGER);
-CREATE TABLE project_version(version_id INTEGER PRIMARY KEY, project_id INTEGER, observed_at TEXT, url TEXT, title TEXT,
-  budget_cents INTEGER, currency TEXT, employer_login TEXT);
-CREATE TABLE bid_version(version_id INTEGER PRIMARY KEY, bid_id INTEGER, project_id INTEGER, observed_at TEXT);""")
-    seen = times(3 * 3600)
-    fill(db, "project", [(i, iso(t), i) for i, t in enumerate(seen, 1)])
-    fill(db, "project_version", [(i, i, iso(t), f"https://example.com/{i}", TITLES[i % len(TITLES)],
-                                  None if i % 3 == 0 else 15000000, "UAH", "client") for i, t in enumerate(seen, 1)])
-    fill(db, "bid_version", [(i, i, i, iso(t)) for i, t in enumerate(seen, 1)])
-    journals(db, ("project_page_version", "freelancer_version", "employer_version", "work_version", "review_version"), seen)
-    fill(db, "queue", [(f"u{i}", "project", "done", 1, t, None, iso(t), iso(t)) for i, t in enumerate(seen)])
-    db.commit()
-
-    db = database(folder, "fiverr", SHARED + """
-CREATE TABLE gig_version(version_id INTEGER PRIMARY KEY, gig_id INTEGER, observed_at TEXT, title TEXT, url TEXT,
-  seller_username TEXT, min_price_cents INTEGER, reviews_count INTEGER);
-CREATE TABLE listing_page_version(version_id INTEGER PRIMARY KEY, observed_at TEXT, path TEXT, filters TEXT);
-CREATE TABLE listing_page_gig(version_id INTEGER, gig_id INTEGER);""")
-    seen = times(7 * 60)
+    paths = ("/categories/graphics-design/creative-logo-design", "/categories/programming-tech/ai-coding",
+             "/categories/video-animation/video-editing")
     # A gig every 5 hours: «Новые гиги» shows the clock of today's gigs and the date of older ones.
-    fill(db, "gig_version", [(i, i, iso(t), "I will " + TITLES[i % len(TITLES)], f"https://example.com/{i}", "seller",
-                              500 * (i % 9 + 1), i) for i, t in enumerate(times(7 * 60, step=5 * 3600), 1)])
-    fill(db, "listing_page_version", [(i, iso(t), "/categories/x/logo-design", "filter=new")
-                                      for i, t in enumerate(seen, 1)])
-    journals(db, ("seller_version", "review_version", "portfolio_project_version"), seen)
-    fill(db, "queue", [(f"u{i}", "gig", "done", 1, t, None, iso(t), iso(t)) for i, t in enumerate(seen)])
+    gigs = 300
+    platform(folder, "fiverr", now, 7 * 60,
+             ("listing_page", "listing_page_version", "seller", "seller_version", "review", "review_version",
+              "portfolio_project", "portfolio_project_version"),
+             {"gig_version": {"title": lambda i: "I will " + ("design a minimalist logo with source files and unlimited "
+                                                              "revisions" if i % 3 else "edit your video"),
+                              "observed_at": lambda i: iso(now - 7 * 60 - 5 * 3600 * (gigs - i)),
+                              "min_price_cents": lambda i: 500 * (i % 9 + 1)},
+              "listing_page_version": {"path": lambda i: paths[i % len(paths)],
+                                       "filters": lambda i: "filter=new" if i % 2 else "ref=price:0,50"},
+              "listing_page_gig": {"gig_id": lambda i: gigs - i % 60}},
+             )
+    trends(folder, now)
+
+
+# The map of phrases: every phrase is a word added to its parent.
+SEEDS = ("vpn", "website builder")
+ADDED = ("for streaming", "free", "best", "for small business", "how to", "reddit", "alternatives without a monthly "
+         "subscription", "2027", "for iphone", "near me", "cheap")
+TERMS = 600
+
+
+def trends(folder, now):
+    """google-trends' database: a tree of phrases, a year of weeks for each measured one, their weights and
+    neighbours. The collector works, its gateway is on a pause."""
+    terms, parents, depths = list(SEEDS), [None] * len(SEEDS), [0] * len(SEEDS)
+    while len(terms) < TERMS:
+        i = len(terms)
+        parent = spread(i, 0, min(i - 1, 8 + i // 2))
+        word = ADDED[i % len(ADDED)]
+        terms.append(f"{terms[parent]} {word}" if len(terms[parent]) < 60 else f"{SEEDS[i % 2]} {word} {i}")
+        parents.append(terms[parent])
+        depths.append(depths[parent] + 1)
+    terms = [t if terms.index(t) == i else f"{t} {i}" for i, t in enumerate(terms)]
+    at = clock(now, 70)
+    measured = [i for i in range(TERMS) if i % 3 != 1]
+    db = Inventor("trends", at, dict.fromkeys(
+        ("query", "batch", "series", "edge", "weight", "related_response", "related_edge", "decision", "mark",
+         "branch_root", "setting", "route_pause", "claim", "worker"), 0), {}).write(folder / "trends.sqlite")
+
+    def fill(table, columns, rows):
+        db.executemany(f"INSERT OR IGNORE INTO {table}({columns}) VALUES ({', '.join('?' * (columns.count(',') + 1))})",
+                       rows)
+
+    fill("query", "term, parent, depth, state, attempts, added", [
+        (t, parents[i], depths[i], "done" if i % 3 != 1 else "failed" if i % 15 == 1 else "pending", 1, at(i + 1, TERMS))
+        for i, t in enumerate(terms)])
+    edges = [(parents[i], t, at(i + 1, TERMS)) for i, t in enumerate(terms) if parents[i]]
+    edges += [(terms[spread(i, 0, 200)], terms[i % 40 + 2], at(i + 1, TERMS)) for i in range(TERMS)]
+    fill("edge", "parent, child, discovered", edges)
+    exits = ("tor-1", "psiphon-de", "warp-1", "hide-me-2", "opera-3")
+    batches = [(k + 1, terms[i], exits[k // 9 % len(exits)], at(k + 1, len(measured)), 53) for k, i in enumerate(measured)]
+    fill("batch", "id, term, provider, fetched, rows", batches)
+    monday = date.fromtimestamp(now) - timedelta(days=date.fromtimestamp(now).weekday())
+
+    def interest(k, week):
+        season = 1 + math.sin(week / 53 * 2 * math.pi + k)
+        return max(0, min(100, round(15 + 25 * season + (k % 5 - 2) * week / 4 + spread(k + week, 0, 14))))
+    fill("series", "batch_id, date, value, partial", [
+        (k + 1, (monday - timedelta(weeks=52 - week)).isoformat(), interest(k, week), int(week == 52))
+        for k in range(len(measured)) for week in range(53)])
+    fill("weight", "term, value, low, high, anchor, measured, status", [
+        (terms[i], 40 / (k + 1), 0.1, 50, "vpn", at(k + 1, len(measured)), "ok") for k, i in enumerate(measured)])
+    fill("related_response", "id, parent, provider, fetched", [
+        (k + 1, terms[i], exits[k % len(exits)], at(k + 1, len(measured))) for k, i in enumerate(measured)])
+    fill("related_edge", "response_id, parent, child, kind, rank, value, formatted", [
+        (k + 1, terms[i], f"{ADDED[(k + rank) % len(ADDED)]} {terms[(k * 7 + rank) % 90]}", kind, rank, 100 - 9 * rank,
+         ("Breakout" if rank < 3 else f"+{900 - rank * 70}%") if kind == "trends_rising" else str(100 - 9 * rank))
+        for k, i in enumerate(measured) for kind in ("trends_top", "trends_rising") for rank in range(8)])
+    fill("decision", "term, root, tier, rule, decided_at", [
+        (t, "vpn", ("main", "main", "lower", "grey")[i % 4], "cascade", at(i + 1, TERMS)) for i, t in enumerate(terms)])
+    fill("mark", "term, root, name, value, at", [
+        (t, "vpn", "embed", spread(i, 20, 99) / 100, at(i + 1, TERMS)) for i, t in enumerate(terms)])
+    fill("branch_root", "term", [(t,) for t in SEEDS])
+    fill("route_pause", "key, until", [("gateway", now + 1500)])
+    fill("setting", "key, value", [("gateway_pause_reason", "gateway unavailable")])
     db.commit()
-
-    # The tables of google-trends trends/db/schema.py that «Google Trends» reads.
-    db = database(folder, "trends", """
-CREATE TABLE query(term TEXT PRIMARY KEY, parent TEXT, depth INTEGER, state TEXT, added REAL);
-CREATE TABLE edge(parent TEXT, child TEXT, discovered REAL, PRIMARY KEY(parent, child));
-CREATE TABLE batch(id INTEGER PRIMARY KEY, term TEXT, provider TEXT, fetched REAL, rows INTEGER);
-CREATE TABLE weight(term TEXT PRIMARY KEY, value REAL, anchor TEXT, measured REAL);
-CREATE TABLE related_response(id INTEGER PRIMARY KEY, parent TEXT, provider TEXT, fetched REAL);
-CREATE TABLE related_edge(response_id INTEGER, parent TEXT, child TEXT);
-CREATE TABLE route_pause(key TEXT PRIMARY KEY, until REAL);
-CREATE TABLE setting(key TEXT PRIMARY KEY, value TEXT);
-CREATE TABLE branch_root(term TEXT PRIMARY KEY);
-INSERT INTO branch_root VALUES ('vpn'), ('website builder');""")
-    seen = times(70)
-    terms = [f"{('best vpn for streaming', 'vpn', 'how to build a website for a small business')[i % 3]} {i}"
-             for i in range(len(seen))]
-    fill(db, "query", [(term, "vpn", i % 5, ("done", "pending", "failed")[i % 3], t)
-                       for i, (term, t) in enumerate(zip(terms, seen))])
-    fill(db, "batch", [(i, term, ("tor-1", "psiphon-de", "warp-1", "hide-me-2")[i % 4], t, 53)
-                       for i, (term, t) in enumerate(zip(terms, seen), 1)])
-    fill(db, "weight", [(term, 0.5, "vpn", t) for term, t in zip(terms, seen)])
-    fill(db, "related_response", [(i, term, "tor-1", t) for i, (term, t) in enumerate(zip(terms, seen), 1)])
-    fill(db, "route_pause", [("gateway", now + 1500)])
-    fill(db, "setting", [("gateway_pause_reason", "gateway unavailable")])
-    db.commit()
+    db.close()
 
 
-# The series a PromQL answer holds, by what the expression groups on: (pattern, label sets), the first match wins.
-SOLVERS = [("capsolver", "external_bridge_unavailable"), ("capsolver", "ERROR_CAPTCHA_UNSOLVABLE"),
-           ("captcha_ai", "external_bridge_unavailable"), ("the_impulse", "timeout")]
-KINDS = [("job", "заказ"), ("head", "свежая выдача")]
-SERIES = (
-    (r"sum by \(gateway_solver, error_type\)", [{"gateway_solver": s, "error_type": e} for s, e in SOLVERS]),
-    (r"sum by \(parser_task_kind, error_type\)", [
-        {"parser_task_kind": kind, "Вид": name, "error_type": error}
-        for kind, name in KINDS for error in ("503", "request_failed:ConnectionError", "attempts_exhausted")]),
-    (r"sum by \(parser_outcome\)", [{"parser_outcome": o} for o in
-                                    ("done", "unchanged", "retry", "postponed", "failed", "unavailable")]),
-    (r"", [{}]),
-)
+# What the labels of a PromQL answer hold. The stand-in reads the labels an expression groups by, not its metric.
+OUTCOMES = ("done", "unchanged", "retry", "postponed", "failed", "unavailable")
+STAGES = ("wait queue", "take task", "wait gateway", "fetch page", "parse page", "save records", "collect page",
+          "fetch file", "save file", "collect file")
+LABELS = {"parser_outcome": OUTCOMES, "span_name": STAGES, "error_type": ERRORS[:3],
+          "gateway_solver": ("capsolver", "captcha_ai", "the_impulse"), "gateway_outcome": ("done", "failed")}
+SOLVE_ERRORS = ("external_bridge_unavailable", "ERROR_CAPTCHA_UNSOLVABLE", "timeout")
 LOG = ("collector started", "gateway unavailable, waiting 300 s: http://127.0.0.1:18890/v1/fetch refused the connection",
        "page given up after 5 attempts: https://example.com/a/very/long/path/without/any/space/in/it/at/all/12345678")
 
 
+def platform_of(text):
+    return next((name for name in KINDS if name in text), "upwork")
+
+
+def labels_of(expr):
+    """The label sets of the answer: every value of the labels of the widest `by (...)`, then the label_replace calls
+    of the expression, then only the labels its outer `by` keeps."""
+    groups = [[label.strip().strip('"') for label in by.split(",")] for by in re.findall(r"by \(([^)]*)\)", expr)]
+    replaces = re.findall(r'"([^"]*)", "([^"]*)", "([^"]*)", "([^"]*)"\)', expr)
+    made = {target for target, *_ in replaces}
+    sets = [{}]
+    for label in dict.fromkeys(label for group in groups for label in group if label != "le"):
+        if label not in made or label in LABELS:
+            values = (KINDS[platform_of(expr)] if label == "parser_task_kind" else
+                      SOLVE_ERRORS if label == "error_type" and "gateway_" in expr else LABELS.get(label, ("a",)))
+            sets = [{**one, label: value} for one in sets for value in values]
+    for label, values in re.findall(r'(\w+)=~"([^"]*)"', expr):
+        sets = [one for one in sets if label not in one or re.fullmatch(values, one[label])]
+    if made and "parser_task_kind" in {source for _, _, source, _ in replaces} and "parser_task_kind" not in sets[0]:
+        sets = [{**one, "parser_task_kind": kind} for one in sets for kind in KINDS[platform_of(expr)]]
+    for target, template, source, pattern in replaces:
+        for one in sets:
+            found = re.fullmatch(pattern.replace("\\\\", "\\"), one.get(source, ""))
+            if found:
+                one[target] = found.expand(re.sub(r"\$(\d)", r"\\\1", template))
+    if groups and groups[0] and re.match(r"(sum|max) by", expr):
+        sets = [{k: v for k, v in one.items() if k in groups[0]} for one in sets]
+    return sets[:12]
+
+
+def scale(expr):
+    """The range of a value by what the expression measures."""
+    if "histogram_quantile" in expr:
+        return 0.05, 48
+    if re.search(r"\) / sum", expr):
+        return 0, 0.09
+    if "latency_sum" in expr or "rate(" in expr:
+        return 0.05, 13
+    if "cost" in expr:
+        return 1, 9
+    return 3, 1300
+
+
 def prometheus(path, form):
     expr = form.get("query", [""])[0]
-    labels = next(labels for pattern, labels in SERIES if re.search(pattern, expr))
-    if expr.startswith("label_replace(") and '"$1 $2", "error_type"' in expr:  # phone.worded
-        labels = [{k: v.replace("_", " ").replace(":", ": ") if k == "error_type" else v for k, v in m.items()}
-                  for m in labels]
+    sets, (low, high) = labels_of(expr), scale(expr)
     seeded = random.Random(expr)
-    base = [seeded.randint(3, 1300) for _ in labels]
+    whole = high > 100
+    base = [seeded.randint(low, high) if whole else round(seeded.uniform(low, high), 3) for _ in sets]
     if "query_range" not in path:
-        now = time.time()
-        return {"resultType": "vector", "result": [{"metric": m, "value": [now, str(b)]} for m, b in zip(labels, base)]}
+        at = float(form.get("time", [time.time()])[0])  # the time asked for: a table merges its queries by it
+        return {"resultType": "vector", "result": [{"metric": m, "value": [at, str(b)]} for m, b in zip(sets, base)]}
     start, end, step = (float(form[key][0]) for key in ("start", "end", "step"))
     points = [start + step * i for i in range(int((end - start) / step) + 1)]
     return {"resultType": "matrix", "result": [
-        {"metric": m, "values": [[t, str(round(b / 100 * seeded.uniform(0.5, 1.5), 2))] for t in points]}
-        for m, b in zip(labels, base)]}
+        {"metric": m, "values": [[t, str(round(b / (100 if whole else 1) * seeded.uniform(0.5, 1.5), 2))] for t in points]}
+        for m, b in zip(sets, base)]}
 
 
 def loki():
@@ -161,19 +248,42 @@ def loki():
     return {"resultType": "streams", "result": [{"stream": {"service_name": "parser"}, "values": values}]}
 
 
+def tempo(query, limit):
+    """The newest «collect page» spans with the attributes the query selects; failures only when it asks for them."""
+    kinds, now = KINDS[platform_of(query)], time.time_ns()
+    outcomes = ("retry", "failed") if "error" in query else OUTCOMES
+    values = {"parser.task.kind": lambda i: kinds[i % len(kinds)], "parser.outcome": lambda i: outcomes[i % len(outcomes)],
+              "error.type": lambda i: ERRORS[i % len(ERRORS)],
+              "url.full": lambda i: f"https://example.com/{kinds[i % len(kinds)]}/a-page-with-a-long-address-{i}"}
+    selected = re.findall(r"span\.([\w.]+)", query.partition("select(")[2])
+    traces = []
+    for i in range(min(limit, 30)):
+        start = str(now - (i * 9 + 5) * 10**9)
+        attributes = [{"key": key, "value": {"stringValue": values[key](i)}} for key in selected]
+        span = {"spanID": f"{i + 1:016x}", "name": "collect page", "startTimeUnixNano": start,
+                "durationNanos": str(spread(i, 200, 48000) * 10**6), "attributes": attributes}
+        traces.append({"traceID": f"{i + 1:032x}", "rootServiceName": "parser", "rootTraceName": "collect page",
+                       "startTimeUnixNano": start, "durationMs": 900, "spanSets": [{"spans": [span], "matched": 1}]})
+    return {"traces": traces, "metrics": {}}
+
+
 class Handler(BaseHTTPRequestHandler):
-    """The few answers Grafana's Prometheus and Loki sources need for the pages."""
+    """The few answers Grafana's Prometheus, Loki and Tempo sources need for the pages."""
 
     def do_GET(self):
         url = urlparse(self.path)
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         form = {**parse_qs(url.query), **parse_qs(body)}
-        data = []
-        if url.path.startswith("/loki/api/v1/query"):
-            data = loki()
-        elif url.path.startswith("/api/v1/query") and "exemplars" not in url.path:
-            data = prometheus(url.path, form)
-        answer = json.dumps({"status": "success", "data": data}).encode()
+        if url.path == "/api/search":
+            answer = tempo(form.get("q", [""])[0], int(form.get("limit", ["20"])[0]))
+        else:
+            data = []
+            if url.path.startswith("/loki/api/v1/query"):
+                data = loki()
+            elif url.path.startswith("/api/v1/query") and "exemplars" not in url.path:
+                data = prometheus(url.path, form)
+            answer = {"status": "success", "data": data}
+        answer = json.dumps(answer).encode()
         try:
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -189,6 +299,10 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # several pages at once ask dozens of queries
+
+
 def servers():
-    """Prometheus and Loki of provisioning/datasources/telemetry.yaml, on their own ports of this machine."""
-    return [ThreadingHTTPServer(("127.0.0.1", port), Handler) for port in (9090, 3100)]
+    """Prometheus, Loki and Tempo of provisioning/datasources/telemetry.yaml, on their own ports of this machine."""
+    return [Server(("127.0.0.1", port), Handler) for port in (9090, 3100, 3200)]

@@ -1,7 +1,7 @@
 """«Сбор» (D-034): is collection going, by the journals of the platform databases, and its alert rules."""
 
-from boards.grafana import (DASHBOARD_DS, EXPR, MIXED, Board, annotation, dashboard, ds, panel, target,
-                            thresholds, ts_options)
+from boards.grafana import (DASHBOARD_DS, EXPR, MIXED, Board, annotation, dashboard, ds, fit, fixed_color, panel,
+                            target, thresholds, ts_options)
 from boards.nav import LINKS
 from boards.platforms import COLORS, PLATFORMS, SHORT, STALL_MINUTES, STALL_SECONDS, WINDOW, entities, journal
 from boards.sql import (FROM_S, MINUTE_EPOCH, MINUTES, NOW, TO_S, buckets, duration_sql, epoch, iso, rowid_first,
@@ -78,6 +78,8 @@ def gaps_sql(p):
             f"HAVING strftime('%s','now') - max(e) >= {STALL_SECONDS}")
 
 
+SEEN_WIDTH = fit(78, filterable=True)  # «29.12 14:55» and the header «Сохранена»
+
 # «Что в базах»: what the databases hold, each by its own index.
 CURRENT = "(SELECT * FROM {0} ORDER BY {1} DESC LIMIT {2}) t LEFT JOIN {0}_version v ON v.version_id = t.current_version_id"
 UPWORK_JOBS_SQL = (
@@ -85,8 +87,8 @@ UPWORK_JOBS_SQL = (
     "  CASE WHEN v.contract_type = 'hourly' THEN v.hourly_max_cents ELSE v.budget_cents END / 100.0 AS usd,\n"
     "  v.client_country AS country, v.availability, v.published_at AS published\n"
     f"FROM {CURRENT.format('job', 'rowid', 100)} ORDER BY t.first_seen_at DESC")
-UPWORK_MODEL_SQL = ("SELECT CASE contract_type WHEN 'fixed' THEN 'фикс' WHEN 'hourly' THEN 'почасовая' "
-                    "ELSE 'не указан' END AS model, count(*) AS jobs FROM job_current GROUP BY 1 ORDER BY 2 DESC")
+UPWORK_MODEL_SQL = ("SELECT sum(contract_type = 'hourly') AS \"почасовая\", sum(contract_type = 'fixed') AS \"фикс\", "
+                    "sum(contract_type IS NULL) AS \"не указан\" FROM job_current")
 UPWORK_BUDGET_SQL = ("SELECT budget_cents / 100.0 AS \"Бюджет, $\" FROM job_current "
                      "WHERE contract_type = 'fixed' AND budget_cents > 0 AND budget_cents <= 300000")
 UPWORK_COUNTRY_SQL = (
@@ -304,40 +306,47 @@ def page():
                 defaults={"custom": {"filterable": True, "align": "auto", "cellOptions": {"type": "auto"}}},
                 overrides=[
                     {"matcher": {"id": "byName", "options": "title"},
-                     "properties": [{"id": "displayName", "value": "Вакансия"}, {"id": "custom.width", "value": 420},
+                     "properties": [{"id": "displayName", "value": "Вакансия"}, {"id": "custom.minWidth", "value": 120},
                                     {"id": "links", "value": [{"title": "Открыть на Upwork", "url": "${__data.fields.url}",
                                                                "targetBlank": True}]}]},
                     {"matcher": {"id": "byName", "options": "url"},
                      "properties": [{"id": "custom.hidden", "value": True}]},
                     {"matcher": {"id": "byName", "options": "seen"},
-                     "properties": [{"id": "displayName", "value": "Впервые сохранена"}, {"id": "unit", "value": "dateTimeAsLocal"}]},
+                     "properties": [{"id": "displayName", "value": "Сохранена"}, {"id": "unit", "value": "time:DD.MM HH:mm"}, {"id": "custom.width", "value": SEEN_WIDTH}]},
                     {"matcher": {"id": "byName", "options": "published"},
-                     "properties": [{"id": "displayName", "value": "Опубликована"}, {"id": "unit", "value": "dateTimeFromNow"}]},
+                     "properties": [{"id": "displayName", "value": "Опубликована"}, {"id": "unit", "value": "time:DD.MM HH:mm"}, {"id": "custom.width", "value": fit(96, filterable=True)}]},
                     {"matcher": {"id": "byName", "options": "usd"},
-                     "properties": [{"id": "displayName", "value": "$ (фикс / до в час)"}, {"id": "unit", "value": "currencyUSD"},
+                     "properties": [{"id": "displayName", "value": "$ (в час — до)"}, {"id": "unit", "value": "currencyUSD"}, {"id": "custom.width", "value": fit(96, filterable=True)},
                                     {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}},
                                     {"id": "max", "value": 2000}, {"id": "min", "value": 0},
                                     {"id": "color", "value": {"mode": "continuous-GrYlRd"}}]},
                     {"matcher": {"id": "byName", "options": "model"},
-                     "properties": [{"id": "displayName", "value": "Оплата"},
+                     "properties": [{"id": "displayName", "value": "Оплата"}, {"id": "custom.width", "value": fit(74, filterable=True)},
                                     {"id": "custom.cellOptions", "value": {"type": "color-text"}},
                                     {"id": "mappings", "value": [{"type": "value", "options": {
                                         "fixed": {"text": "фикс", "color": "blue", "index": 0},
                                         "hourly": {"text": "почасовая", "color": "purple", "index": 1}}}]}]},
                     {"matcher": {"id": "byName", "options": "country"},
-                     "properties": [{"id": "displayName", "value": "Страна заказчика"}]},
+                     "properties": [{"id": "displayName", "value": "Страна"}, {"id": "custom.width", "value": fit(91, filterable=True)}]},
                     {"matcher": {"id": "byName", "options": "availability"},
-                     "properties": [{"id": "displayName", "value": "Доступна"}]}],
-                options={"showHeader": True, "cellHeight": "sm", "sortBy": [{"displayName": "Впервые сохранена", "desc": True}]}),
-          16, 11, x=0)
+                     "properties": [{"id": "displayName", "value": "Доступна"},
+                                    {"id": "custom.width", "value": fit(66, filterable=True)},
+                                    {"id": "mappings", "value": [{"type": "value", "options": {
+                                        "available": {"text": "да", "index": 0},
+                                        "no_longer_available": {"text": "снята", "index": 1},
+                                        "private": {"text": "закрытая", "index": 2}}}]}]}],
+                options={"showHeader": True, "cellHeight": "sm"}),
+          17, 11, x=0)
     d.add(panel("piechart", "Upwork: тип оплаты",
                 "Pie chart (кольцо) по всем вакансиям базы; легенда с процентами.",
                 [target("A", ds("upwork"), UPWORK_MODEL_SQL, time_cols=())], ds("upwork"),
-                defaults={"unit": "short", "color": {"mode": "palette-classic"}},
-                options={"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": True},
+                defaults={"unit": "short"},
+                overrides=[fixed_color("почасовая", "purple"), fixed_color("фикс", "blue"),
+                           fixed_color("не указан", "#8e8e8e")],
+                options={"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                          "pieType": "donut", "displayLabels": ["percent"],
                          "legend": {"displayMode": "table", "placement": "right", "values": ["value", "percent"], "showLegend": True},
-                         "tooltip": {"mode": "single"}}), 8, 11, x=16, newline=True)
+                         "tooltip": {"mode": "single"}}), 7, 11, x=17, newline=True)
 
     d.add(panel("geomap", "Upwork: страны заказчиков (последние 1000 вакансий)",
                 "Geomap без интернета: контуры стран из комплекта Grafana, точки по названию страны "
@@ -377,19 +386,19 @@ def page():
                 defaults={"custom": {"filterable": True, "align": "auto", "cellOptions": {"type": "auto"}}},
                 overrides=[
                     {"matcher": {"id": "byName", "options": "title"},
-                     "properties": [{"id": "displayName", "value": "Проект"}, {"id": "custom.width", "value": 360},
+                     "properties": [{"id": "displayName", "value": "Проект"}, {"id": "custom.minWidth", "value": 120},
                                     {"id": "links", "value": [{"title": "Открыть на Freelancehunt",
                                                                "url": "${__data.fields.url}", "targetBlank": True}]}]},
                     {"matcher": {"id": "byName", "options": "url"}, "properties": [{"id": "custom.hidden", "value": True}]},
                     {"matcher": {"id": "byName", "options": "seen"},
-                     "properties": [{"id": "displayName", "value": "Впервые сохранён"}, {"id": "unit", "value": "dateTimeAsLocal"}]},
+                     "properties": [{"id": "displayName", "value": "Сохранён"}, {"id": "unit", "value": "time:DD.MM HH:mm"}, {"id": "custom.width", "value": SEEN_WIDTH}]},
                     {"matcher": {"id": "byName", "options": "bids"},
-                     "properties": [{"id": "displayName", "value": "Ставок"},
+                     "properties": [{"id": "displayName", "value": "Ставок"}, {"id": "custom.width", "value": fit(50, filterable=True)},
                                     {"id": "custom.cellOptions", "value": {"type": "color-text"}},  # contrast, as «Сбор»
                                     {"id": "color", "value": {"mode": "thresholds"}},
                                     {"id": "thresholds", "value": thresholds("text", 1, "green", 10, "orange", 20, "red")}]},
-                    {"matcher": {"id": "byName", "options": "budget"}, "properties": [{"id": "displayName", "value": "Бюджет"}]},
-                    {"matcher": {"id": "byName", "options": "employer"}, "properties": [{"id": "displayName", "value": "Заказчик"}]}],
+                    {"matcher": {"id": "byName", "options": "budget"}, "properties": [{"id": "displayName", "value": "Бюджет"}, {"id": "custom.width", "value": fit(85, filterable=True)}]},
+                    {"matcher": {"id": "byName", "options": "employer"}, "properties": [{"id": "displayName", "value": "Заказчик"}, {"id": "custom.width", "value": fit(100, filterable=True)}]}],
                 options={"showHeader": True, "cellHeight": "sm"}), 14, 10, x=0)
     d.add(panel("bargauge", "Freelancehunt: кто чаще ставит",
                 "Bar gauge: фрилансеры с наибольшим числом сохранённых ставок, топ-15 (по индексу bid_version_freelancer).",
@@ -403,16 +412,16 @@ def page():
                 defaults={"custom": {"filterable": True, "align": "auto", "cellOptions": {"type": "auto"}}},
                 overrides=[
                     {"matcher": {"id": "byName", "options": "title"},
-                     "properties": [{"id": "displayName", "value": "Гиг"}, {"id": "custom.width", "value": 380},
+                     "properties": [{"id": "displayName", "value": "Гиг"}, {"id": "custom.minWidth", "value": 120},
                                     {"id": "links", "value": [{"title": "Открыть на Fiverr", "url": "${__data.fields.url}",
                                                                "targetBlank": True}]}]},
                     {"matcher": {"id": "byName", "options": "url"}, "properties": [{"id": "custom.hidden", "value": True}]},
                     {"matcher": {"id": "byName", "options": "seen"},
-                     "properties": [{"id": "displayName", "value": "Впервые сохранён"}, {"id": "unit", "value": "dateTimeAsLocal"}]},
-                    {"matcher": {"id": "byName", "options": "seller"}, "properties": [{"id": "displayName", "value": "Продавец"}]},
-                    {"matcher": {"id": "byName", "options": "category"}, "properties": [{"id": "displayName", "value": "Категория"}]},
+                     "properties": [{"id": "displayName", "value": "Сохранён"}, {"id": "unit", "value": "time:DD.MM HH:mm"}, {"id": "custom.width", "value": SEEN_WIDTH}]},
+                    {"matcher": {"id": "byName", "options": "seller"}, "properties": [{"id": "displayName", "value": "Продавец"}, {"id": "custom.width", "value": fit(90, filterable=True)}]},
+                    {"matcher": {"id": "byName", "options": "category"}, "properties": [{"id": "displayName", "value": "Категория"}, {"id": "custom.width", "value": fit(110, filterable=True)}]},
                     {"matcher": {"id": "byName", "options": "reviews"},
-                     "properties": [{"id": "displayName", "value": "Отзывов"},
+                     "properties": [{"id": "displayName", "value": "Отзывов"}, {"id": "custom.width", "value": fit(60, filterable=True)},
                                     {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "lcd", "valueDisplayMode": "text"}},
                                     {"id": "min", "value": 0}, {"id": "max", "value": 20}]}],
                 options={"showHeader": True, "cellHeight": "sm"}), 14, 10, x=0)

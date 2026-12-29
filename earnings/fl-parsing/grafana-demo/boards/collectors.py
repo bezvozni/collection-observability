@@ -219,8 +219,8 @@ def failures_table(p):
         [instant("A", expr)], PROMETHEUS,
         defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "minWidth": 60}, "decimals": 0},
         overrides=[named("Исход", ("mappings", outcome_mappings()), ("custom.cellOptions", {"type": "color-text"}),
-                         ("custom.width", 90)),
-                   named("Вид", ("custom.width", 120)), named("Сколько", ("custom.width", 80))],
+                         ("custom.width", 74)),
+                   named("Вид", ("custom.width", 120)), named("Сколько", ("custom.width", 70))],
         options={"showHeader": True, "cellHeight": "sm"},
         transformations=[
             {"id": "organize", "options": {
@@ -266,7 +266,8 @@ def captcha_table(p):
         "самого сервиса.",
         [instant("A", solves)], PROMETHEUS,
         defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "minWidth": 60}, "decimals": 0},
-        overrides=[named("Сколько", ("custom.width", 80)), named("Исход", ("custom.width", 70))],
+        overrides=[named("Сервис", ("custom.width", 100)), named("Исход", ("custom.width", 70)),
+                   named("Сколько", ("custom.width", 80))],
         options={"showHeader": True, "cellHeight": "sm"},
         transformations=[
             {"id": "organize", "options": {
@@ -279,7 +280,7 @@ def captcha_table(p):
 
 def captcha_cost(p):
     return panel(
-        "stat", "Расход на капчи, оценка",
+        "stat", "Расход на капчи",
         "Оценка шлюза за выбранный период: решённые капчи × цена сервиса из REQUEST_GATEWAY_SOLVE_PRICES. Это не "
         "списание сервиса: точный остаток — в кабинетах CapSolver и CaptchaAI. «Цены не заданы» — у шлюза нет цен, "
         "расход неизвестен, а не ноль.",
@@ -297,16 +298,16 @@ def page(p):
     d.add(kinds_table(p), 24, KIND_ROWS[p["id"]] + 3, newline=True)
     d.add(outcome_series(p), 12, 8, x=0)
     d.add(queue_series(p), 12, 8, x=12, newline=True)
-    d.add(failures_table(p), 12, 9, x=0)
+    d.add(failures_table(p), 10, 9, x=0)
     d.add(pages_panel(
         p, ' && (status = error || span.parser.outcome = "failed")', f"{p['title']}: последние сбои",
         f"Последние {NOW_PAGES} страниц за выбранный период, на которых этап кончился ошибкой или страница брошена, "
         "из трасс: вид, исход, причина, длительность, страница. Время открывает трассу: видно, на каком этапе "
         "и почему.", extra=("error.type", "Причина", ERROR_WIDTH)),
-          12, 9, x=12, newline=True)
-    d.add(captcha_series(p), 12, 9, x=0)
-    d.add(captcha_table(p), 8, 9, x=12)
-    d.add(captcha_cost(p), 4, 9, x=20, newline=True)
+          14, 9, x=10, newline=True)
+    d.add(captcha_series(p), 9, 9, x=0)
+    d.add(captcha_table(p), 10, 9, x=9)
+    d.add(captcha_cost(p), 5, 9, x=19, newline=True)
     d.add(logs_panel(p), 24, 9, newline=True)
     return dashboard(f"collector-{p['id']}", f"Сборщик {p['title']}",
                      f"Работа сборщика {p['title']} за выбранный период по этапам и видам страниц, из его "

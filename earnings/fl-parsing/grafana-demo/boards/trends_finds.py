@@ -2,8 +2,8 @@
 
 from boards.grafana import Board, dashboard, panel, target, value_colors, width
 from boards.nav import LINKS
-from boards.trends_map import (CLOSENESS, MONTHS_FULL, TABLE_DEFAULTS, TABLE_OPTIONS, TRENDS, closeness_sql, daily,
-                               month_sql, sparkline_table, tier_sql)
+from boards.trends_map import (CHANGE, CLOSENESS, MONTHS_FULL, TABLE_DEFAULTS, TABLE_OPTIONS, TRENDS, closeness_sql, daily,
+                               month_sql, sparkline_table, tier_sql, wrapped)
 
 
 LATEST_CURVES_SQL = """SELECT CAST(strftime('%s', s.date) AS INTEGER) AS time, b.term AS term, s.value AS "Интерес"
@@ -78,7 +78,7 @@ w AS (SELECT min(date) AS a, max(date) AS z FROM series WHERE batch_id = (SELECT
 mon(m) AS (SELECT strftime('%Y-%m', a) FROM w
   UNION ALL SELECT strftime('%Y-%m', date(m || '-01', '+1 month')) FROM mon, w WHERE m < strftime('%Y-%m', w.z))
 SELECT {month_sql("m || '-01'")} || CASE WHEN m = (SELECT min(m) FROM mon) OR substr(m, 6) = '01'
-    THEN ' ' || substr(m, 1, 4) ELSE '' END AS "Месяц", coalesce(pk.n, 0) AS "Фраз на пике"
+    THEN ' ' || substr(m, 3, 2) ELSE '' END AS "Месяц", coalesce(pk.n, 0) AS "Фраз на пике"
 FROM mon LEFT JOIN pk USING (m) ORDER BY m"""
 BREAKOUTS_SQL = f"""SELECT * FROM (SELECT child AS "Взлетела", min(parent) AS "Рядом с фразой",
     count(DISTINCT parent) AS "У скольких фраз"
@@ -121,13 +121,13 @@ def page():
                     "properties": [{"id": "custom.width", "value": 100},
                                    {"id": "custom.cellOptions", "value": {"type": "color-text"}},
                                    {"id": "mappings", "value": value_colors({"чаще всего": "blue", "растут": "green"})}]},
-                   width("Доля или рост", 116)],
+                   width("Доля или рост", 116), wrapped("С чем её ищут")],
         options=TABLE_OPTIONS), 7, 9, x=12)
     path = d.add(panel(
         "table", "Как к ней пришли",
         "Цепочка соседних запросов от начальной темы до фразы дня: от какой фразы Google привёл к следующей.",
         [target("A", TRENDS, PATH_SQL, time_cols=())], TRENDS,
-        defaults=TABLE_DEFAULTS, overrides=[width("Шаг", 48)], options=TABLE_OPTIONS), 5, 5, x=19)
+        defaults=TABLE_DEFAULTS, overrides=[width("Шаг", 50), wrapped("Фраза")], options=TABLE_OPTIONS), 5, 5, x=19)
     facts = d.add(panel(
         "stat", "В цифрах",
         "«Пик года» — месяц самой частой недели; «сейчас от пика» — последняя полная неделя от этой недели; "
@@ -165,15 +165,17 @@ def page():
               "по теме и ещё не оценённые; фразы, у которых даже самая частая неделя меньше 10, не берутся: у них "
               "слишком мало поисков.")
     d.add(sparkline_table("Растут сильнее всех за год", change, change_sql("DESC"),
-                          {"term": "Фраза", "change": "Конец года к началу"}, "green"), 12, 10)
+                          {"term": "Фраза", "change": CHANGE}, "green"), 12, 10)
     d.add(sparkline_table("Остывают сильнее всех за год", change, change_sql("ASC"),
-                          {"term": "Фраза", "change": "Конец года к началу"}, "orange"), 12, 10, x=12, newline=True)
+                          {"term": "Фраза", "change": CHANGE}, "orange"), 12, 10, x=12, newline=True)
     d.add(panel(
         "table", "Взлёты: соседи, выросшие больше чем в 50 раз",
         "Соседние запросы, которые Google Trends пометил «взлётом» — за год их искали больше чем в 50 раз чаще. "
         "Двенадцать случайных на сегодня; «у скольких фраз» — сколько фраз карты дали этот взлёт.",
         [target("A", TRENDS, BREAKOUTS_SQL, time_cols=())], TRENDS,
-        defaults=TABLE_DEFAULTS, overrides=[width("У скольких фраз", 132)], options=TABLE_OPTIONS), 12, 9)
+        defaults=TABLE_DEFAULTS,
+        overrides=[width("У скольких фраз", 132), wrapped("Взлетела"), wrapped("Рядом с фразой")],
+        options=TABLE_OPTIONS), 12, 9)
     d.add(panel(
         "table", "С чем ещё ищут: последние непустые ответы",
         "Соседние запросы, которые Google Trends дал для последних фраз. «Чаще всего» — доля от самого частого "
@@ -181,9 +183,7 @@ def page():
         [target("A", TRENDS, LATEST_RELATED_SQL, time_cols=())], TRENDS,
         defaults=TABLE_DEFAULTS,
         overrides=[width("Место", 64),
-                   *[{"matcher": {"id": "byName", "options": name},
-                      "properties": [{"id": "custom.cellOptions", "value": {"type": "auto", "wrapText": True}}]}
-                     for name in ("Для фразы", "С чем ещё ищут")],
+                   wrapped("Для фразы"), wrapped("С чем ещё ищут"),
                    {"matcher": {"id": "byName", "options": "Список"},
                     "properties": [{"id": "custom.width", "value": 100},
                                    {"id": "custom.cellOptions", "value": {"type": "color-text"}},
@@ -214,7 +214,7 @@ def page():
         "случайных на сегодня; «близость» — 100 % значит совпадает с темой.",
         [target("A", TRENDS, ODD_SQL, time_cols=())], TRENDS,
         defaults=TABLE_DEFAULTS,
-        overrides=[width("Близость к теме", 132, **CLOSENESS)],
+        overrides=[width("Близость к теме", 132, **CLOSENESS), wrapped("Фраза"), wrapped("Пришла от")],
         options=TABLE_OPTIONS), 12, 9)
     d.add(panel(
         "bargauge", "Из каких слов состоят фразы",

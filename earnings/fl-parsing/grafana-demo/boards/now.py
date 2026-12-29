@@ -3,7 +3,7 @@
 from boards import fiverr, freelancehunt, upwork
 from boards.grafana import PROMETHEUS, Board, dashboard, ds, panel
 from boards.nav import LINKS
-from boards.otel import NOW_WINDOW, logs_panel, pages_panel, service
+from boards.otel import NOW_WINDOW, log_lines, pages_panel, service
 from boards.platform_db import FEED_STATES, feed_panel
 from boards.platforms import PLATFORMS
 
@@ -62,8 +62,10 @@ def page():
     columns = list(zip(PLATFORMS, (0, 8, 16)))
     for p, x in columns:
         d.add(pages_panel(p), 8, 7, x=x, newline=x == 16)
+    # 5 rows: with all nine values Grafana puts them in two lines; in 4 rows it squeezed them into one and the
+    # labels ran over each other.
     for p, x in columns:
-        d.add(counts_panel(p), 8, 4, x=x, newline=x == 16)
+        d.add(counts_panel(p), 8, 5, x=x, newline=x == 16)
     # The feed of each platform's database page (D-047): one query for both pages, the cheapest way found
     # to read what the collector does (D-048). Here it is a third of the width: the name opens the page.
     for p, x in columns:
@@ -76,7 +78,7 @@ def page():
             links=[{"title": page.title, "url": f"/d/{page.uid}?kiosk"}]),
               8, 7, x=x, newline=x == 16)
     for p, x in columns:
-        d.add(logs_panel(p), 8, 5, x=x, newline=x == 16)
+        d.add(log_lines(p, f"{p['title']}: важное за сутки"), 8, 5, x=x, newline=x == 16)
     return dashboard("now", "Сейчас", "Что делают сборщики трёх площадок прямо сейчас и что пишется в их базы "
                      "(D-040, D-051).", d, [], [], NOW_WINDOW, LINKS,
                      refresh="5s")  # one refresh 3-5 s, the Fiverr feed the slowest (D-060)

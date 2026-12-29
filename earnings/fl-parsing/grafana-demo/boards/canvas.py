@@ -49,15 +49,15 @@ def flow_node(name, box, tone, label, value=None, note=None, lines=(), value_col
     def part(a, b):
         return (left + 0.5, round(top + height * a, 2), width - 1, round(height * (b - a), 2))
 
-    out.append(flow_text(f"{name}: подпись", part(0.04, 0.26), label, 15, FLOW_MUTED))
+    out.append(flow_text(f"{name}: подпись", part(0.03, 0.22), label, 15, FLOW_MUTED))
     if lines:
         for i, field in enumerate(lines):
             out.append(flow_text(f"{name}: строка {i + 1}", part(0.30 + 0.22 * i, 0.52 + 0.22 * i), None, 15,
                                  FLOW_TEXT, field=field))
         return out
-    out.append(flow_text(f"{name}: значение", part(0.27, 0.63), None, 30, FLOW_TEXT, field=value,
+    out.append(flow_text(f"{name}: значение", part(0.22, 0.53), None, 30, FLOW_TEXT, field=value,
                          color_field=value_color_field))
-    out.append(flow_text(f"{name}: пояснение", part(0.64, 0.97), None, 13, FLOW_MUTED, field=note))
+    out.append(flow_text(f"{name}: пояснение", part(0.53, 0.98), None, 13, FLOW_MUTED, field=note))
     return out
 
 

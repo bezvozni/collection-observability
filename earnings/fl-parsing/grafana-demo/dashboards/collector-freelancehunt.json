@@ -1828,7 +1828,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 90
+                "value": 74
               }
             ]
           },
@@ -1852,7 +1852,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 80
+                "value": 70
               }
             ]
           }
@@ -1899,7 +1899,7 @@
       "gridPos": {
         "x": 0,
         "y": 33,
-        "w": 12,
+        "w": 10,
         "h": 9
       },
       "timeFrom": "$period",
@@ -2255,9 +2255,9 @@
       ],
       "id": 8,
       "gridPos": {
-        "x": 12,
+        "x": 10,
         "y": 33,
-        "w": 12,
+        "w": 14,
         "h": 9
       },
       "timeFrom": "$period",
@@ -2338,7 +2338,7 @@
       "gridPos": {
         "x": 0,
         "y": 42,
-        "w": 12,
+        "w": 9,
         "h": 9
       },
       "timeFrom": "$period",
@@ -2380,12 +2380,12 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Сколько"
+              "options": "Сервис"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 80
+                "value": 100
               }
             ]
           },
@@ -2398,6 +2398,18 @@
               {
                 "id": "custom.width",
                 "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сколько"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
               }
             ]
           }
@@ -2442,9 +2454,9 @@
       ],
       "id": 10,
       "gridPos": {
-        "x": 12,
+        "x": 9,
         "y": 42,
-        "w": 8,
+        "w": 10,
         "h": 9
       },
       "timeFrom": "$period",
@@ -2452,7 +2464,7 @@
     },
     {
       "type": "stat",
-      "title": "Расход на капчи, оценка",
+      "title": "Расход на капчи",
       "description": "Оценка шлюза за выбранный период: решённые капчи × цена сервиса из REQUEST_GATEWAY_SOLVE_PRICES. Это не списание сервиса: точный остаток — в кабинетах CapSolver и CaptchaAI. «Цены не заданы» — у шлюза нет цен, расход неизвестен, а не ноль.",
       "datasource": {
         "type": "prometheus",
@@ -2498,9 +2510,9 @@
       },
       "id": 11,
       "gridPos": {
-        "x": 20,
+        "x": 19,
         "y": 42,
-        "w": 4,
+        "w": 5,
         "h": 9
       },
       "timeFrom": "$period",

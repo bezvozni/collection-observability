@@ -132,6 +132,17 @@ def logs_panel(p):
             {"id": "sortBy", "options": {"sort": [{"field": "Time", "desc": True}]}}])
 
 
+def log_lines(p, title):
+    """The same log in a Logs panel, for a narrow place: unlike a table it wraps a long address anywhere."""
+    wide = logs_panel(p)
+    return panel("logs", title, wide["description"], wide["targets"], LOKI,
+                 options={"showTime": True, "wrapLogMessage": True, "sortOrder": "Descending", "dedupStrategy": "none",
+                          "showLabels": False, "showCommonLabels": False, "enableLogDetails": False,
+                          "prettifyLogMessage": False, "enableInfiniteScrolling": False, "showControls": False,
+                          "fontSize": "small", "syntaxHighlighting": False},
+                 timeFrom=wide["timeFrom"], hideTimeOverride=True)
+
+
 def relabel(expr, label, source, pairs):
     """PromQL: a new label `label` from the values of `source`, as `pairs` (value, new value) say."""
     for value, new in pairs:

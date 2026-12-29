@@ -15,7 +15,7 @@ from boards.grafana import (CLOCK_PX, TIME_PX, Board, annotation, dashboard, fit
                             value_colors)
 from boards.nav import LINKS
 from boards.platforms import STALL_SECONDS
-from boards.sql import (FROM_S, K, NOW, buckets, duration_sql, epoch_real, grouped, iso, link_path, rowid_first,
+from boards.sql import (FROM_S, K, NBSP, NOW, buckets, dated, duration_sql, epoch_real, grouped, iso, link_path, rowid_first,
                         rowid_since, size_text)
 
 
@@ -189,7 +189,7 @@ def platform_flow_sql(seeds, seed_note, reads, news):
         return f"'{label} +' || {grouped(f'n.{t}_new')} || ', версий ' || {grouped(f'n.{t}_all')}"
 
     def new_line(line):
-        return " || ' · ' || ".join(new_item(item) for item in line) or "''"
+        return " || ' · ' || ".join(new_item(item) for item in line) or f"'{NBSP}'"  # Canvas writes «No data» for an empty text
 
     last = epoch_real("(SELECT max(last) FROM q)")
     return f"""WITH {HOUR},
@@ -306,8 +306,8 @@ def feed_panel(title, description, datasource, sql, platform, compact=False, **e
         return [{"id": "custom.width", "value": width}, {"id": "custom.cellOptions", "value": {"type": "color-text"}},
                 {"id": "mappings", "value": value_colors(colors)}]
 
-    columns = {"time": [{"id": "displayName", "value": "Время"}, {"id": "unit", "value": "time:HH:mm:ss"},
-                        {"id": "custom.width", "value": fit(TIME_PX, 46, filterable=filterable)}],
+    columns = {"time": [{"id": "custom.hidden", "value": True}],
+               "Когда": [{"id": "custom.width", "value": fit(TIME_PX, 46, filterable=filterable)}],
                "Что": colored(fit(WHAT_PX[platform], 26, filterable=filterable), WHAT_COLORS),
                "Запись": colored(fit(RECORD_PX, 50, filterable=filterable), RECORD_COLORS),
                "Название": [{"id": "custom.minWidth", "value": fit(67, filterable=filterable)},
@@ -317,7 +317,7 @@ def feed_panel(title, description, datasource, sql, platform, compact=False, **e
                             else [{"id": "custom.minWidth", "value": fit(71, filterable=True)}]),
                "url": [{"id": "custom.hidden", "value": True}]}
     return panel(
-        "table", title, description, [target("A", datasource, sql)], datasource,
+        "table", title, description, [target("A", datasource, dated(sql, "%H:%M:%S"))], datasource,
         defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": True,
                              "filterable": filterable}},
         overrides=[{"matcher": {"id": "byName", "options": name}, "properties": props} for name, props in columns.items()],
@@ -339,7 +339,7 @@ def database_page(page, platform, datasource, intro, flow_sql, flow, fresh, rhyt
         f"страницей. Цвет стрелок и блока шлюза — состояние потока: «идёт» — запись была за последние {STALL_SECONDS // 60} "
         "минут, «стоит» — дольше.",
         [target("A", datasource, flow_sql, time_cols=())], datasource,
-        defaults={"mappings": value_colors(STATE_COLORS)}, options=flow), 24, 11, newline=True)
+        defaults={"mappings": value_colors(STATE_COLORS)}, options=flow), 24, 12, newline=True)
 
     d.row("Прямо сейчас")
     d.add(feed_panel("Что сборщик делает прямо сейчас",
@@ -347,13 +347,15 @@ def database_page(page, platform, datasource, intro, flow_sql, flow, fresh, rhyt
                      "на площадке.", datasource, page.feed, platform), 14, 15)
     fresh_title, fresh_description, fresh_sql, widths, name = fresh
     d.add(panel(
-        "table", fresh_title, fresh_description, [target("A", datasource, fresh_sql)], datasource,
+        "table", fresh_title, fresh_description, [target("A", datasource, dated(fresh_sql, "%H:%M"))], datasource,
         defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": True}},
         overrides=[{"matcher": {"id": "byName", "options": "time"},
-                    "properties": [{"id": "displayName", "value": "Когда"}, {"id": "unit", "value": "time:HH:mm"},
-                                   {"id": "custom.width", "value": fit(CLOCK_PX, 41)}]},
+                    "properties": [{"id": "custom.hidden", "value": True}]},
+                   {"matcher": {"id": "byName", "options": "Когда"},
+                    "properties": [{"id": "custom.width", "value": fit(CLOCK_PX, 41)}]},
                    {"matcher": {"id": "byName", "options": "url"}, "properties": [{"id": "custom.hidden", "value": True}]},
-                   {"matcher": {"id": "byName", "options": name}, "properties": [{"id": "links", "value": [
+                   {"matcher": {"id": "byName", "options": name}, "properties": [
+                       {"id": "custom.minWidth", "value": 100}, {"id": "links", "value": [
                        {"title": "Открыть", "url": "${__data.fields.url}", "targetBlank": True}]}]}]
         + [{"matcher": {"id": "byName", "options": column}, "properties": [{"id": "custom.width", "value": width}]}
            for column, width in widths.items()],
@@ -381,7 +383,7 @@ def database_page(page, platform, datasource, intro, flow_sql, flow, fresh, rhyt
         [target("A", datasource, FILES_SQL)], datasource,
         defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}}},
         overrides=[{"matcher": {"id": "byName", "options": "ord"},
-                    "properties": [{"id": "custom.hideFrom", "value": {"viz": True, "legend": True, "tooltip": True}}]},
+                    "properties": [{"id": "custom.hidden", "value": True}]},
                    {"matcher": {"id": "byName", "options": "n"},
                     "properties": [{"id": "displayName", "value": "Файлов"}, {"id": "unit", "value": "locale"}]},
                    {"matcher": {"id": "byName", "options": "b"},
@@ -390,7 +392,7 @@ def database_page(page, platform, datasource, intro, flow_sql, flow, fresh, rhyt
                    {"matcher": {"id": "byName", "options": "time"},
                     "properties": [{"id": "displayName", "value": "Последний"},
                                    {"id": "unit", "value": "time:DD.MM HH:mm"}, {"id": "noValue", "value": "—"}]}],
-        options={"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}), 24, 5, newline=True)
+        options={"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}), 24, 6, newline=True)
 
     d.row("Словарь базы", collapsed=True)
     d.add(panel(

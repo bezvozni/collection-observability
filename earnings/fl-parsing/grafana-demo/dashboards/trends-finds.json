@@ -307,6 +307,21 @@
                 "value": 116
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "С чем её ищут"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
           }
         ]
       },
@@ -367,7 +382,22 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 48
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Фраза"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
               }
             ]
           }
@@ -533,6 +563,18 @@
                   "type": "sparkline",
                   "hideValue": true
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Конец года к началу"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
               }
             ]
           }
@@ -719,6 +761,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Конец года к началу"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
           }
         ]
       },
@@ -838,6 +892,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Конец года к началу"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
           }
         ]
       },
@@ -938,6 +1004,36 @@
               {
                 "id": "custom.width",
                 "value": 132
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Взлетела"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Рядом с фразой"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
               }
             ]
           }
@@ -1114,8 +1210,8 @@
             "type": "frser-sqlite-datasource",
             "uid": "trends"
           },
-          "queryText": "WITH RECURSIVE last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\nr AS (SELECT s.date, row_number() OVER (PARTITION BY s.batch_id ORDER BY s.value DESC, s.date DESC) AS i\n  FROM series s JOIN last l ON l.id = s.batch_id WHERE s.value > 0),\npk AS (SELECT strftime('%Y-%m', date) AS m, count(*) AS n FROM r WHERE i = 1 GROUP BY 1),\nw AS (SELECT min(date) AS a, max(date) AS z FROM series WHERE batch_id = (SELECT max(id) FROM batch)),\nmon(m) AS (SELECT strftime('%Y-%m', a) FROM w\n  UNION ALL SELECT strftime('%Y-%m', date(m || '-01', '+1 month')) FROM mon, w WHERE m < strftime('%Y-%m', w.z))\nSELECT CASE strftime('%m', m || '-01') WHEN '01' THEN 'янв' WHEN '02' THEN 'фев' WHEN '03' THEN 'мар' WHEN '04' THEN 'апр' WHEN '05' THEN 'май' WHEN '06' THEN 'июн' WHEN '07' THEN 'июл' WHEN '08' THEN 'авг' WHEN '09' THEN 'сен' WHEN '10' THEN 'окт' WHEN '11' THEN 'ноя' WHEN '12' THEN 'дек' END || CASE WHEN m = (SELECT min(m) FROM mon) OR substr(m, 6) = '01'\n    THEN ' ' || substr(m, 1, 4) ELSE '' END AS \"Месяц\", coalesce(pk.n, 0) AS \"Фраз на пике\"\nFROM mon LEFT JOIN pk USING (m) ORDER BY m",
-          "rawQueryText": "WITH RECURSIVE last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\nr AS (SELECT s.date, row_number() OVER (PARTITION BY s.batch_id ORDER BY s.value DESC, s.date DESC) AS i\n  FROM series s JOIN last l ON l.id = s.batch_id WHERE s.value > 0),\npk AS (SELECT strftime('%Y-%m', date) AS m, count(*) AS n FROM r WHERE i = 1 GROUP BY 1),\nw AS (SELECT min(date) AS a, max(date) AS z FROM series WHERE batch_id = (SELECT max(id) FROM batch)),\nmon(m) AS (SELECT strftime('%Y-%m', a) FROM w\n  UNION ALL SELECT strftime('%Y-%m', date(m || '-01', '+1 month')) FROM mon, w WHERE m < strftime('%Y-%m', w.z))\nSELECT CASE strftime('%m', m || '-01') WHEN '01' THEN 'янв' WHEN '02' THEN 'фев' WHEN '03' THEN 'мар' WHEN '04' THEN 'апр' WHEN '05' THEN 'май' WHEN '06' THEN 'июн' WHEN '07' THEN 'июл' WHEN '08' THEN 'авг' WHEN '09' THEN 'сен' WHEN '10' THEN 'окт' WHEN '11' THEN 'ноя' WHEN '12' THEN 'дек' END || CASE WHEN m = (SELECT min(m) FROM mon) OR substr(m, 6) = '01'\n    THEN ' ' || substr(m, 1, 4) ELSE '' END AS \"Месяц\", coalesce(pk.n, 0) AS \"Фраз на пике\"\nFROM mon LEFT JOIN pk USING (m) ORDER BY m",
+          "queryText": "WITH RECURSIVE last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\nr AS (SELECT s.date, row_number() OVER (PARTITION BY s.batch_id ORDER BY s.value DESC, s.date DESC) AS i\n  FROM series s JOIN last l ON l.id = s.batch_id WHERE s.value > 0),\npk AS (SELECT strftime('%Y-%m', date) AS m, count(*) AS n FROM r WHERE i = 1 GROUP BY 1),\nw AS (SELECT min(date) AS a, max(date) AS z FROM series WHERE batch_id = (SELECT max(id) FROM batch)),\nmon(m) AS (SELECT strftime('%Y-%m', a) FROM w\n  UNION ALL SELECT strftime('%Y-%m', date(m || '-01', '+1 month')) FROM mon, w WHERE m < strftime('%Y-%m', w.z))\nSELECT CASE strftime('%m', m || '-01') WHEN '01' THEN 'янв' WHEN '02' THEN 'фев' WHEN '03' THEN 'мар' WHEN '04' THEN 'апр' WHEN '05' THEN 'май' WHEN '06' THEN 'июн' WHEN '07' THEN 'июл' WHEN '08' THEN 'авг' WHEN '09' THEN 'сен' WHEN '10' THEN 'окт' WHEN '11' THEN 'ноя' WHEN '12' THEN 'дек' END || CASE WHEN m = (SELECT min(m) FROM mon) OR substr(m, 6) = '01'\n    THEN ' ' || substr(m, 3, 2) ELSE '' END AS \"Месяц\", coalesce(pk.n, 0) AS \"Фраз на пике\"\nFROM mon LEFT JOIN pk USING (m) ORDER BY m",
+          "rawQueryText": "WITH RECURSIVE last AS (SELECT term, max(id) AS id FROM batch GROUP BY term),\nr AS (SELECT s.date, row_number() OVER (PARTITION BY s.batch_id ORDER BY s.value DESC, s.date DESC) AS i\n  FROM series s JOIN last l ON l.id = s.batch_id WHERE s.value > 0),\npk AS (SELECT strftime('%Y-%m', date) AS m, count(*) AS n FROM r WHERE i = 1 GROUP BY 1),\nw AS (SELECT min(date) AS a, max(date) AS z FROM series WHERE batch_id = (SELECT max(id) FROM batch)),\nmon(m) AS (SELECT strftime('%Y-%m', a) FROM w\n  UNION ALL SELECT strftime('%Y-%m', date(m || '-01', '+1 month')) FROM mon, w WHERE m < strftime('%Y-%m', w.z))\nSELECT CASE strftime('%m', m || '-01') WHEN '01' THEN 'янв' WHEN '02' THEN 'фев' WHEN '03' THEN 'мар' WHEN '04' THEN 'апр' WHEN '05' THEN 'май' WHEN '06' THEN 'июн' WHEN '07' THEN 'июл' WHEN '08' THEN 'авг' WHEN '09' THEN 'сен' WHEN '10' THEN 'окт' WHEN '11' THEN 'ноя' WHEN '12' THEN 'дек' END || CASE WHEN m = (SELECT min(m) FROM mon) OR substr(m, 6) = '01'\n    THEN ' ' || substr(m, 3, 2) ELSE '' END AS \"Месяц\", coalesce(pk.n, 0) AS \"Фраз на пике\"\nFROM mon LEFT JOIN pk USING (m) ORDER BY m",
           "queryType": "table",
           "timeColumns": []
         }
@@ -1261,6 +1357,36 @@
               {
                 "id": "decimals",
                 "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Фраза"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Пришла от"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
               }
             ]
           }
