@@ -3,8 +3,8 @@
 import functools
 import json
 
-from boards import (collection, collectors, databases, fiverr, freelancehunt, now, phone, trends, trends_branches,
-                    trends_finds, upwork)
+from boards import (collection, collectors, databases, fiverr, freelancehunt, now, phone, public, trends,
+                    trends_branches, trends_finds, upwork, visits)
 from boards.nav import PHONE_TABS, TABS
 from boards.platforms import PLATFORMS
 
@@ -20,15 +20,19 @@ BUILDERS = {  # uid -> the function that builds the dashboard
     "fiverr-db": fiverr.page,
     "upwork-db": upwork.page,
     "fh-db": freelancehunt.page,
+    "visits": visits.page,
     "m-now": phone.now_page,
     **{f"m-{p['id']}": functools.partial(phone.platform_page, p) for p in PLATFORMS},
     "m-trends": phone.trends_page,
+    "m-visits": functools.partial(visits.page, "m-visits"),
+    **public.BUILDERS,
 }
 
 
 def dashboards():
-    """{uid: dashboard} in tab order, the phone pages last. Every tab has a page and every page a tab, under the same uid."""
-    uids = [tab.uid for tab in TABS + PHONE_TABS]
+    """{uid: dashboard} in tab order, then the phone pages, then the pages for the internet. Every tab has a page
+    and every page a tab, under the same uid."""
+    uids = [tab.uid for tab in [*TABS, *PHONE_TABS, *public.PAGES]]
     if set(uids) != set(BUILDERS):
         raise ValueError(f"tabs and pages differ: {sorted(set(uids) ^ set(BUILDERS))}")
     out = {uid: BUILDERS[uid]() for uid in uids}

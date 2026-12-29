@@ -111,6 +111,12 @@
       "url": "/d/fh-db?kiosk"
     },
     {
+      "title": "Гости",
+      "tooltip": "Кто открывал публичные страницы: время, IP, страница",
+      "type": "link",
+      "url": "/d/visits?kiosk"
+    },
+    {
       "title": "Логи",
       "tooltip": "Logs Drilldown",
       "type": "link",
@@ -132,7 +138,7 @@
       "icon": "dashboard"
     },
     {
-      "title": "Телефон",
+      "title": "Моб.",
       "tooltip": "Страницы для телефона",
       "type": "link",
       "url": "/d/m-now?kiosk"

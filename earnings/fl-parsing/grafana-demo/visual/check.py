@@ -1,4 +1,4 @@
-"""Visual checks of the pages (D-072, D-073): the real Grafana 13.3.1 with invented data in a real browser.
+"""Visual checks of the pages (D-072, D-073, D-074): the real Grafana 13.3.1 with invented data in a real browser.
 
     pip install -r visual/requirements.txt && playwright install chromium
     python -X utf8 -B visual/check.py [--out DIR] [--pages now,m-now] [--before origin/main]
@@ -10,6 +10,8 @@ at two phone sizes (the pages of PHONE_TABS) or three PC sizes, with its collaps
 - no table that hides columns behind its edge and no cut text, but for the columns of CUT_OK on the PC pages;
 - no texts over each other; readable text by axe-core (WCAG AA contrast) in the panels;
 - on a phone the first panel near the top, on the PC the links in one strip from 1536 px (D-063).
+The pages for the internet (public-*) are opened through the proxy the PC runs, at the phone and the PC sizes, and
+the proxy is asked for what a guest must not get (visual/door.py).
 
 --before REF also takes the pages that differ from REF as they were there and joins the pictures: before on the
 left, after on the right (before-after-*.png).
@@ -39,7 +41,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import data  # noqa: E402
+import door  # noqa: E402
 from boards.nav import LINKS, PHONE_TABS  # noqa: E402
+from boards.public import PAGES as PUBLIC_PAGES  # noqa: E402
 
 DOWNLOAD = json.loads((ROOT / "DOWNLOAD.json").read_text(encoding="utf-8"))
 IMAGE = ("grafana/grafana:" + DOWNLOAD["grafana"]["version"]
@@ -47,10 +51,11 @@ IMAGE = ("grafana/grafana:" + DOWNLOAD["grafana"]["version"]
 URL = "http://127.0.0.1:8890"
 CONTAINER = "grafana-visual-check"
 PHONE_PAGES = [tab.uid for tab in PHONE_TABS]
+PUBLIC = {page.uid: door.URL + page.path for page in PUBLIC_PAGES}
 PHONES = ((360, 800), (412, 915))
 PCS = ((1280, 720), (1536, 830), (1920, 1080))  # a laptop; the owner's screen (1920 px at 125 %); a big window
 STRIP_FROM = 1536
-FIRST_PANEL_Y = 120  # px on a phone: «Период» and the links in two lines above it
+FIRST_PANEL_Y = 150  # px on a phone: «Период» and the links above it, in two lines at 412 px and three at 360
 WORKERS = 4
 
 # Columns of the PC tables whose value may be cut: names, titles, addresses, whose beginning still says something
@@ -137,21 +142,25 @@ def site(folder, dashboards):
     for part in ("dashboards", "datasources"):
         shutil.copytree(ROOT / "provisioning" / part, folder / "site/provisioning" / part)
     shutil.copy(ROOT / "grafana.ini", folder / "site")
-    sources = folder / "site/provisioning/datasources/sqlite.yaml"
-    lines = sources.read_text(encoding="utf-8").splitlines()
-    lines = [f"      path: /db/{line.rsplit('/', 1)[1]}" if line.startswith("      path: ") else line for line in lines]
-    sources.write_text("\n".join(lines), encoding="utf-8")
     (folder / "site/dashboards").mkdir()  # the pages are mounted here
     (folder / "db").mkdir()
     data.databases(folder / "db")
+    # The databases stand where the sources look for them: D:/... is a folder beside Grafana here. So the pages carry
+    # the paths of the PC, and door.py sees whether a guest gets them.
+    for line in (ROOT / "provisioning/datasources/sqlite.yaml").read_text(encoding="utf-8").splitlines():
+        if line.startswith("      path: "):
+            place = folder / "site" / line.split(": ", 1)[1]
+            place.parent.mkdir(parents=True, exist_ok=True)
+            (folder / "db" / place.name).rename(place)
     return ["--volume", f"{folder}/site:/site", "--volume", f"{dashboards}:/site/dashboards:ro",
-            "--volume", f"{folder}/plugins:/plugins:ro", "--volume", f"{folder}/db:/db"]
+            "--volume", f"{folder}/plugins:/plugins:ro"]
 
 
 def start(volumes):
     subprocess.run(["docker", "run", "--detach", "--rm", "--name", CONTAINER, "--network", "host", *volumes,
                     "--workdir", "/site", "--entrypoint", "grafana", IMAGE,
                     "server", "--homepath", "/usr/share/grafana", "--config", "/site/grafana.ini",
+                    "cfg:security.admin_password=visual-check",  # publish.py switches the public pages on
                     "cfg:paths.data=/tmp/data", "cfg:paths.logs=/tmp/logs", "cfg:paths.plugins=/plugins",
                     "cfg:paths.provisioning=/site/provisioning"], check=True, stdout=subprocess.DEVNULL)
     for _ in range(90):
@@ -197,12 +206,12 @@ def visit(browser, dashboards, uid, size, picture):
     window is as tall as the page: Grafana draws only the panels in view."""
     board = json.loads((dashboards / f"{uid}.json").read_text(encoding="utf-8"))
     panels = list(flat(board["panels"]))
-    phone = {"device_scale_factor": 2, "is_mobile": True, "has_touch": True} if uid in PHONE_PAGES else {}
+    phone = {"device_scale_factor": 2, "is_mobile": True, "has_touch": True} if size in PHONES else {}
     height = sum(p["gridPos"]["h"] for p in panels) * 38 + 400
     context = browser.new_context(viewport={"width": size[0], "height": height}, locale="ru-RU",
                                   timezone_id="Europe/Kyiv", **phone)
     page = context.new_page()
-    page.goto(f"{URL}/d/{uid}?kiosk")
+    page.goto(PUBLIC.get(uid, f"{URL}/d/{uid}?kiosk"))
     for row in (p["title"] for p in board["panels"] if p.get("collapsed")):
         page.get_by_text(row, exact=True).click()
         page.wait_for_timeout(300)
@@ -224,7 +233,7 @@ def check_page(uid, size, out):
     """The problems of one page at one size, as texts."""
     from axe_playwright_python.sync_playwright import Axe
     from playwright.sync_api import sync_playwright
-    phone = uid in PHONE_PAGES
+    phone, public = size in PHONES, uid in PUBLIC
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("VISUAL_CHROMIUM"))
         context, page, panels, seen = visit(browser, ROOT / "dashboards", uid, size, out / f"{uid}-{size[0]}.png")
@@ -240,7 +249,7 @@ def check_page(uid, size, out):
             found.append(f"{seen['grids']} tables found for {tables} on the page: the check no longer sees them")
         if phone and (seen["firstY"] is None or seen["firstY"] > FIRST_PANEL_Y):
             found.append(f"the first panel starts at {seen['firstY']} px")
-        if not phone and size[0] >= STRIP_FROM:
+        if not phone and not public and size[0] >= STRIP_FROM:
             lines = page.evaluate(LINK_LINES, [link["title"] for link in LINKS])
             if lines != 1:
                 found.append(f"the links take {lines} lines")
@@ -303,6 +312,10 @@ def pages_at(ref, folder):
     return changed
 
 
+def sizes(uid):
+    return PHONES + PCS if uid in PUBLIC else PHONES if uid in PHONE_PAGES else PCS
+
+
 def report(problems):
     for where, found in problems.items():
         print(("ERR " if found else "ok  ") + where)
@@ -346,10 +359,14 @@ def main(argv=None):
                     done = [pool.submit(take, old, uid, size, out / f"before-{uid}.png") for uid, size in shots]
                     for one in done:
                         one.result()
-        with contextlib.nullcontext() if args.running else grafana(ROOT / "dashboards"):
+        public = set(uids) & set(PUBLIC)
+        with (contextlib.nullcontext() if args.running else grafana(ROOT / "dashboards"),
+              door.door() if public else contextlib.nullcontext() as log):
             checks = {f"{uid} {size[0]}×{size[1]}": pool.submit(check_page, uid, size, out)
-                      for uid in uids for size in (PHONES if uid in PHONE_PAGES else PCS)}
+                      for uid in uids for size in sizes(uid)}
             problems = {where: check.result() for where, check in checks.items()}
+            if public:
+                problems["the proxy of the public pages"] = door.problems(log)
         for uid, size in shots:
             before = out / f"before-{uid}.png"
             join(before, out / f"{uid}-{size[0]}.png", out / f"before-after-{uid}.png")

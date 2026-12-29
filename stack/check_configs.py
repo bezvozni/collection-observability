@@ -1,7 +1,7 @@
 """Checks the pinned images and lets each of them validate its own inline config (D-036).
 
 Run after editing stack/compose.yaml: python -X utf8 -B stack/check_configs.py
-Needs the four images already pulled. Starts only throwaway containers without network
+Needs the images already pulled. Starts only throwaway containers without network
 (`docker run --rm --network none`); the stack itself is not touched.
 """
 import json
@@ -19,6 +19,7 @@ CHECKS = {
                    ["check", "config", "/etc/prometheus/prometheus.yml"]),
     "tempo": ("tempo.yaml", "/etc/tempo/config.yaml", None,
               ["-target=all", "-config.file=/etc/tempo/config.yaml", "-config.verify=true"]),
+    "door": ("nginx.conf", "/etc/nginx/nginx.conf", "nginx", ["-t"]),
 }
 
 
@@ -44,8 +45,9 @@ def main():
                 failures += 1
                 continue
             path = Path(folder) / name
-            path.write_text(config["configs"][service]["content"], encoding="utf-8", newline="\n")
+            path.write_text(config["configs"][service]["content"].replace("$$", "$"), encoding="utf-8", newline="\n")
             command = ["docker", "run", "--rm", "--network", "none", "-v", f"{path}:{target}:ro"]
+            command += ["--add-host", "alloy:127.0.0.1", "--add-host", "host.docker.internal:127.0.0.1"]
             command += ["--entrypoint", entrypoint] if entrypoint else []
             checked = run(*command, image, *arguments)
             output = (checked.stdout + checked.stderr).strip().splitlines()

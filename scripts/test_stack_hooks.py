@@ -50,12 +50,13 @@ class Restart(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(seen[0][:2] + seen[0][3:], ["docker", "compose", str(hooks.ROOT / hooks.COMPOSE),
                                                      "up", "-d", "--force-recreate"])
-        self.assertEqual([c[-1] for c in seen[1:]], ["stop", "start"])
-        self.assertTrue(all(c[-2] == str(hooks.ROOT / GRAFANA / "manage.py") for c in seen[1:]))
+        self.assertEqual([c[-1] for c in seen[1:3]], ["stop", "start"])
+        self.assertTrue(all(c[-2] == str(hooks.ROOT / GRAFANA / "manage.py") for c in seen[1:3]))
+        self.assertEqual([c[-1] for c in seen[3:]], [str(hooks.ROOT / GRAFANA / "publish.py")])
 
     def test_plain_up_when_nothing_of_the_stack_changed(self):
         code, seen = self.ran("a", "b", ["README.md"])
-        self.assertEqual((code, len(seen)), (0, 1))
+        self.assertEqual((code, len(seen)), (0, 2))  # and the public pages, which a new Grafana does not have
         self.assertNotIn("--force-recreate", seen[0])
         self.assertEqual(seen[0][-2:], ["up", "-d"])
 
@@ -114,7 +115,7 @@ class Health(unittest.TestCase):
         self.assertFalse(hooks.probe("alloy", url, timeout=2)["ok"])
 
     def test_health_watches_the_whole_stack(self):
-        self.assertEqual(set(hooks.SERVICES), {"grafana", "loki", "prometheus", "tempo", "alloy"})
+        self.assertEqual(set(hooks.SERVICES), {"grafana", "loki", "prometheus", "tempo", "alloy", "door"})
         self.assertTrue(all(url.startswith("http://127.0.0.1:") for url in hooks.SERVICES.values()))
 
 

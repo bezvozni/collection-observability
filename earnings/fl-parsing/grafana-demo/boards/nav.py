@@ -26,6 +26,7 @@ TABS = [
     Tab("fiverr-db", "База Fiverr"),
     Tab("upwork-db", "База Upwork"),
     Tab("fh-db", "База FH"),
+    Tab("visits", "Гости", "Кто открывал публичные страницы: время, IP, страница"),
 ]
 
 # The phone has pages of its own (D-072): one column, few links, what the owner looks at from a phone. They are
@@ -36,9 +37,10 @@ PHONE_TABS = [
     Tab("m-freelancehunt", "FH"),
     Tab("m-trends", "Trends"),
     Tab("m-fiverr", "Fiverr"),
+    Tab("m-visits", "Гости", "Кто открывал публичные страницы: время, IP, страница"),
 ]
 PC_PAGE = {"m-now": "now", "m-upwork": "collector-upwork", "m-freelancehunt": "collector-freelancehunt",
-           "m-trends": "trends-db", "m-fiverr": "collector-fiverr"}
+           "m-trends": "trends-db", "m-fiverr": "collector-fiverr", "m-visits": "visits"}
 
 
 def page_link(tab):
@@ -59,7 +61,7 @@ LINKS = [
      "url": "/a/grafana-metricsdrilldown-app/drilldown", "icon": "bolt"},
     {"title": "Трассы", "tooltip": "Traces Drilldown", "type": "link", "url": "/a/grafana-exploretraces-app/explore",
      "icon": "dashboard"},
-    {"title": "Телефон", "tooltip": "Страницы для телефона", "type": "link", "url": "/d/m-now?kiosk"},
+    {"title": "Моб.", "tooltip": "Страницы для телефона", "type": "link", "url": "/d/m-now?kiosk"},
 ]
 
 

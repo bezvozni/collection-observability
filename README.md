@@ -1,7 +1,7 @@
 # Наблюдение за сбором данных
 
 [![Тесты](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml/badge.svg)](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml)
-[![ADR: 73](https://img.shields.io/badge/ADR-73-blue)](coordination/DECISIONS.md)
+[![ADR: 74](https://img.shields.io/badge/ADR-74-blue)](coordination/DECISIONS.md)
 
 Показывает пользователю, что делает сбор данных проекта заработка: сборщики площадок Fiverr, Upwork,
 Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows: код в
@@ -11,7 +11,7 @@ Freelancehunt и Google Trends, их базы и шлюз запросов. Ра
 
 - [Grafana](earnings/fl-parsing/grafana-demo/README.md) :8890 — единственный интерфейс наблюдения.
   Главная «Сейчас»: по колонке на площадку — события сборщиков, их работники и что пишется в базу,
-  раз в 5 с (D-040). Для телефона — свои страницы, `/d/m-now?kiosk` (D-072). «Сбор»: идёт ли сбор по
+  раз в 5 с (D-040). Для телефона — свои страницы, `/d/m-now?kiosk` (D-072). Для интернета — публичные страницы только для просмотра и журнал «Гости» (D-074). «Сбор»: идёт ли сбор по
   базам площадок и алерты (D-034). «Базы»: новые и изменённые записи. Logs и Metrics Drilldown показывают всю телеметрию стека по сервисам (D-038).
 - [Стек телеметрии](stack/README.md) Alloy + Loki + Prometheus в Docker (проект compose `telemetry`),
   OTLP на `127.0.0.1:4318` (D-036).
@@ -45,7 +45,7 @@ python -X utf8 -B earnings/fl-parsing/grafana-demo/verify.py
 кроме verify.py, при каждом пуше гоняет GitHub Actions (`.github/workflows/tests.yml`, Windows) — значок
 «Тесты». Значок ADR — число записей в `coordination/DECISIONS.md`; test_readme.py следит, чтобы оно
 совпадало: добавив решение, увеличить число в значке. Все страницы, для ПК и для телефона, там же проверяет настоящий
-браузер (`visual/check.py`, Linux и Docker, D-072, D-073); снимки экрана, у изменённых страниц «было — стало», —
+браузер (`visual/check.py`, Linux и Docker, D-072, D-073, D-074); снимки экрана, у изменённых страниц «было — стало», —
 в артефакте `screenshots` запуска.
 
 ## История и восстановление

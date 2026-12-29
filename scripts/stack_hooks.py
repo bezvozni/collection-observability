@@ -4,14 +4,14 @@ deploy.py runs them in the run copy D:/coding-agents/collection-observability.ru
 DEPLOY_PREVIOUS set (scripts/deploy.example.json):
 
     python -X utf8 -B scripts/stack_hooks.py check    # install: generated files and offline tests of this commit
-    python -X utf8 -B scripts/stack_hooks.py restart  # restart: the Docker stack and Grafana
-    python -X utf8 -B scripts/stack_hooks.py health   # health: Grafana, Loki, Prometheus, Tempo, Alloy
+    python -X utf8 -B scripts/stack_hooks.py restart  # restart: the Docker stack, Grafana, the public pages
+    python -X utf8 -B scripts/stack_hooks.py health   # health: Grafana, Loki, Prometheus, Tempo, Alloy, door
 
 restart always runs `docker compose up -d`: it starts what is missing and changes nothing else. Compose
 does not see a change of an inline config (stack/README.md), so the stack is recreated with
 --force-recreate when stack/compose.yaml changed between the two commits. Grafana is restarted
 (manage.py stop, then start) when grafana.ini, provisioning/ or manage.py changed; dashboards are files it
-rereads every 10 s. Deploying the commit that already runs (DEPLOY_SHA == DEPLOY_PREVIOUS, also the first
+rereads every 10 s. Then publish.py switches the public pages on (D-074). Deploying the commit that already runs (DEPLOY_SHA == DEPLOY_PREVIOUS, also the first
 deploy into a new run copy) is the explicit restart: both are recreated, so the containers and Grafana
 then run from this copy. Data stays in the Docker volumes and outside the copy.
 """
@@ -38,6 +38,8 @@ SERVICES = {
     "prometheus": "http://127.0.0.1:9090/-/ready",
     "tempo": "http://127.0.0.1:3200/ready",
     "alloy": "http://127.0.0.1:12345/-/ready",
+    # Through nginx to Grafana, as a guest: the proxy works and the pages are switched on (D-074).
+    "door": "http://127.0.0.1:8891/api/public/dashboards/00000000000000000000000000000001",
 }
 
 # The offline checks CI runs (.github/workflows/tests.yml), on this PC's Python, before anything restarts.
@@ -82,7 +84,7 @@ def commands(steps: dict) -> list[list]:
         manage = ROOT / GRAFANA / "manage.py"
         out += [[sys.executable, "-X", "utf8", "-B", manage, "stop"],
                 [sys.executable, "-X", "utf8", "-B", manage, "start"]]
-    return out
+    return out + [[sys.executable, "-X", "utf8", "-B", ROOT / GRAFANA / "publish.py"]]
 
 
 def restart(env=os.environ) -> int:
@@ -110,6 +112,8 @@ def probe(name: str, url: str, timeout: float = 5) -> dict:
             ok = json.loads(body).get("database") == "ok"
         except ValueError:
             ok = False
+    elif name == "door":
+        ok = '"dashboard"' in body
     else:
         ok = "ready" in body.lower()
     return {"ok": status == 200 and ok, "status": status}

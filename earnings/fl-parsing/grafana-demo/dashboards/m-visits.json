@@ -1,0 +1,347 @@
+{
+  "uid": "m-visits",
+  "title": "Гости",
+  "description": "Кто открывал публичные страницы: время, IP, страница (D-074).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "period",
+        "label": "Период",
+        "query": "1 ч : 1h,6 ч : 6h,12 ч : 12h,сутки : 24h,неделя : 7d",
+        "current": {
+          "text": "неделя",
+          "value": "7d"
+        },
+        "options": [
+          {
+            "text": "1 ч",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6 ч",
+            "value": "6h",
+            "selected": false
+          },
+          {
+            "text": "12 ч",
+            "value": "12h",
+            "selected": false
+          },
+          {
+            "text": "сутки",
+            "value": "24h",
+            "selected": false
+          },
+          {
+            "text": "неделя",
+            "value": "7d",
+            "selected": true
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Всё",
+      "tooltip": "Главное: идёт ли сбор, капчи, свежие заказы",
+      "type": "link",
+      "url": "/d/m-now?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "type": "link",
+      "url": "/d/m-upwork?kiosk"
+    },
+    {
+      "title": "FH",
+      "type": "link",
+      "url": "/d/m-freelancehunt?kiosk"
+    },
+    {
+      "title": "Trends",
+      "type": "link",
+      "url": "/d/m-trends?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "type": "link",
+      "url": "/d/m-fiverr?kiosk"
+    },
+    {
+      "title": "ПК",
+      "tooltip": "Полная страница для большого экрана",
+      "type": "link",
+      "url": "/d/visits?kiosk"
+    }
+  ],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Сколько заходили",
+      "description": "Открытия страниц и разные адреса за выбранный период. Один человек с телефона и с ПК — два адреса; адрес телефона в мобильной сети меняется сам.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({service_name=\"door\"} | json | page != \"\" | status < 400 [$__range])) or vector(0)",
+          "queryType": "instant",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "count(sum by (ip) (count_over_time({service_name=\"door\"} | json | page != \"\" | status < 400 [$__range]))) or vector(0)",
+          "queryType": "instant",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({service_name=\"door\"} | json | page = \"\" or status >= 400 [$__range])) or vector(0)",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "открытий"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "адресов"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "отказов"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 24
+        }
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "logs",
+      "title": "Кто заходил",
+      "description": "Каждое открытие публичной страницы, свежие сверху: время, IP-адрес, страница, устройство. Нажатие на строку показывает браузер целиком. Хранится 90 дней.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"door\"} | json | page != \"\" | status < 400 | line_format `{{.ip}} · {{.page}} · {{ if contains \"iPhone\" .agent }}iPhone{{ else if contains \"iPad\" .agent }}iPad{{ else if contains \"Android\" .agent }}Android{{ else if contains \"Windows\" .agent }}Windows{{ else if contains \"Macintosh\" .agent }}Mac{{ else if contains \"Linux\" .agent }}Linux{{ else }}{{ trunc 60 .agent }}{{ end }}`",
+          "queryType": "range",
+          "maxLines": 500,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "никого не было"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "showLabels": false,
+        "showCommonLabels": false,
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "enableInfiniteScrolling": false,
+        "showControls": false,
+        "fontSize": "default",
+        "syntaxHighlighting": false
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 16
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "logs",
+      "title": "Кому отказано",
+      "description": "Запросы к адресам, которых на публичном сайте нет. Обычно это роботы, которые перебирают весь интернет: наружу ничего, кроме публичных страниц, не выходит.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"door\"} | json | page = \"\" or status >= 400 | line_format `{{.ip}} · {{.path}} · {{ if contains \"iPhone\" .agent }}iPhone{{ else if contains \"iPad\" .agent }}iPad{{ else if contains \"Android\" .agent }}Android{{ else if contains \"Windows\" .agent }}Windows{{ else if contains \"Macintosh\" .agent }}Mac{{ else if contains \"Linux\" .agent }}Linux{{ else }}{{ trunc 60 .agent }}{{ end }}`",
+          "queryType": "range",
+          "maxLines": 500,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "никого не было"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "showLabels": false,
+        "showCommonLabels": false,
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "enableInfiniteScrolling": false,
+        "showControls": false,
+        "fontSize": "default",
+        "syntaxHighlighting": false
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 10
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    }
+  ]
+}
