@@ -9,12 +9,15 @@ Freelancehunt и Google Trends, их базы и шлюз запросов. Ра
 вне кода, в `D:/coding-agents/collection-observability.data` ([D-069](coordination/DECISIONS.md#d-069)).
 Лицензия — [MIT](LICENSE).
 
+Агенту: сначала [AGENTS.md](AGENTS.md), затем точка продолжения [coordination/NEXT.md](coordination/NEXT.md) — где
+что на ПК, как проверить и выкатить, грабли; открытая работа — [issues](https://github.com/bezvozni/collection-observability/issues).
+
 - [Grafana](earnings/fl-parsing/grafana-demo/README.md) :8890 — единственный интерфейс наблюдения.
   Главная «Сейчас»: по колонке на площадку — события сборщиков, их работники и что пишется в базу,
   раз в 5 с (D-040). Для телефона — свои страницы, `/d/m-now?kiosk` (D-072). Для интернета — публичные страницы только для просмотра и журнал «Гости» (D-074). «Сбор»: идёт ли сбор по
   базам площадок и алерты (D-034). «Базы»: новые и изменённые записи. Logs и Metrics Drilldown показывают всю телеметрию стека по сервисам (D-038).
-- [Стек телеметрии](stack/README.md) Alloy + Loki + Prometheus в Docker (проект compose `telemetry`),
-  OTLP на `127.0.0.1:4318` (D-036).
+- [Стек телеметрии](stack/README.md) Alloy + Loki + Prometheus + Tempo в Docker (проект Compose
+  `collection-observability`, D-070), OTLP на `127.0.0.1:4318` (D-036, D-046).
 - [Навык telemetry](skills/telemetry/SKILL.md): как телеметрировать свою программу на OpenTelemetry —
   трассы, метрики, логи и проверка в стеке; копии в `~/.claude/skills` и `~/.codex/skills` (D-041).
 - [Карта страниц Grafana](DASHBOARDS.md): обзор, шлюз (статус, запросы, капча, маршруты, модели),
