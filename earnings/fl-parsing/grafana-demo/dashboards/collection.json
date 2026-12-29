@@ -1311,8 +1311,8 @@
                     "value": "Вакансия"
                   },
                   {
-                    "id": "custom.width",
-                    "value": 420
+                    "id": "custom.minWidth",
+                    "value": 120
                   },
                   {
                     "id": "links",
@@ -1346,11 +1346,15 @@
                 "properties": [
                   {
                     "id": "displayName",
-                    "value": "Впервые сохранена"
+                    "value": "Сохранена"
                   },
                   {
                     "id": "unit",
-                    "value": "dateTimeAsLocal"
+                    "value": "time:DD.MM HH:mm"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 112
                   }
                 ]
               },
@@ -1366,7 +1370,11 @@
                   },
                   {
                     "id": "unit",
-                    "value": "dateTimeFromNow"
+                    "value": "time:DD.MM HH:mm"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 136
                   }
                 ]
               },
@@ -1378,11 +1386,15 @@
                 "properties": [
                   {
                     "id": "displayName",
-                    "value": "$ (фикс / до в час)"
+                    "value": "$ (в час — до)"
                   },
                   {
                     "id": "unit",
                     "value": "currencyUSD"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 136
                   },
                   {
                     "id": "custom.cellOptions",
@@ -1417,6 +1429,10 @@
                   {
                     "id": "displayName",
                     "value": "Оплата"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 108
                   },
                   {
                     "id": "custom.cellOptions",
@@ -1454,7 +1470,11 @@
                 "properties": [
                   {
                     "id": "displayName",
-                    "value": "Страна заказчика"
+                    "value": "Страна"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 125
                   }
                 ]
               },
@@ -1467,6 +1487,32 @@
                   {
                     "id": "displayName",
                     "value": "Доступна"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 100
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "available": {
+                            "text": "да",
+                            "index": 0
+                          },
+                          "no_longer_available": {
+                            "text": "снята",
+                            "index": 1
+                          },
+                          "private": {
+                            "text": "закрытая",
+                            "index": 2
+                          }
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -1474,19 +1520,13 @@
           },
           "options": {
             "showHeader": true,
-            "cellHeight": "sm",
-            "sortBy": [
-              {
-                "displayName": "Впервые сохранена",
-                "desc": true
-              }
-            ]
+            "cellHeight": "sm"
           },
           "id": 15,
           "gridPos": {
             "x": 0,
             "y": 53,
-            "w": 16,
+            "w": 17,
             "h": 11
           },
           "timeFrom": "$period",
@@ -1507,20 +1547,63 @@
                 "type": "frser-sqlite-datasource",
                 "uid": "upwork"
               },
-              "queryText": "SELECT CASE contract_type WHEN 'fixed' THEN 'фикс' WHEN 'hourly' THEN 'почасовая' ELSE 'не указан' END AS model, count(*) AS jobs FROM job_current GROUP BY 1 ORDER BY 2 DESC",
-              "rawQueryText": "SELECT CASE contract_type WHEN 'fixed' THEN 'фикс' WHEN 'hourly' THEN 'почасовая' ELSE 'не указан' END AS model, count(*) AS jobs FROM job_current GROUP BY 1 ORDER BY 2 DESC",
+              "queryText": "SELECT sum(contract_type = 'hourly') AS \"почасовая\", sum(contract_type = 'fixed') AS \"фикс\", sum(contract_type IS NULL) AS \"не указан\" FROM job_current",
+              "rawQueryText": "SELECT sum(contract_type = 'hourly') AS \"почасовая\", sum(contract_type = 'fixed') AS \"фикс\", sum(contract_type IS NULL) AS \"не указан\" FROM job_current",
               "queryType": "table",
               "timeColumns": []
             }
           ],
           "fieldConfig": {
             "defaults": {
-              "unit": "short",
-              "color": {
-                "mode": "palette-classic"
-              }
+              "unit": "short"
             },
-            "overrides": []
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "почасовая"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "purple"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "фикс"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "blue"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "не указан"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#8e8e8e"
+                    }
+                  }
+                ]
+              }
+            ]
           },
           "options": {
             "reduceOptions": {
@@ -1528,7 +1611,7 @@
                 "lastNotNull"
               ],
               "fields": "",
-              "values": true
+              "values": false
             },
             "pieType": "donut",
             "displayLabels": [
@@ -1549,9 +1632,9 @@
           },
           "id": 16,
           "gridPos": {
-            "x": 16,
+            "x": 17,
             "y": 53,
-            "w": 8,
+            "w": 7,
             "h": 11
           },
           "timeFrom": "$period",
@@ -1778,8 +1861,8 @@
                     "value": "Проект"
                   },
                   {
-                    "id": "custom.width",
-                    "value": 360
+                    "id": "custom.minWidth",
+                    "value": 120
                   },
                   {
                     "id": "links",
@@ -1813,11 +1896,15 @@
                 "properties": [
                   {
                     "id": "displayName",
-                    "value": "Впервые сохранён"
+                    "value": "Сохранён"
                   },
                   {
                     "id": "unit",
-                    "value": "dateTimeAsLocal"
+                    "value": "time:DD.MM HH:mm"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 112
                   }
                 ]
               },
@@ -1830,6 +1917,10 @@
                   {
                     "id": "displayName",
                     "value": "Ставок"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 84
                   },
                   {
                     "id": "custom.cellOptions",
@@ -1878,6 +1969,10 @@
                   {
                     "id": "displayName",
                     "value": "Бюджет"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 119
                   }
                 ]
               },
@@ -1890,6 +1985,10 @@
                   {
                     "id": "displayName",
                     "value": "Заказчик"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 134
                   }
                 ]
               }
@@ -2012,8 +2111,8 @@
                     "value": "Гиг"
                   },
                   {
-                    "id": "custom.width",
-                    "value": 380
+                    "id": "custom.minWidth",
+                    "value": 120
                   },
                   {
                     "id": "links",
@@ -2047,11 +2146,15 @@
                 "properties": [
                   {
                     "id": "displayName",
-                    "value": "Впервые сохранён"
+                    "value": "Сохранён"
                   },
                   {
                     "id": "unit",
-                    "value": "dateTimeAsLocal"
+                    "value": "time:DD.MM HH:mm"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 112
                   }
                 ]
               },
@@ -2064,6 +2167,10 @@
                   {
                     "id": "displayName",
                     "value": "Продавец"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 124
                   }
                 ]
               },
@@ -2076,6 +2183,10 @@
                   {
                     "id": "displayName",
                     "value": "Категория"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 144
                   }
                 ]
               },
@@ -2088,6 +2199,10 @@
                   {
                     "id": "displayName",
                     "value": "Отзывов"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 94
                   },
                   {
                     "id": "custom.cellOptions",

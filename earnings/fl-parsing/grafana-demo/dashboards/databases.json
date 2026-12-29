@@ -307,7 +307,7 @@
             "filterable": true,
             "inspect": true,
             "align": "auto",
-            "minWidth": 90,
+            "minWidth": 150,
             "cellOptions": {
               "type": "auto"
             }
@@ -374,12 +374,7 @@
         "showHeader": true,
         "cellHeight": "sm",
         "footer": {
-          "show": true,
-          "reducer": [
-            "count"
-          ],
-          "countRows": true,
-          "fields": ""
+          "show": false
         }
       },
       "id": 1,

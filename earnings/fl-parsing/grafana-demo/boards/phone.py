@@ -10,9 +10,9 @@ from boards.collection import db_verdict_sql
 from boards.grafana import (CLOCK_PX, LOKI, MIXED, PROMETHEUS, TIME_PX, Board, dashboard, ds, fit, fixed_color, named, panel,
                             target, value_colors)
 from boards.nav import phone_links
-from boards.otel import instant, kinded, logs_panel, series, service
+from boards.otel import instant, kinded, log_lines, series, service
 from boards.platforms import COLORS, PLATFORMS, STALL_MINUTES
-from boards.sql import NOW, duration_sql, rowid_first
+from boards.sql import NOW, duration_sql, rowid_first, when_sql
 from boards.trends_map import TRENDS
 
 WIDTH = 310  # px inside a table panel on a 360 px screen (measured), the narrowest phone the pages are made for
@@ -44,14 +44,6 @@ def worded(expr, label):
 def worded_sql(column):
     """The same for a title: HTML/CSS/React and module_for_shop get spaces to wrap at."""
     return f"replace(replace(replace({column}, ' / ', '/'), '/', ' / '), '_', ' ')"
-
-
-def when_sql(clock):
-    """The time of a record in the PC's time zone: the clock for today, the date (14.12) for an older one, so that
-    a feed that stopped does not look fresh."""
-    return ("CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') "
-            f"THEN strftime('{clock}', time, 'unixepoch', 'localtime') "
-            "ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\"")
 
 
 def table(title, description, targets, datasource, overrides, **extra):
@@ -211,17 +203,6 @@ def counts(p):
     return out
 
 
-def log(p):
-    """The collector's log of a day in a Logs panel: unlike a table it wraps a long address anywhere."""
-    table_ = logs_panel(p)
-    return panel("logs", "Важное за сутки", table_["description"], table_["targets"], LOKI,
-                 options={"showTime": True, "wrapLogMessage": True, "sortOrder": "Descending", "dedupStrategy": "none",
-                          "showLabels": False, "showCommonLabels": False, "enableLogDetails": False,
-                          "prettifyLogMessage": False, "enableInfiniteScrolling": False, "showControls": False,
-                          "fontSize": "small", "syntaxHighlighting": False},
-                 timeFrom=table_["timeFrom"], hideTimeOverride=True)
-
-
 def add(d, item, h):
     d.add(item, 24, h, newline=True)
 
@@ -247,7 +228,7 @@ def platform_page(p):
     add(d, solves_series(uid), 6)
     add(d, solves_table(uid), 7)
     add(d, failures_table(p), 8)
-    add(d, log(p), 8)
+    add(d, log_lines(p, "Важное за сутки"), 8)
     return dashboard(f"m-{uid}", p["title"], f"Телефон: сбор {p['title']} за выбранный период (D-072).", d, [], [],
                      RANGE, phone_links(f"m-{uid}"), period=True,
                      refresh="30s" if uid == "fiverr" else "10s")

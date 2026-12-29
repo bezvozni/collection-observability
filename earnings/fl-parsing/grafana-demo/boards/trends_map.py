@@ -60,6 +60,15 @@ TABLE_OPTIONS = {"showHeader": True, "cellHeight": "sm", "footer": {"show": Fals
 CLOSENESS = {"unit": "percentunit", "decimals": 0}
 
 
+def wrapped(name):
+    """A column of whole phrases: a long one takes a second line instead of being cut."""
+    return {"matcher": {"id": "byName", "options": name},
+            "properties": [{"id": "custom.cellOptions", "value": {"type": "auto", "wrapText": True}}]}
+
+
+CHANGE = "Конец года к началу"
+
+
 def sparkline_table(title, description, sql, labels, color):
     """Weekly series per phrase as one table row with a sparkline: partition by the label columns, then
     «time series to table»."""
@@ -67,7 +76,8 @@ def sparkline_table(title, description, sql, labels, color):
         "table", title, description, [target("A", TRENDS, sql)], TRENDS,
         defaults={**TABLE_DEFAULTS, "min": 0},
         overrides=[width("Интерес за год", 220, color={"mode": "fixed", "fixedColor": color},
-                         **{"custom.cellOptions": {"type": "sparkline", "hideValue": True}})],
+                         **{"custom.cellOptions": {"type": "sparkline", "hideValue": True}}),
+                   width(CHANGE, 150)],
         options=TABLE_OPTIONS,
         transformations=[
             {"id": "partitionByValues", "options": {"fields": list(labels), "keepFields": False,

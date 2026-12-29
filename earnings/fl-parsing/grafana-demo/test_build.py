@@ -21,7 +21,7 @@ from boards.nav import LINKS, PC_PAGE, PHONE_TABS, TABS  # noqa: E402
 from boards.now import DATABASE_PAGES  # noqa: E402
 from boards.platforms import PLATFORMS, journal  # noqa: E402
 from boards.site import render  # noqa: E402
-from boards.sql import NBSP, rowid_since  # noqa: E402
+from boards.sql import NBSP, dated, rowid_since, when_sql  # noqa: E402
 from boards.trends_map import TREND_DAY, daily  # noqa: E402
 import manage  # noqa: E402
 
@@ -245,14 +245,15 @@ class BuildTest(unittest.TestCase):
                 [target] = panel["targets"]
                 self.assertTrue(target["expr"].startswith(f'{{service_name="{service}"}}'))
                 self.assertEqual(panel["timeFrom"], "24h")
+                self.assertEqual(panel["type"], "logs")  # a third of the page: a long address must wrap (D-073)
             else:
                 # D-048: the same feed as the platform's database page, linked from the panel.
                 [target] = panel["targets"]
                 uid, title, feed = DATABASE_PAGES[PLATFORMS[column]["id"]]
-                self.assertEqual(target["queryText"], feed)
+                self.assertEqual(target["queryText"], dated(feed, "%H:%M:%S"))
                 self.assertEqual(panel["links"], [{"title": title, "url": f"/d/{uid}?kiosk"}])
                 page = rendered()[f"dashboards/{uid}.json"]
-                self.assertIn(feed, [t["queryText"] for p in all_panels(page) for t in p.get("targets", [])])
+                self.assertIn(dated(feed, "%H:%M:%S"), [t["queryText"] for p in all_panels(page) for t in p.get("targets", [])])
         self.assertTrue(sum(p["gridPos"]["h"] for p in board["panels"][::3]) <= 30)
 
     def assert_live_page(self, board, uid, title, source):
@@ -354,8 +355,8 @@ class BuildTest(unittest.TestCase):
     def test_columns_fit_their_table(self):
         # D-061, the user: only the needed columns, each as wide as its longest value or its header, and none
         # behind the right edge. The fixed widths and minimum widths of a table fit its inside at 1536 px in kiosk
-        # mode (measured: a panel 8 wide is 463 px inside, 10 wide 578, 12 wide 712, 14 wide 823); the one
-        # column without either (the title of a fresh-items table) counts Grafana's 150.
+        # mode (measured: a panel 8 wide is 463 px inside, 10 wide 578, 12 wide 712, 14 wide 823). The
+        # title of a table takes what is left, and its minimum width counts (D-073).
         inside = {8: 463, 10: 578, 12: 712, 14: 823}
         titles = ("страницы сейчас", "последние сбои", "что пишется в базу", "Что сборщик делает прямо сейчас",
                   "только что")
@@ -371,7 +372,7 @@ class BuildTest(unittest.TestCase):
                         continue
                     if "custom.width" in props or "custom.minWidth" in props:
                         widths[o["matcher"]["options"]] = props.get("custom.width", props.get("custom.minWidth"))
-                total = sum(widths.values()) + (150 if "только что" in p["title"] else 0)
+                total = sum(widths.values())
                 with self.subTest(f"{name}: {p['title']}"):
                     self.assertLessEqual(total, inside[p["gridPos"]["w"]], widths)
                 checked += 1
@@ -421,24 +422,25 @@ class BuildTest(unittest.TestCase):
                              ("module_for_shop", "module for shop"), ("Логотип", "Логотип")):
             self.assertEqual(db.execute(f"SELECT {phone.worded_sql('?')}", (title,)).fetchone()[0], shown)
 
-    def test_phone_records_of_other_days_show_the_date(self):
-        # On 27.12.2026 a gig of 14.12 showed only «20:53» and looked like today's (#29).
+    def test_records_of_other_days_show_the_date(self):
+        # On 27.12.2026 a gig of 14.12 showed only «20:53» and looked like today's (#29); on the PC too (D-073).
         import sqlite3
         import time
         db = sqlite3.connect(":memory:")
         now = int(time.time())
 
         def shown(at):
-            return db.execute(f"SELECT {phone.when_sql('%H:%M')} FROM (SELECT ? AS time)", (at,)).fetchone()[0]
+            return db.execute(f"SELECT {when_sql('%H:%M')} FROM (SELECT ? AS time)", (at,)).fetchone()[0]
 
         self.assertRegex(shown(now), r"^\d\d:\d\d$")
         old = now - 13 * 86400
         self.assertEqual(shown(old), time.strftime("%d.%m", time.localtime(old)))
-        for name in PHONE_BOARDS:
+        for name in BOARDS:
             for p in all_panels(rendered()[name]):
+                feed = "только что" in p["title"] or "прямо сейчас" in p["title"] or "что пишется" in p["title"]
                 for t in p.get("targets", ()) if p["type"] == "table" else ():
-                    if "SELECT time" in str(t.get("queryText", "")):
-                        self.assertIn('AS "Когда"', t["queryText"])
+                    if feed or (name in PHONE_BOARDS and "SELECT time" in str(t.get("queryText", ""))):
+                        self.assertIn('AS "Когда"', t["queryText"], f"{name}: {p['title']}")
 
     def test_no_coloured_cell_backgrounds(self):
         # axe-core: Grafana writes white text on a coloured cell, 2.1:1 on green where WCAG AA needs 4.5:1.
@@ -560,7 +562,7 @@ class BuildTest(unittest.TestCase):
         cooling = rows(trends_finds.change_sql("ASC"))                        # b is off the topic: skipped
         self.assertEqual((cooling[0][1:3], {r[1] for r in cooling}), (("a1", "ниже в 4,4 раза"), {"a", "a1"}))
         peaks = rows(trends_finds.PEAKS_SQL)                                  # ноябрь 2025 … декабрь 2026
-        self.assertEqual((len(peaks), peaks[0], peaks[2], peaks[-1]), (14, ("ноя 2025", 2), ("янв 2026", 0), ("дек", 1)))
+        self.assertEqual((len(peaks), peaks[0], peaks[2], peaks[-1]), (14, ("ноя 25", 2), ("янв 26", 0), ("дек", 1)))
         self.assertEqual(rows(trends_finds.BREAKOUTS_SQL), [("x", "a", 1)])
         self.assertEqual(rows(trends_finds.ODD_SQL), [("a2", "a", 0.4), ("b", "seed", 0.5)])  # latest decisions
         for sql in (trends_finds.RELATED_SQL, trends_finds.WORDS_SQL, trends_finds.TOP_SQL):

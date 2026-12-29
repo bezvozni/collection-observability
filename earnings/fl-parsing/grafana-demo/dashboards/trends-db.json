@@ -410,9 +410,9 @@
               },
               "placement": {
                 "left": 1.0,
-                "top": 7.84,
+                "top": 7.38,
                 "right": 88.0,
-                "bottom": 82.04,
+                "bottom": 83.88,
                 "rotation": 0
               }
             },
@@ -449,9 +449,9 @@
               },
               "placement": {
                 "left": 1.0,
-                "top": 18.42,
+                "top": 16.12,
                 "right": 88.0,
-                "bottom": 65.02,
+                "bottom": 69.62,
                 "rotation": 0
               }
             },
@@ -488,9 +488,9 @@
               },
               "placement": {
                 "left": 1.0,
-                "top": 35.44,
+                "top": 30.38,
                 "right": 88.0,
-                "bottom": 49.38,
+                "bottom": 48.92,
                 "rotation": 0
               }
             },
@@ -595,9 +595,9 @@
               },
               "placement": {
                 "left": 16.5,
-                "top": 7.84,
+                "top": 7.38,
                 "right": 67.5,
-                "bottom": 82.04,
+                "bottom": 83.88,
                 "rotation": 0
               }
             },
@@ -634,9 +634,9 @@
               },
               "placement": {
                 "left": 16.5,
-                "top": 18.42,
+                "top": 16.12,
                 "right": 67.5,
-                "bottom": 65.02,
+                "bottom": 69.62,
                 "rotation": 0
               }
             },
@@ -673,9 +673,9 @@
               },
               "placement": {
                 "left": 16.5,
-                "top": 35.44,
+                "top": 30.38,
                 "right": 67.5,
-                "bottom": 49.38,
+                "bottom": 48.92,
                 "rotation": 0
               }
             },
@@ -780,9 +780,9 @@
               },
               "placement": {
                 "left": 37.0,
-                "top": 7.84,
+                "top": 7.38,
                 "right": 47.0,
-                "bottom": 82.04,
+                "bottom": 83.88,
                 "rotation": 0
               }
             },
@@ -820,9 +820,9 @@
               },
               "placement": {
                 "left": 37.0,
-                "top": 18.42,
+                "top": 16.12,
                 "right": 47.0,
-                "bottom": 65.02,
+                "bottom": 69.62,
                 "rotation": 0
               }
             },
@@ -859,9 +859,9 @@
               },
               "placement": {
                 "left": 37.0,
-                "top": 35.44,
+                "top": 30.38,
                 "right": 47.0,
-                "bottom": 49.38,
+                "bottom": 48.92,
                 "rotation": 0
               }
             },
@@ -966,9 +966,9 @@
               },
               "placement": {
                 "left": 57.5,
-                "top": 7.84,
+                "top": 7.38,
                 "right": 26.5,
-                "bottom": 82.04,
+                "bottom": 83.88,
                 "rotation": 0
               }
             },
@@ -1005,9 +1005,9 @@
               },
               "placement": {
                 "left": 57.5,
-                "top": 18.42,
+                "top": 16.12,
                 "right": 26.5,
-                "bottom": 65.02,
+                "bottom": 69.62,
                 "rotation": 0
               }
             },
@@ -1044,9 +1044,9 @@
               },
               "placement": {
                 "left": 57.5,
-                "top": 35.44,
+                "top": 30.38,
                 "right": 26.5,
-                "bottom": 49.38,
+                "bottom": 48.92,
                 "rotation": 0
               }
             },
@@ -1151,9 +1151,9 @@
               },
               "placement": {
                 "left": 78.0,
-                "top": 7.84,
+                "top": 7.38,
                 "right": 1.0,
-                "bottom": 82.04,
+                "bottom": 83.88,
                 "rotation": 0
               }
             },
@@ -1375,9 +1375,9 @@
               },
               "placement": {
                 "left": 57.5,
-                "top": 63.36,
+                "top": 63.02,
                 "right": 1.0,
-                "bottom": 29.16,
+                "bottom": 30.52,
                 "rotation": 0
               }
             },
@@ -1414,9 +1414,9 @@
               },
               "placement": {
                 "left": 57.5,
-                "top": 71.18,
+                "top": 69.48,
                 "right": 1.0,
-                "bottom": 16.58,
+                "bottom": 19.98,
                 "rotation": 0
               }
             },
@@ -1453,9 +1453,9 @@
               },
               "placement": {
                 "left": 57.5,
-                "top": 83.76,
+                "top": 80.02,
                 "right": 1.0,
-                "bottom": 5.02,
+                "bottom": 4.68,
                 "rotation": 0
               }
             },
@@ -1527,7 +1527,7 @@
         "x": 0,
         "y": 7,
         "w": 24,
-        "h": 11
+        "h": 12
       },
       "timeFrom": "$period",
       "hideTimeOverride": true
@@ -1540,7 +1540,7 @@
       "id": 3,
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 19,
         "w": 24,
         "h": 1
       }
@@ -1680,7 +1680,7 @@
       "id": 4,
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 20,
         "w": 24,
         "h": 12
       },
@@ -1695,7 +1695,7 @@
       "id": 5,
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 32,
         "w": 24,
         "h": 1
       }
@@ -1803,7 +1803,7 @@
       "id": 6,
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 33,
         "w": 24,
         "h": 8
       },
@@ -1902,7 +1902,7 @@
       "id": 7,
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 41,
         "w": 16,
         "h": 6
       },
@@ -1957,7 +1957,7 @@
       "id": 8,
       "gridPos": {
         "x": 16,
-        "y": 40,
+        "y": 41,
         "w": 8,
         "h": 6
       },
@@ -2008,12 +2008,8 @@
                 },
                 "properties": [
                   {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": true
-                    }
+                    "id": "custom.hidden",
+                    "value": true
                   }
                 ]
               },
@@ -2053,7 +2049,7 @@
           "id": 10,
           "gridPos": {
             "x": 0,
-            "y": 47,
+            "y": 48,
             "w": 24,
             "h": 12
           },
@@ -2064,7 +2060,7 @@
       "id": 9,
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 47,
         "w": 24,
         "h": 1
       }

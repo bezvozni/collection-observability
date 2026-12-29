@@ -31,12 +31,14 @@ jobs:
         run: python -X utf8 -B -W error .github/unittest_annotate.py . test_readme.py
 
   visual:
-    # The phone pages in the real Grafana and a real browser, with invented data (D-072). Linux: Grafana runs in
-    # Docker. The screenshots of every run are its artifact.
+    # Every page in the real Grafana and a real browser, with invented data (D-072, D-073). Linux: Grafana runs in
+    # Docker. The screenshots of every run are its artifact; a page that differs from main also as before-after.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # --before reads the pages of origin/main
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
@@ -44,8 +46,8 @@ jobs:
         run: |
           pip install -r earnings/fl-parsing/grafana-demo/visual/requirements.txt
           playwright install --with-deps chromium
-      - name: Phone pages at 360 and 412 px, the PC strip at 1536 px
-        run: python -X utf8 -B earnings/fl-parsing/grafana-demo/visual/check.py --out visual-out
+      - name: Phone pages at 360 and 412 px, PC pages at 1280, 1536 and 1920 px
+        run: python -X utf8 -B earnings/fl-parsing/grafana-demo/visual/check.py --out visual-out --before origin/main
       - uses: actions/upload-artifact@v5
         if: always()
         with:

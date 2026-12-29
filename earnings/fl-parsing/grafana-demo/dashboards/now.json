@@ -1447,7 +1447,7 @@
         "x": 0,
         "y": 7,
         "w": 8,
-        "h": 4
+        "h": 5
       }
     },
     {
@@ -1732,7 +1732,7 @@
         "x": 8,
         "y": 7,
         "w": 8,
-        "h": 4
+        "h": 5
       }
     },
     {
@@ -2017,7 +2017,7 @@
         "x": 16,
         "y": 7,
         "w": 8,
-        "h": 4
+        "h": 5
       }
     },
     {
@@ -2035,8 +2035,8 @@
             "type": "frser-sqlite-datasource",
             "uid": "freelancehunt"
           },
-          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'проект', CASE WHEN NOT EXISTS (SELECT 1 FROM project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    v.title, coalesce(CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END || ' · ', 'бюджет не указан · ') || 'ставок: ' || (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = v.project_id), v.url\n    FROM project_version v ORDER BY v.version_id DESC LIMIT 12)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'страница проекта', CASE WHEN NOT EXISTS (SELECT 1 FROM project_page_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.project_id), 'просмотров: ' || coalesce(v.views, '?') || ' · ставок: ' || coalesce(v.bids_count, '?') || CASE WHEN v.bids_hidden_notice THEN ' (часть скрыта)' ELSE '' END, (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM project_page_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'ставка', CASE WHEN NOT EXISTS (SELECT 1 FROM bid_version o WHERE o.bid_id = v.bid_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.freelancer_login, '?') || coalesce(' · ' || CASE WHEN v.amount_cents IS NULL THEN NULL ELSE printf('%g', v.amount_cents / 100.0) || coalesce(' ' || v.currency, '') END, '') || coalesce(' · ' || v.days || ' дн.', ''), 'к проекту: ' || coalesce((SELECT p.title FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1), v.project_id), (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM bid_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'фрилансер', CASE WHEN NOT EXISTS (SELECT 1 FROM freelancer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, coalesce(v.availability || ' · ', '') || 'отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/freelancer/' || v.login || '.html'\n    FROM freelancer_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказчик', CASE WHEN NOT EXISTS (SELECT 1 FROM employer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, 'проектов: ' || coalesce(v.projects, '?') || ' · отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/employer/' || v.login || '.html'\n    FROM employer_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'работа', CASE WHEN NOT EXISTS (SELECT 1 FROM work_version o WHERE o.work_id = v.work_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.work_id), 'фрилансер ' || coalesce(v.freelancer_login, '?'), v.url\n    FROM work_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    CASE v.about WHEN 'employer' THEN 'о заказчике ' || v.employer_login ELSE 'о фрилансере ' || v.freelancer_login END || coalesce(' · ' || v.grade || '★', ''), substr(coalesce(v.comment, ''), 1, 100), CASE v.about WHEN 'employer' THEN 'https://freelancehunt.com/employer/' || v.employer_login || '.html' ELSE 'https://freelancehunt.com/freelancer/' || v.freelancer_login || '.html' END\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), 'читается раз в минуту', x.url\n    FROM queue x WHERE x.kind IN ('feed') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 2)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
-          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'проект', CASE WHEN NOT EXISTS (SELECT 1 FROM project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    v.title, coalesce(CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END || ' · ', 'бюджет не указан · ') || 'ставок: ' || (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = v.project_id), v.url\n    FROM project_version v ORDER BY v.version_id DESC LIMIT 12)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'страница проекта', CASE WHEN NOT EXISTS (SELECT 1 FROM project_page_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.project_id), 'просмотров: ' || coalesce(v.views, '?') || ' · ставок: ' || coalesce(v.bids_count, '?') || CASE WHEN v.bids_hidden_notice THEN ' (часть скрыта)' ELSE '' END, (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM project_page_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'ставка', CASE WHEN NOT EXISTS (SELECT 1 FROM bid_version o WHERE o.bid_id = v.bid_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.freelancer_login, '?') || coalesce(' · ' || CASE WHEN v.amount_cents IS NULL THEN NULL ELSE printf('%g', v.amount_cents / 100.0) || coalesce(' ' || v.currency, '') END, '') || coalesce(' · ' || v.days || ' дн.', ''), 'к проекту: ' || coalesce((SELECT p.title FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1), v.project_id), (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM bid_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'фрилансер', CASE WHEN NOT EXISTS (SELECT 1 FROM freelancer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, coalesce(v.availability || ' · ', '') || 'отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/freelancer/' || v.login || '.html'\n    FROM freelancer_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказчик', CASE WHEN NOT EXISTS (SELECT 1 FROM employer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, 'проектов: ' || coalesce(v.projects, '?') || ' · отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/employer/' || v.login || '.html'\n    FROM employer_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'работа', CASE WHEN NOT EXISTS (SELECT 1 FROM work_version o WHERE o.work_id = v.work_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.work_id), 'фрилансер ' || coalesce(v.freelancer_login, '?'), v.url\n    FROM work_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    CASE v.about WHEN 'employer' THEN 'о заказчике ' || v.employer_login ELSE 'о фрилансере ' || v.freelancer_login END || coalesce(' · ' || v.grade || '★', ''), substr(coalesce(v.comment, ''), 1, 100), CASE v.about WHEN 'employer' THEN 'https://freelancehunt.com/employer/' || v.employer_login || '.html' ELSE 'https://freelancehunt.com/freelancer/' || v.freelancer_login || '.html' END\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), 'читается раз в минуту', x.url\n    FROM queue x WHERE x.kind IN ('feed') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 2)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "queryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'проект', CASE WHEN NOT EXISTS (SELECT 1 FROM project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    v.title, coalesce(CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END || ' · ', 'бюджет не указан · ') || 'ставок: ' || (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = v.project_id), v.url\n    FROM project_version v ORDER BY v.version_id DESC LIMIT 12)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'страница проекта', CASE WHEN NOT EXISTS (SELECT 1 FROM project_page_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.project_id), 'просмотров: ' || coalesce(v.views, '?') || ' · ставок: ' || coalesce(v.bids_count, '?') || CASE WHEN v.bids_hidden_notice THEN ' (часть скрыта)' ELSE '' END, (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM project_page_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'ставка', CASE WHEN NOT EXISTS (SELECT 1 FROM bid_version o WHERE o.bid_id = v.bid_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.freelancer_login, '?') || coalesce(' · ' || CASE WHEN v.amount_cents IS NULL THEN NULL ELSE printf('%g', v.amount_cents / 100.0) || coalesce(' ' || v.currency, '') END, '') || coalesce(' · ' || v.days || ' дн.', ''), 'к проекту: ' || coalesce((SELECT p.title FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1), v.project_id), (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM bid_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'фрилансер', CASE WHEN NOT EXISTS (SELECT 1 FROM freelancer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, coalesce(v.availability || ' · ', '') || 'отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/freelancer/' || v.login || '.html'\n    FROM freelancer_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказчик', CASE WHEN NOT EXISTS (SELECT 1 FROM employer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, 'проектов: ' || coalesce(v.projects, '?') || ' · отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/employer/' || v.login || '.html'\n    FROM employer_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'работа', CASE WHEN NOT EXISTS (SELECT 1 FROM work_version o WHERE o.work_id = v.work_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.work_id), 'фрилансер ' || coalesce(v.freelancer_login, '?'), v.url\n    FROM work_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    CASE v.about WHEN 'employer' THEN 'о заказчике ' || v.employer_login ELSE 'о фрилансере ' || v.freelancer_login END || coalesce(' · ' || v.grade || '★', ''), substr(coalesce(v.comment, ''), 1, 100), CASE v.about WHEN 'employer' THEN 'https://freelancehunt.com/employer/' || v.employer_login || '.html' ELSE 'https://freelancehunt.com/freelancer/' || v.freelancer_login || '.html' END\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), 'читается раз в минуту', x.url\n    FROM queue x WHERE x.kind IN ('feed') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 2)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
+          "rawQueryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'проект', CASE WHEN NOT EXISTS (SELECT 1 FROM project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    v.title, coalesce(CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END || ' · ', 'бюджет не указан · ') || 'ставок: ' || (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = v.project_id), v.url\n    FROM project_version v ORDER BY v.version_id DESC LIMIT 12)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'страница проекта', CASE WHEN NOT EXISTS (SELECT 1 FROM project_page_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.project_id), 'просмотров: ' || coalesce(v.views, '?') || ' · ставок: ' || coalesce(v.bids_count, '?') || CASE WHEN v.bids_hidden_notice THEN ' (часть скрыта)' ELSE '' END, (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM project_page_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'ставка', CASE WHEN NOT EXISTS (SELECT 1 FROM bid_version o WHERE o.bid_id = v.bid_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.freelancer_login, '?') || coalesce(' · ' || CASE WHEN v.amount_cents IS NULL THEN NULL ELSE printf('%g', v.amount_cents / 100.0) || coalesce(' ' || v.currency, '') END, '') || coalesce(' · ' || v.days || ' дн.', ''), 'к проекту: ' || coalesce((SELECT p.title FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1), v.project_id), (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM bid_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'фрилансер', CASE WHEN NOT EXISTS (SELECT 1 FROM freelancer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, coalesce(v.availability || ' · ', '') || 'отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/freelancer/' || v.login || '.html'\n    FROM freelancer_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказчик', CASE WHEN NOT EXISTS (SELECT 1 FROM employer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, 'проектов: ' || coalesce(v.projects, '?') || ' · отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/employer/' || v.login || '.html'\n    FROM employer_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'работа', CASE WHEN NOT EXISTS (SELECT 1 FROM work_version o WHERE o.work_id = v.work_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.work_id), 'фрилансер ' || coalesce(v.freelancer_login, '?'), v.url\n    FROM work_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    CASE v.about WHEN 'employer' THEN 'о заказчике ' || v.employer_login ELSE 'о фрилансере ' || v.freelancer_login END || coalesce(' · ' || v.grade || '★', ''), substr(coalesce(v.comment, ''), 1, 100), CASE v.about WHEN 'employer' THEN 'https://freelancehunt.com/employer/' || v.employer_login || '.html' ELSE 'https://freelancehunt.com/freelancer/' || v.freelancer_login || '.html' END\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), 'читается раз в минуту', x.url\n    FROM queue x WHERE x.kind IN ('feed') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 2)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
           "queryType": "table",
           "timeColumns": [
             "time"
@@ -2062,13 +2062,17 @@
             },
             "properties": [
               {
-                "id": "displayName",
-                "value": "Время"
-              },
-              {
-                "id": "unit",
-                "value": "time:HH:mm:ss"
-              },
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Когда"
+            },
+            "properties": [
               {
                 "id": "custom.width",
                 "value": 74
@@ -2287,7 +2291,7 @@
       "id": 7,
       "gridPos": {
         "x": 0,
-        "y": 11,
+        "y": 12,
         "w": 8,
         "h": 7
       }
@@ -2307,8 +2311,8 @@
             "type": "frser-sqlite-datasource",
             "uid": "fiverr"
           },
-          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
-          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "queryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
+          "rawQueryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
           "queryType": "table",
           "timeColumns": [
             "time"
@@ -2334,13 +2338,17 @@
             },
             "properties": [
               {
-                "id": "displayName",
-                "value": "Время"
-              },
-              {
-                "id": "unit",
-                "value": "time:HH:mm:ss"
-              },
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Когда"
+            },
+            "properties": [
               {
                 "id": "custom.width",
                 "value": 74
@@ -2559,7 +2567,7 @@
       "id": 8,
       "gridPos": {
         "x": 8,
-        "y": 11,
+        "y": 12,
         "w": 8,
         "h": 7
       }
@@ -2579,8 +2587,8 @@
             "type": "frser-sqlite-datasource",
             "uid": "upwork"
           },
-          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказ', CASE WHEN NOT EXISTS (SELECT 1 FROM job_version o WHERE o.job_id = v.job_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.job_id), ltrim(coalesce(CASE WHEN v.budget_cents IS NOT NULL THEN '$' || printf('%g', v.budget_cents / 100.0) || ' фикс' WHEN v.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', v.hourly_min_cents / 100.0) || CASE WHEN v.hourly_max_cents > v.hourly_min_cents THEN '–' || printf('%g', v.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN v.contract_type = 'hourly' THEN 'почасовая' WHEN v.contract_type = 'fixed' THEN 'фикс' END || ' · ', '') || coalesce('заявок: ' || v.proposals_range, '') || CASE v.availability WHEN 'available' THEN '' WHEN 'private' THEN ' · закрыт' ELSE ' · снят' END, ' ·'), v.url\n    FROM job_version v ORDER BY v.version_id DESC LIMIT 25)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(c.first_seen_at) - 2440587.5) * 86400.0), 'карточка', 'новая', c.title,\n    CASE WHEN c.search_url LIKE '%category2_uid%' THEN 'выдача категории' ELSE 'свежая выдача' END || ' · стр. ' || c.page || ', место ' || c.position || CASE WHEN c.published_at IS NULL THEN ''\n      ELSE ' · нашли через ' || replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END,\n    'https://www.upwork.com/jobs/' || c.job_id FROM job_card c ORDER BY c.rowid DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), CASE x.kind WHEN 'head' THEN 'читается каждые 30 с' ELSE '' END, x.url\n    FROM queue x WHERE x.kind IN ('head', 'search') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 4)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
-          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказ', CASE WHEN NOT EXISTS (SELECT 1 FROM job_version o WHERE o.job_id = v.job_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.job_id), ltrim(coalesce(CASE WHEN v.budget_cents IS NOT NULL THEN '$' || printf('%g', v.budget_cents / 100.0) || ' фикс' WHEN v.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', v.hourly_min_cents / 100.0) || CASE WHEN v.hourly_max_cents > v.hourly_min_cents THEN '–' || printf('%g', v.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN v.contract_type = 'hourly' THEN 'почасовая' WHEN v.contract_type = 'fixed' THEN 'фикс' END || ' · ', '') || coalesce('заявок: ' || v.proposals_range, '') || CASE v.availability WHEN 'available' THEN '' WHEN 'private' THEN ' · закрыт' ELSE ' · снят' END, ' ·'), v.url\n    FROM job_version v ORDER BY v.version_id DESC LIMIT 25)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(c.first_seen_at) - 2440587.5) * 86400.0), 'карточка', 'новая', c.title,\n    CASE WHEN c.search_url LIKE '%category2_uid%' THEN 'выдача категории' ELSE 'свежая выдача' END || ' · стр. ' || c.page || ', место ' || c.position || CASE WHEN c.published_at IS NULL THEN ''\n      ELSE ' · нашли через ' || replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END,\n    'https://www.upwork.com/jobs/' || c.job_id FROM job_card c ORDER BY c.rowid DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), CASE x.kind WHEN 'head' THEN 'читается каждые 30 с' ELSE '' END, x.url\n    FROM queue x WHERE x.kind IN ('head', 'search') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 4)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60",
+          "queryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказ', CASE WHEN NOT EXISTS (SELECT 1 FROM job_version o WHERE o.job_id = v.job_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.job_id), ltrim(coalesce(CASE WHEN v.budget_cents IS NOT NULL THEN '$' || printf('%g', v.budget_cents / 100.0) || ' фикс' WHEN v.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', v.hourly_min_cents / 100.0) || CASE WHEN v.hourly_max_cents > v.hourly_min_cents THEN '–' || printf('%g', v.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN v.contract_type = 'hourly' THEN 'почасовая' WHEN v.contract_type = 'fixed' THEN 'фикс' END || ' · ', '') || coalesce('заявок: ' || v.proposals_range, '') || CASE v.availability WHEN 'available' THEN '' WHEN 'private' THEN ' · закрыт' ELSE ' · снят' END, ' ·'), v.url\n    FROM job_version v ORDER BY v.version_id DESC LIMIT 25)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(c.first_seen_at) - 2440587.5) * 86400.0), 'карточка', 'новая', c.title,\n    CASE WHEN c.search_url LIKE '%category2_uid%' THEN 'выдача категории' ELSE 'свежая выдача' END || ' · стр. ' || c.page || ', место ' || c.position || CASE WHEN c.published_at IS NULL THEN ''\n      ELSE ' · нашли через ' || replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END,\n    'https://www.upwork.com/jobs/' || c.job_id FROM job_card c ORDER BY c.rowid DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), CASE x.kind WHEN 'head' THEN 'читается каждые 30 с' ELSE '' END, x.url\n    FROM queue x WHERE x.kind IN ('head', 'search') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 4)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
+          "rawQueryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказ', CASE WHEN NOT EXISTS (SELECT 1 FROM job_version o WHERE o.job_id = v.job_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.job_id), ltrim(coalesce(CASE WHEN v.budget_cents IS NOT NULL THEN '$' || printf('%g', v.budget_cents / 100.0) || ' фикс' WHEN v.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', v.hourly_min_cents / 100.0) || CASE WHEN v.hourly_max_cents > v.hourly_min_cents THEN '–' || printf('%g', v.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN v.contract_type = 'hourly' THEN 'почасовая' WHEN v.contract_type = 'fixed' THEN 'фикс' END || ' · ', '') || coalesce('заявок: ' || v.proposals_range, '') || CASE v.availability WHEN 'available' THEN '' WHEN 'private' THEN ' · закрыт' ELSE ' · снят' END, ' ·'), v.url\n    FROM job_version v ORDER BY v.version_id DESC LIMIT 25)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(c.first_seen_at) - 2440587.5) * 86400.0), 'карточка', 'новая', c.title,\n    CASE WHEN c.search_url LIKE '%category2_uid%' THEN 'выдача категории' ELSE 'свежая выдача' END || ' · стр. ' || c.page || ', место ' || c.position || CASE WHEN c.published_at IS NULL THEN ''\n      ELSE ' · нашли через ' || replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END,\n    'https://www.upwork.com/jobs/' || c.job_id FROM job_card c ORDER BY c.rowid DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), CASE x.kind WHEN 'head' THEN 'читается каждые 30 с' ELSE '' END, x.url\n    FROM queue x WHERE x.kind IN ('head', 'search') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 4)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'head' THEN 'свежая выдача' WHEN 'search' THEN 'выдача' WHEN 'job' THEN 'заказ' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
           "queryType": "table",
           "timeColumns": [
             "time"
@@ -2606,13 +2614,17 @@
             },
             "properties": [
               {
-                "id": "displayName",
-                "value": "Время"
-              },
-              {
-                "id": "unit",
-                "value": "time:HH:mm:ss"
-              },
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Когда"
+            },
+            "properties": [
               {
                 "id": "custom.width",
                 "value": 74
@@ -2831,13 +2843,13 @@
       "id": 9,
       "gridPos": {
         "x": 16,
-        "y": 11,
+        "y": 12,
         "w": 8,
         "h": 7
       }
     },
     {
-      "type": "table",
+      "type": "logs",
       "title": "Freelancehunt: важное за сутки",
       "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
       "datasource": {
@@ -2858,155 +2870,35 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "left",
-            "cellOptions": {
-              "type": "auto"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:DD.MM HH:mm"
-              },
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Line"
-            },
-            "properties": [
-              {
-                "id": "custom.wrapText",
-                "value": true
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": "^✖",
-                      "result": {
-                        "color": "red",
-                        "index": 0
-                      }
-                    }
-                  },
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": "^⚠",
-                      "result": {
-                        "color": "orange",
-                        "index": 1
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Трасса"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 64
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".+",
-                      "result": {
-                        "text": "трасса",
-                        "index": 0
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+        "defaults": {},
+        "overrides": []
       },
       "options": {
-        "showHeader": false,
-        "cellHeight": "sm"
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "showLabels": false,
+        "showCommonLabels": false,
+        "enableLogDetails": false,
+        "prettifyLogMessage": false,
+        "enableInfiniteScrolling": false,
+        "showControls": false,
+        "fontSize": "small",
+        "syntaxHighlighting": false
       },
       "timeFrom": "24h",
       "hideTimeOverride": true,
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "labels": true,
-              "tsNs": true,
-              "labelTypes": true,
-              "id": true
-            },
-            "indexByName": {
-              "Time": 0,
-              "Line": 1,
-              "Трасса": 2
-            }
-          }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "Time",
-                "desc": true
-              }
-            ]
-          }
-        }
-      ],
       "id": 10,
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 19,
         "w": 8,
         "h": 5
       }
     },
     {
-      "type": "table",
+      "type": "logs",
       "title": "Fiverr: важное за сутки",
       "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
       "datasource": {
@@ -3027,155 +2919,35 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "left",
-            "cellOptions": {
-              "type": "auto"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:DD.MM HH:mm"
-              },
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Line"
-            },
-            "properties": [
-              {
-                "id": "custom.wrapText",
-                "value": true
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": "^✖",
-                      "result": {
-                        "color": "red",
-                        "index": 0
-                      }
-                    }
-                  },
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": "^⚠",
-                      "result": {
-                        "color": "orange",
-                        "index": 1
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Трасса"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 64
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".+",
-                      "result": {
-                        "text": "трасса",
-                        "index": 0
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+        "defaults": {},
+        "overrides": []
       },
       "options": {
-        "showHeader": false,
-        "cellHeight": "sm"
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "showLabels": false,
+        "showCommonLabels": false,
+        "enableLogDetails": false,
+        "prettifyLogMessage": false,
+        "enableInfiniteScrolling": false,
+        "showControls": false,
+        "fontSize": "small",
+        "syntaxHighlighting": false
       },
       "timeFrom": "24h",
       "hideTimeOverride": true,
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "labels": true,
-              "tsNs": true,
-              "labelTypes": true,
-              "id": true
-            },
-            "indexByName": {
-              "Time": 0,
-              "Line": 1,
-              "Трасса": 2
-            }
-          }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "Time",
-                "desc": true
-              }
-            ]
-          }
-        }
-      ],
       "id": 11,
       "gridPos": {
         "x": 8,
-        "y": 18,
+        "y": 19,
         "w": 8,
         "h": 5
       }
     },
     {
-      "type": "table",
+      "type": "logs",
       "title": "Upwork: важное за сутки",
       "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
       "datasource": {
@@ -3196,149 +2968,29 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "left",
-            "cellOptions": {
-              "type": "auto"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:DD.MM HH:mm"
-              },
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Line"
-            },
-            "properties": [
-              {
-                "id": "custom.wrapText",
-                "value": true
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": "^✖",
-                      "result": {
-                        "color": "red",
-                        "index": 0
-                      }
-                    }
-                  },
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": "^⚠",
-                      "result": {
-                        "color": "orange",
-                        "index": 1
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Трасса"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 64
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".+",
-                      "result": {
-                        "text": "трасса",
-                        "index": 0
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+        "defaults": {},
+        "overrides": []
       },
       "options": {
-        "showHeader": false,
-        "cellHeight": "sm"
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "showLabels": false,
+        "showCommonLabels": false,
+        "enableLogDetails": false,
+        "prettifyLogMessage": false,
+        "enableInfiniteScrolling": false,
+        "showControls": false,
+        "fontSize": "small",
+        "syntaxHighlighting": false
       },
       "timeFrom": "24h",
       "hideTimeOverride": true,
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "labels": true,
-              "tsNs": true,
-              "labelTypes": true,
-              "id": true
-            },
-            "indexByName": {
-              "Time": 0,
-              "Line": 1,
-              "Трасса": 2
-            }
-          }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "Time",
-                "desc": true
-              }
-            ]
-          }
-        }
-      ],
       "id": 12,
       "gridPos": {
         "x": 16,
-        "y": 18,
+        "y": 19,
         "w": 8,
         "h": 5
       }

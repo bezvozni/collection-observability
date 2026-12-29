@@ -70,7 +70,7 @@ def page():
         "записи; иначе «новая». В таблицах сущностей все строки «новая», их изменения — в соответствующей "
         "таблице версий. Кнопка в ячейке показывает текст ячейки (до 2000 знаков; запись целиком — в Explore), фильтр — в заголовке.",
         [target("A", PLATFORM_VAR, DB_ROWS_SQL, time_cols=())], PLATFORM_VAR,
-        defaults={"custom": {"filterable": True, "inspect": True, "align": "auto", "minWidth": 90,
+        defaults={"custom": {"filterable": True, "inspect": True, "align": "auto", "minWidth": 150,
                              "cellOptions": {"type": "auto"}}},
         overrides=[{"matcher": {"id": "byName", "options": "Что"},
                     "properties": [{"id": "custom.width", "value": 90},
@@ -81,8 +81,7 @@ def page():
                    {"matcher": {"id": "byName", "options": "url"},
                     "properties": [{"id": "links", "value": [{"title": "Открыть", "url": "${__value.raw}",
                                                               "targetBlank": True}]}]}],
-        options={"showHeader": True, "cellHeight": "sm",
-                 "footer": {"show": True, "reducer": ["count"], "countRows": True, "fields": ""}}),
+        options={"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}),
         24, 15, newline=True)
     d.add(panel(
         "timeseries", "Новые и изменённые строки «$table» по 10 минут",

@@ -158,7 +158,7 @@ def page():
         "час, обновляются вместе со страницей. Шлюз «на паузе» — сборщик сам ждёт: Google ограничил частоту или "
         "шлюз не дал выхода; после паузы сбор продолжается. Цвет стрелок — состояние всего потока.",
         [target("A", TRENDS, FLOW_SQL, time_cols=())], TRENDS,
-        defaults={"mappings": value_colors(STATE_COLORS)}, options=scheme()), 24, 11, newline=True)
+        defaults={"mappings": value_colors(STATE_COLORS)}, options=scheme()), 24, 12, newline=True)
 
     d.row("Прямо сейчас")
     d.add(panel(
@@ -221,7 +221,7 @@ def page():
         [target("A", TRENDS, TABLES_SQL, time_cols=())], TRENDS,
         defaults={"custom": {"align": "auto", "cellOptions": {"type": "auto"}}, "unit": "locale"},
         overrides=[{"matcher": {"id": "byName", "options": "ord"},
-                    "properties": [{"id": "custom.hideFrom", "value": {"viz": True, "legend": True, "tooltip": True}}]},
+                    "properties": [{"id": "custom.hidden", "value": True}]},
                    {"matcher": {"id": "byName", "options": "Таблица"}, "properties": [{"id": "custom.width", "value": 160}]},
                    {"matcher": {"id": "byName", "options": "Строк"}, "properties": [{"id": "custom.width", "value": 120}]}],
         options={"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}), 24, 12, newline=True)

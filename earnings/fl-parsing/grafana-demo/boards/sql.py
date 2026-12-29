@@ -80,3 +80,16 @@ def size_text(b):
 
 def link_path(url):
     return f"substr({url}, instr(substr({url}, 9), '/') + 8)"
+
+
+def when_sql(clock):
+    """The time of a record in the PC's time zone: the clock for today, the date (14.12) for an older one, so that
+    a feed that stopped does not look fresh."""
+    return ("CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') "
+            f"THEN strftime('{clock}', time, 'unixepoch', 'localtime') "
+            "ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\"")
+
+
+def dated(sql, clock):
+    """The rows of `sql` with «Когда» (when_sql) first; its column `time` stays, for the panel to hide."""
+    return f"SELECT {when_sql(clock)}, * FROM (\n{sql}\n)"
