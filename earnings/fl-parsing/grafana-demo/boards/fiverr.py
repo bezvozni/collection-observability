@@ -110,6 +110,6 @@ def page():
          "Последние 40 гигов, чья страница прочитана впервые, свежие сверху. Цена — от, в долларах; «Где найден» — "
          "первая выдача с этим гигом: категория, сортировка и фильтр продавца. Гиг открывает его страницу.",
          # Seller and listing by their header: their beginning says enough; the price up to «$10000».
-         NEW_GIGS_SQL, {"Продавец": fit(70), "Цена": fit(51, 35), "Отзывов": fit(41, 60), "Где найден": fit(80)}, "Гиг"),
+         NEW_GIGS_SQL, {"Продавец": fit(70), "Цена": fit(51, 35), "Отзывов": fit(41, 60), "Где найден": fit(86)}, "Гиг"),
         RHYTHM_SQL, PAUSES_SQL, TABLES, "fiverr.sqlite",
         "30s")  # one refresh 8-13 s, most of it the pause bands over gig_version (D-060)
