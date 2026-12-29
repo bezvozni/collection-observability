@@ -22,6 +22,7 @@ import argparse
 import contextlib
 import hashlib
 import json
+import multiprocessing
 import os
 import shutil
 import subprocess
@@ -332,7 +333,9 @@ def main(argv=None):
     if set(uids) - set(every):
         raise SystemExit(f"no such pages: {', '.join(sorted(set(uids) - set(every)))}")
     shots = []
-    with ProcessPoolExecutor(WORKERS) as pool, tempfile.TemporaryDirectory() as name:
+    # spawn: forked workers would inherit the stand-ins' ports of --before and keep them taken for the second Grafana
+    spawn = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(WORKERS, mp_context=spawn) as pool, tempfile.TemporaryDirectory() as name:
         if args.before:
             old = Path(name)
             shots = [(uid, PHONES[1] if uid in PHONE_PAGES else PCS[1])
