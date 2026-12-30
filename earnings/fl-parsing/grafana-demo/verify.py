@@ -30,7 +30,7 @@ import urllib.request
 from pathlib import Path
 
 from boards import platforms
-from boards.nav import PHONE_TABS, TABS
+from boards.nav import PHONE_TABS, PLATFORM_PAGES, TABS
 from boards.public import PAGES
 import manage  # STATE: acceptance.json outside the code (D-069)
 
@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parent
 URL = "http://127.0.0.1:8890"
 PLATFORMS = tuple(p["id"] for p in platforms.PLATFORMS)
 UIDS = tuple(tab.uid for tab in [*TABS, *PHONE_TABS, *PAGES])
+PAUSED_PAGES = {page for uid in platforms.PAUSED for page in (*PLATFORM_PAGES[uid], f"public-{uid}")}
 GONE = ("telemetry", "bus")  # removed with the event bus (D-042)
 APPS = {"grafana-lokiexplore-app": "/a/grafana-lokiexplore-app/explore",
         "grafana-metricsdrilldown-app": "/a/grafana-metricsdrilldown-app/drilldown"}
@@ -172,11 +173,12 @@ def frame_rows(frames):
     return [dict(zip(names, row)) for row in zip(*frames[0]["data"]["values"])]
 
 
-def ok(entry):
+def ok(entry, paused=False):
     """No query fails and the panel shows rows: a panel of several queries may have some empty (a pause of
-    the collector that did not happen)."""
+    the collector that did not happen). A paused platform (D-075) sends nothing: its panels may be empty."""
     results = entry["results"].values()
-    return all(r["status"] == 200 and not r["error"] for r in results) and any(r["rows"] > 0 for r in results)
+    return all(r["status"] == 200 and not r["error"] for r in results) and (
+        paused or any(r["rows"] > 0 for r in results))
 
 
 def main():
@@ -296,7 +298,7 @@ def main():
             else:
                 status, elapsed, results = run(targets, window(board, p, now), to, values)
                 entry.update({"http": status, "seconds": elapsed, "results": results})
-                entry["ok"] = status == 200 and ok(entry)
+                entry["ok"] = status == 200 and ok(entry, uid in PAUSED_PAGES)
                 if not entry["ok"]:
                     failures.append(f"{uid}/{p['title']}")
             report["panels"].append(entry)
@@ -397,7 +399,7 @@ def main():
         check("Базы: version tables show changed records", len(changed) >= 1,
               [(s["platform"], s["table"], s["what"]) for s in changed][:8])
 
-    # Сбор: the verdict answers for the three platforms. Their verdicts matched the summary on :8883
+    # Сбор: the verdict answers for the three platforms and Google Trends (D-075). Their verdicts matched the summary on :8883
     # for all three platforms on 07.12.2026 (D-034); :8883 was removed in D-037.
     board = boards.get("collection")
     if board:
@@ -407,7 +409,7 @@ def main():
         keep = {t["refId"]: [] for t in panels["Сбор по базам площадок"]["targets"]}
         status, elapsed, _ = run(panels["Сбор по базам площадок"]["targets"], frm, at, base_values, keep)
         ours = {row["Площадка"]: row for frames in keep.values() for row in frame_rows(frames)}
-        check("Сбор: the verdict has the three platforms", status == 200 and len(ours) == 3,
+        check("Сбор: the verdict has the three platforms and Google Trends", status == 200 and len(ours) == 4,
               {"seconds": elapsed, "verdict": list(ours.values())})
         report["collection"] = [{"platform": name, "verdict": row.get("Сбор"), "reason": row.get("Причина")}
                                 for name, row in ours.items()]

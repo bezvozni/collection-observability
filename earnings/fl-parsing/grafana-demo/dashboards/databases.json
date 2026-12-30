@@ -199,22 +199,22 @@
       "url": "/d/collection?kiosk"
     },
     {
-      "title": "FH",
-      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
-      "type": "link",
-      "url": "/d/collector-freelancehunt?kiosk"
-    },
-    {
-      "title": "Fiverr",
-      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
-      "type": "link",
-      "url": "/d/collector-fiverr?kiosk"
-    },
-    {
       "title": "Upwork",
       "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
       "type": "link",
       "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Trends",
+      "tooltip": "Сбор Google Trends по его базе: схема, лента, ритм",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Шлюз",
+      "tooltip": "Запросы шлюза: сколько удалось, для каких сайтов и почему нет",
+      "type": "link",
+      "url": "/d/gateway?kiosk"
     },
     {
       "title": "Базы",
@@ -222,40 +222,51 @@
       "url": "/d/databases?kiosk"
     },
     {
-      "title": "База Trends",
-      "type": "link",
-      "url": "/d/trends-db?kiosk"
-    },
-    {
-      "title": "Ветки Trends",
-      "type": "link",
-      "url": "/d/trends-branches?kiosk"
-    },
-    {
-      "title": "Находки Trends",
-      "type": "link",
-      "url": "/d/trends-finds?kiosk"
-    },
-    {
-      "title": "База Fiverr",
-      "type": "link",
-      "url": "/d/fiverr-db?kiosk"
-    },
-    {
       "title": "База Upwork",
       "type": "link",
       "url": "/d/upwork-db?kiosk"
     },
     {
-      "title": "База FH",
+      "title": "Ветки",
+      "tooltip": "Ветки Google Trends: карта запросов деревом",
       "type": "link",
-      "url": "/d/fh-db?kiosk"
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки",
+      "tooltip": "Находки Google Trends: подборка фраз на каждый день",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
     },
     {
       "title": "Гости",
       "tooltip": "Кто открывал публичные страницы: время, IP, страница",
       "type": "link",
       "url": "/d/visits?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "На паузе. Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "На паузе. Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "База FH",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
     },
     {
       "title": "Логи",

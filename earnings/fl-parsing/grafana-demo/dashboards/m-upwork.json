@@ -91,14 +91,9 @@
   "links": [
     {
       "title": "Всё",
-      "tooltip": "Главное: идёт ли сбор, капчи, свежие заказы",
+      "tooltip": "Главное: идёт ли сбор, шлюз, капчи, свежие заказы",
       "type": "link",
       "url": "/d/m-now?kiosk"
-    },
-    {
-      "title": "FH",
-      "type": "link",
-      "url": "/d/m-freelancehunt?kiosk"
     },
     {
       "title": "Trends",
@@ -106,15 +101,27 @@
       "url": "/d/m-trends?kiosk"
     },
     {
-      "title": "Fiverr",
+      "title": "Шлюз",
       "type": "link",
-      "url": "/d/m-fiverr?kiosk"
+      "url": "/d/m-gateway?kiosk"
     },
     {
       "title": "Гости",
       "tooltip": "Кто открывал публичные страницы: время, IP, страница",
       "type": "link",
       "url": "/d/m-visits?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/m-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/m-fiverr?kiosk"
     },
     {
       "title": "ПК",

@@ -11,10 +11,10 @@ so a panel reads at most a few thousand rows:
 from typing import NamedTuple
 
 from boards.canvas import FLOW_MUTED, STATE_COLORS, canvas_root, flow_arrow, flow_node, flow_text, next_arrow
-from boards.grafana import (CLOCK_PX, TIME_PX, Board, annotation, dashboard, fit, panel, target, ts_options,
+from boards.grafana import (CLOCK_PX, PAUSE_TEXT, TIME_PX, Board, annotation, dashboard, fit, panel, target, ts_options,
                             value_colors)
 from boards.nav import LINKS
-from boards.platforms import STALL_SECONDS
+from boards.platforms import PAUSE_COLOR, PAUSED, STALL_SECONDS
 from boards.sql import (FROM_S, K, NBSP, NOW, buckets, dated, duration_sql, epoch_real, grouped, iso, link_path, rowid_first,
                         rowid_since, size_text)
 
@@ -331,15 +331,20 @@ def database_page(page, platform, datasource, intro, flow_sql, flow, fresh, rhyt
     the feed."""
     d = Board()
     # 7 rows: the text fits without its own scroll from a 1280 px window with the menu docked (measured).
-    d.add(panel("text", "", "", [], None, options={"mode": "markdown", "content": intro}, transparent=True),
-          24, 7, newline=True)
+    paused = platform in PAUSED
+    d.add(panel("text", "", "", [], None, options={
+        "mode": "markdown", "content": f"{PAUSE_TEXT}\n\n{intro}" if paused else intro}, transparent=True),
+          24, 8 if paused else 7, newline=True)
+    states = value_colors(STATE_COLORS)
+    if paused:
+        states[0]["options"]["стоит"].update(text="на паузе", color=PAUSE_COLOR)
     d.add(panel(
         "canvas", "Как идёт сбор: живая схема",
         "Путь данных от площадки до базы. Числа — из базы сборщика за последний час, обновляются вместе со "
         f"страницей. Цвет стрелок и блока шлюза — состояние потока: «идёт» — запись была за последние {STALL_SECONDS // 60} "
-        "минут, «стоит» — дольше.",
+        "минут, «стоит» — дольше; «на паузе» — сбор остановили намеренно.",
         [target("A", datasource, flow_sql, time_cols=())], datasource,
-        defaults={"mappings": value_colors(STATE_COLORS)}, options=flow), 24, 12, newline=True)
+        defaults={"mappings": states}, options=flow), 24, 12, newline=True)
 
     d.row("Прямо сейчас")
     d.add(feed_panel("Что сборщик делает прямо сейчас",

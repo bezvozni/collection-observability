@@ -3,7 +3,7 @@
 import functools
 import json
 
-from boards import (collection, collectors, databases, fiverr, freelancehunt, now, phone, public, trends,
+from boards import (collection, collectors, databases, fiverr, freelancehunt, gateway, now, phone, public, trends,
                     trends_branches, trends_finds, upwork, visits)
 from boards.nav import PHONE_TABS, TABS
 from boards.platforms import PLATFORMS
@@ -13,6 +13,7 @@ BUILDERS = {  # uid -> the function that builds the dashboard
     "now": now.page,
     "collection": collection.page,
     **{f"collector-{p['id']}": functools.partial(collectors.page, p) for p in PLATFORMS},
+    "gateway": gateway.page,
     "databases": databases.page,
     "trends-db": trends.page,
     "trends-branches": trends_branches.page,
@@ -24,6 +25,7 @@ BUILDERS = {  # uid -> the function that builds the dashboard
     "m-now": phone.now_page,
     **{f"m-{p['id']}": functools.partial(phone.platform_page, p) for p in PLATFORMS},
     "m-trends": phone.trends_page,
+    "m-gateway": gateway.phone_page,
     "m-visits": functools.partial(visits.page, "m-visits"),
     **public.BUILDERS,
 }

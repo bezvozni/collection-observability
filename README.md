@@ -1,7 +1,7 @@
 # Наблюдение за сбором данных
 
 [![Тесты](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml/badge.svg)](https://github.com/bezvozni/collection-observability/actions/workflows/tests.yml)
-[![ADR: 74](https://img.shields.io/badge/ADR-74-blue)](coordination/DECISIONS.md)
+[![ADR: 75](https://img.shields.io/badge/ADR-75-blue)](coordination/DECISIONS.md)
 
 Показывает пользователю, что делает сбор данных проекта заработка: сборщики площадок Fiverr, Upwork,
 Freelancehunt и Google Trends, их базы и шлюз запросов. Рабочий прототип одного ПК под Windows: код в
@@ -10,8 +10,8 @@ Freelancehunt и Google Trends, их базы и шлюз запросов. Ра
 Лицензия — [MIT](LICENSE).
 
 - [Grafana](earnings/fl-parsing/grafana-demo/README.md) :8890 — единственный интерфейс наблюдения.
-  Главная «Сейчас»: по колонке на площадку — события сборщиков, их работники и что пишется в базу,
-  раз в 5 с (D-040). Для телефона — свои страницы, `/d/m-now?kiosk` (D-072). Для интернета — публичные страницы только для просмотра и журнал «Гости» (D-074). «Сбор»: идёт ли сбор по
+  Главная «Сейчас»: колонки Upwork, Google Trends и шлюза, внизу площадки на паузе,
+  раз в 5 с (D-040, D-075). Для телефона — свои страницы, `/d/m-now?kiosk` (D-072). Для интернета — публичные страницы только для просмотра и журнал «Гости» (D-074). «Сбор»: идёт ли сбор по
   базам площадок и алерты (D-034). «Базы»: новые и изменённые записи. Logs и Metrics Drilldown показывают всю телеметрию стека по сервисам (D-038).
 - [Стек телеметрии](stack/README.md) Alloy + Loki + Prometheus в Docker (проект compose `telemetry`),
   OTLP на `127.0.0.1:4318` (D-036).

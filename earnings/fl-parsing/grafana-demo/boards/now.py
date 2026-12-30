@@ -1,13 +1,12 @@
-"""«Сейчас» (D-040, D-051): the home page, a column per platform: pages, outcomes, the database feed, the log."""
+"""«Сейчас» (D-040, D-051, D-075): the home page. A column for each thing the owner works on, Upwork, Google Trends and
+the gateway, and a line for the platforms on a pause."""
 
-from boards import fiverr, freelancehunt, upwork
+from boards import gateway, phone, upwork
 from boards.grafana import PROMETHEUS, Board, dashboard, ds, panel
 from boards.nav import LINKS
 from boards.otel import NOW_WINDOW, log_lines, pages_panel, service
 from boards.platform_db import FEED_STATES, feed_panel
-from boards.platforms import PLATFORMS
-
-DATABASE_PAGES = {"fiverr": fiverr.PAGE, "upwork": upwork.PAGE, "freelancehunt": freelancehunt.PAGE}
+from boards.platforms import PAUSED, PLATFORMS
 
 
 COUNTS = [  # (label, colour, metric selector); «новое» always, the rest only when it happened
@@ -57,28 +56,37 @@ def counts_panel(p):
                  "text": {"titleSize": 12, "valueSize": 20}})
 
 
+def over(window, item):
+    """The panel with a window of its own: the page's is five minutes."""
+    return {**item, "timeFrom": window, "hideTimeOverride": True}
+
+
 def page():
     d = Board()
-    columns = list(zip(PLATFORMS, (0, 8, 16)))
-    for p, x in columns:
-        d.add(pages_panel(p), 8, 7, x=x, newline=x == 16)
-    # 5 rows: with all nine values Grafana puts them in two lines; in 4 rows it squeezed them into one and the
-    # labels ran over each other.
-    for p, x in columns:
-        d.add(counts_panel(p), 8, 5, x=x, newline=x == 16)
-    # The feed of each platform's database page (D-047): one query for both pages, the cheapest way found
-    # to read what the collector does (D-048). Here it is a third of the width: the name opens the page.
-    for p, x in columns:
-        page = DATABASE_PAGES[p["id"]]
-        d.add(feed_panel(
-            f"{p['title']}: что пишется в базу",
-            f"Та же лента, что на странице «{page.title}»: последние записи базы {p['title']} вперемешку, свежие "
-            f"сверху, только чтение. {FEED_STATES} Название открывает страницу на площадке.",
-            ds(p["id"]), page.feed, p["id"], compact=True,
-            links=[{"title": page.title, "url": f"/d/{page.uid}?kiosk"}]),
-              8, 7, x=x, newline=x == 16)
-    for p, x in columns:
-        d.add(log_lines(p, f"{p['title']}: важное за сутки"), 8, 5, x=x, newline=x == 16)
-    return dashboard("now", "Сейчас", "Что делают сборщики трёх площадок прямо сейчас и что пишется в их базы "
-                     "(D-040, D-051).", d, [], [], NOW_WINDOW, LINKS,
-                     refresh="5s")  # one refresh 3-5 s, the Fiverr feed the slowest (D-060)
+    p = next(p for p in PLATFORMS if p["id"] == "upwork")
+    # 5 rows for the counts: with all nine values Grafana puts them in two lines; in 4 rows it squeezed them into one
+    # and the labels ran over each other. The feed is that of the database page (D-047): the cheapest way found to
+    # read what the collector does (D-048); the name opens the page.
+    columns = (
+        [(pages_panel(p), 7), (counts_panel(p), 5),
+         (feed_panel(
+             f"{p['title']}: что пишется в базу",
+             f"Та же лента, что на странице «{upwork.PAGE.title}»: последние записи базы {p['title']} вперемешку, свежие "
+             f"сверху, только чтение. {FEED_STATES} Название открывает страницу на площадке.",
+             ds(p["id"]), upwork.PAGE.feed, p["id"], compact=True,
+             links=[{"title": upwork.PAGE.title, "url": f"/d/{upwork.PAGE.uid}?kiosk"}]), 7),
+         (log_lines(p, f"{p['title']}: важное за сутки"), 5)],
+        [(phone.trends_state(), 7), (over("6h", phone.trends_rhythm("Google Trends: записей за 5 минут")), 5),
+         ({**phone.trends_feed(), "title": "Google Trends: что записано последним"}, 12)],
+        [(over("1h", gateway.sites_table("Шлюз: запросы по сайтам за час")), 7),
+         (over("1h", gateway.counts("Шлюз: за час")), 5),
+         (over("6h", gateway.outcome_series("Шлюз: запросы по исходам")), 7),
+         (over("1h", gateway.failures_table("Шлюз: почему не удалось, за час")), 5)])
+    for x, column in enumerate(columns):
+        d.y = 0
+        for item, h in column:
+            d.add(item, 8, h, x=8 * x, newline=True)
+    if PAUSED:
+        d.add(phone.verdict_panel("На паузе", PAUSED, "collector-"), 24, 5, newline=True)
+    return dashboard("now", "Сейчас", "Upwork, Google Trends и шлюз прямо сейчас; площадки на паузе — строкой внизу "
+                     "(D-040, D-051, D-075).", d, [], [], NOW_WINDOW, LINKS, refresh="5s")

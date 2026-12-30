@@ -176,6 +176,8 @@ OUTCOMES = ("done", "unchanged", "retry", "postponed", "failed", "unavailable")
 STAGES = ("wait queue", "take task", "wait gateway", "fetch page", "parse page", "save records", "collect page",
           "fetch file", "save file", "collect file")
 LABELS = {"parser_outcome": OUTCOMES, "span_name": STAGES, "error_type": ERRORS[:3],
+          "gateway_site": ("upwork", "trends", "freelancehunt", "freelancehunt-api", "fiverr"),
+          "gateway_route_provider": ("opera", "psiphon", "tor", "proton", "hide_me", "warp"),
           "gateway_solver": ("capsolver", "captcha_ai", "the_impulse"), "gateway_outcome": ("done", "failed")}
 SOLVE_ERRORS = ("external_bridge_unavailable", "ERROR_CAPTCHA_UNSOLVABLE", "timeout")
 LOG = ("collector started", "gateway unavailable, waiting 300 s: http://127.0.0.1:18890/v1/fetch refused the connection",

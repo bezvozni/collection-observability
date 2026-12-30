@@ -54,7 +54,7 @@
       "transparent": true,
       "options": {
         "mode": "html",
-        "content": "<a href=\"/\" target=\"_self\">Всё</a> &nbsp; <a href=\"/upwork\" target=\"_self\">Upwork</a> &nbsp; <a href=\"/freelancehunt\" target=\"_self\">Freelancehunt</a> &nbsp; <b>Trends</b> &nbsp; <a href=\"/fiverr\" target=\"_self\">Fiverr</a>"
+        "content": "<a href=\"/\" target=\"_self\">Всё</a> &nbsp; <a href=\"/upwork\" target=\"_self\">Upwork</a> &nbsp; <b>Trends</b> &nbsp; <a href=\"/gateway\" target=\"_self\">Шлюз</a> &nbsp; <a href=\"/freelancehunt\" target=\"_self\">Freelancehunt</a> &nbsp; <a href=\"/fiverr\" target=\"_self\">Fiverr</a>"
       },
       "id": 1,
       "gridPos": {

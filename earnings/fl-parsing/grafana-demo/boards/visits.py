@@ -54,5 +54,5 @@ def page(uid="visits"):
     d.add(lines("Кому отказано", "Запросы к адресам, которых на публичном сайте нет. Обычно это роботы, которые "
                 "перебирают весь интернет: наружу ничего, кроме публичных страниц, не выходит.",
                 REFUSED, "{{.ip}} · {{.path}} · " + DEVICE), 24, 10, newline=True)
-    return dashboard(uid, "Гости", "Кто открывал публичные страницы: время, IP, страница (D-074).", d, [], [], RANGE,
+    return dashboard(uid, "Гости коротко" if uid.startswith("m-") else "Гости", "Кто открывал публичные страницы: время, IP, страница (D-074).", d, [], [], RANGE,
                      LINKS if uid == "visits" else phone_links(uid), period=True, refresh="30s")
