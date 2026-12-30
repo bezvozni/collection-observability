@@ -179,6 +179,7 @@ configs:
           /public-dashboards/00000000000000000000000000000003 "Freelancehunt";
           /public-dashboards/00000000000000000000000000000004 "Trends";
           /public-dashboards/00000000000000000000000000000005 "Fiverr";
+          /public-dashboards/00000000000000000000000000000006 "Шлюз";
         }
 
         # A line per opened page and per refusal, not per query of a page.
@@ -226,9 +227,10 @@ configs:
           location = /freelancehunt { return 302 /public-dashboards/00000000000000000000000000000003; }
           location = /trends        { return 302 /public-dashboards/00000000000000000000000000000004; }
           location = /fiverr        { return 302 /public-dashboards/00000000000000000000000000000005; }
+          location = /gateway       { return 302 /public-dashboards/00000000000000000000000000000006; }
           location = /robots.txt    { default_type text/plain; return 200 "User-agent: *\nDisallow: /\n"; }
 
-          location ~ "^/public-dashboards/0{31}[1-5]$$" {
+          location ~ "^/public-dashboards/0{31}[1-6]$$" {
             access_log syslog:server=alloy:1514,tag=door visit;
             limit_except GET { deny all; }
             proxy_set_header Host 127.0.0.1:8890;
@@ -245,7 +247,7 @@ configs:
             proxy_pass http://grafana$$uri;
           }
 
-          location ~ "^/api/public/dashboards/0{31}[1-5]$$" {
+          location ~ "^/api/public/dashboards/0{31}[1-6]$$" {
             limit_except GET { deny all; }
             proxy_cache_key $$uri;
             proxy_cache_valid 200 30s;
@@ -253,7 +255,7 @@ configs:
           }
 
           # The body is ours: a guest cannot ask for more points or make every request a new query.
-          location ~ "^/api/public/dashboards/0{31}[1-5]/panels/[0-9]{1,3}/query$$" {
+          location ~ "^/api/public/dashboards/0{31}[1-6]/panels/[0-9]{1,3}/query$$" {
             limit_except POST { deny all; }
             proxy_cache_methods POST;
             proxy_cache_key $$uri;
@@ -276,7 +278,7 @@ configs:
           }
 
           # What Grafana's page asks for by itself and does well without: not a guest's doing, so not in the log.
-          location ~ "^/api/public/dashboards/0{31}[1-5]/annotations$$" { default_type application/json; return 200 "[]"; }
+          location ~ "^/api/public/dashboards/0{31}[1-6]/annotations$$" { default_type application/json; return 200 "[]"; }
           location ~ "^/(ofrep/|apis/|api/live/|api/login/ping$$|public/)" { return 404; }
 
           location / {

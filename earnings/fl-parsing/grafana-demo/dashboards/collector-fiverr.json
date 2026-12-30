@@ -100,22 +100,22 @@
       "url": "/d/collection?kiosk"
     },
     {
-      "title": "FH",
-      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
-      "type": "link",
-      "url": "/d/collector-freelancehunt?kiosk"
-    },
-    {
-      "title": "Fiverr",
-      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
-      "type": "link",
-      "url": "/d/collector-fiverr?kiosk"
-    },
-    {
       "title": "Upwork",
       "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
       "type": "link",
       "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Trends",
+      "tooltip": "Сбор Google Trends по его базе: схема, лента, ритм",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Шлюз",
+      "tooltip": "Запросы шлюза: сколько удалось, для каких сайтов и почему нет",
+      "type": "link",
+      "url": "/d/gateway?kiosk"
     },
     {
       "title": "Базы",
@@ -123,40 +123,51 @@
       "url": "/d/databases?kiosk"
     },
     {
-      "title": "База Trends",
-      "type": "link",
-      "url": "/d/trends-db?kiosk"
-    },
-    {
-      "title": "Ветки Trends",
-      "type": "link",
-      "url": "/d/trends-branches?kiosk"
-    },
-    {
-      "title": "Находки Trends",
-      "type": "link",
-      "url": "/d/trends-finds?kiosk"
-    },
-    {
-      "title": "База Fiverr",
-      "type": "link",
-      "url": "/d/fiverr-db?kiosk"
-    },
-    {
       "title": "База Upwork",
       "type": "link",
       "url": "/d/upwork-db?kiosk"
     },
     {
-      "title": "База FH",
+      "title": "Ветки",
+      "tooltip": "Ветки Google Trends: карта запросов деревом",
       "type": "link",
-      "url": "/d/fh-db?kiosk"
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки",
+      "tooltip": "Находки Google Trends: подборка фраз на каждый день",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
     },
     {
       "title": "Гости",
       "tooltip": "Кто открывал публичные страницы: время, IP, страница",
       "type": "link",
       "url": "/d/visits?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "На паузе. Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "На паузе. Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "База FH",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
     },
     {
       "title": "Логи",
@@ -187,6 +198,28 @@
     }
   ],
   "panels": [
+    {
+      "type": "text",
+      "title": "На паузе",
+      "description": "",
+      "datasource": null,
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Сбор на паузе:** его остановили намеренно, это не поломка. Ниже — то, что собрано до паузы."
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
     {
       "type": "stat",
       "title": "Fiverr: за период",
@@ -497,10 +530,10 @@
           "valueSize": 22
         }
       },
-      "id": 1,
+      "id": 2,
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 3,
         "w": 24,
         "h": 3
       },
@@ -751,10 +784,10 @@
           }
         }
       ],
-      "id": 2,
+      "id": 3,
       "gridPos": {
         "x": 0,
-        "y": 3,
+        "y": 6,
         "w": 11,
         "h": 12
       },
@@ -1014,10 +1047,10 @@
         }
       },
       "interval": "5m",
-      "id": 3,
+      "id": 4,
       "gridPos": {
         "x": 11,
-        "y": 3,
+        "y": 6,
         "w": 13,
         "h": 12
       },
@@ -1494,10 +1527,10 @@
           }
         }
       ],
-      "id": 4,
+      "id": 5,
       "gridPos": {
         "x": 0,
-        "y": 15,
+        "y": 18,
         "w": 24,
         "h": 11
       },
@@ -1673,10 +1706,10 @@
           "sort": "desc"
         }
       },
-      "id": 5,
+      "id": 6,
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 29,
         "w": 12,
         "h": 8
       },
@@ -1737,10 +1770,10 @@
           "sort": "desc"
         }
       },
-      "id": 6,
+      "id": 7,
       "gridPos": {
         "x": 12,
-        "y": 26,
+        "y": 29,
         "w": 12,
         "h": 8
       },
@@ -1901,10 +1934,10 @@
           }
         }
       ],
-      "id": 7,
+      "id": 8,
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 37,
         "w": 10,
         "h": 9
       },
@@ -2259,10 +2292,10 @@
           }
         }
       ],
-      "id": 8,
+      "id": 9,
       "gridPos": {
         "x": 10,
-        "y": 34,
+        "y": 37,
         "w": 14,
         "h": 9
       },
@@ -2340,10 +2373,10 @@
         }
       },
       "interval": "5m",
-      "id": 9,
+      "id": 10,
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 46,
         "w": 9,
         "h": 9
       },
@@ -2458,10 +2491,10 @@
           }
         }
       ],
-      "id": 10,
+      "id": 11,
       "gridPos": {
         "x": 9,
-        "y": 43,
+        "y": 46,
         "w": 10,
         "h": 9
       },
@@ -2514,10 +2547,10 @@
         "textMode": "value",
         "justifyMode": "center"
       },
-      "id": 11,
+      "id": 12,
       "gridPos": {
         "x": 19,
-        "y": 43,
+        "y": 46,
         "w": 5,
         "h": 9
       },
@@ -2685,10 +2718,10 @@
           }
         }
       ],
-      "id": 12,
+      "id": 13,
       "gridPos": {
         "x": 0,
-        "y": 52,
+        "y": 55,
         "w": 24,
         "h": 9
       }

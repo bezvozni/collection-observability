@@ -1,0 +1,1234 @@
+{
+  "uid": "gateway",
+  "title": "Шлюз",
+  "description": "Запросы шлюза: сколько удалось, для каких сайтов и почему нет, из его метрик (D-075).",
+  "tags": [
+    "telemetry"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "monday",
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ],
+    "hidden": true
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "period",
+        "label": "Период",
+        "query": "1 ч : 1h,6 ч : 6h,12 ч : 12h,сутки : 24h,неделя : 7d",
+        "current": {
+          "text": "6 ч",
+          "value": "6h"
+        },
+        "options": [
+          {
+            "text": "1 ч",
+            "value": "1h",
+            "selected": false
+          },
+          {
+            "text": "6 ч",
+            "value": "6h",
+            "selected": true
+          },
+          {
+            "text": "12 ч",
+            "value": "12h",
+            "selected": false
+          },
+          {
+            "text": "сутки",
+            "value": "24h",
+            "selected": false
+          },
+          {
+            "text": "неделя",
+            "value": "7d",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Сейчас",
+      "type": "link",
+      "url": "/d/now?kiosk"
+    },
+    {
+      "title": "Сбор",
+      "type": "link",
+      "url": "/d/collection?kiosk"
+    },
+    {
+      "title": "Upwork",
+      "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Trends",
+      "tooltip": "Сбор Google Trends по его базе: схема, лента, ритм",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Шлюз",
+      "tooltip": "Запросы шлюза: сколько удалось, для каких сайтов и почему нет",
+      "type": "link",
+      "url": "/d/gateway?kiosk"
+    },
+    {
+      "title": "Базы",
+      "type": "link",
+      "url": "/d/databases?kiosk"
+    },
+    {
+      "title": "База Upwork",
+      "type": "link",
+      "url": "/d/upwork-db?kiosk"
+    },
+    {
+      "title": "Ветки",
+      "tooltip": "Ветки Google Trends: карта запросов деревом",
+      "type": "link",
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки",
+      "tooltip": "Находки Google Trends: подборка фраз на каждый день",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
+    },
+    {
+      "title": "Гости",
+      "tooltip": "Кто открывал публичные страницы: время, IP, страница",
+      "type": "link",
+      "url": "/d/visits?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "На паузе. Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "На паузе. Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "База FH",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
+    },
+    {
+      "title": "Логи",
+      "tooltip": "Logs Drilldown",
+      "type": "link",
+      "url": "/a/grafana-lokiexplore-app/explore",
+      "icon": "doc"
+    },
+    {
+      "title": "Метрики",
+      "tooltip": "Metrics Drilldown",
+      "type": "link",
+      "url": "/a/grafana-metricsdrilldown-app/drilldown",
+      "icon": "bolt"
+    },
+    {
+      "title": "Трассы",
+      "tooltip": "Traces Drilldown",
+      "type": "link",
+      "url": "/a/grafana-exploretraces-app/explore",
+      "icon": "dashboard"
+    },
+    {
+      "title": "Моб.",
+      "tooltip": "Страницы для телефона",
+      "type": "link",
+      "url": "/d/m-now?kiosk"
+    }
+  ],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Шлюз: за период",
+      "description": "Сколько запросов сборщиков прошло через шлюз, какая доля принесла страницу и сколько запросов он делает прямо сейчас. Выходов готово — через сколько адресов он может выйти в интернет. «Нет данных» — шлюз не присылает метрики.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "запросов",
+          "expr": "sum(round(increase(gateway_requests_total[$__range])))"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "успешно",
+          "expr": "((sum(increase(gateway_requests_total{gateway_outcome=\"done\"}[$__range])) or vector(0)) / sum(increase(gateway_requests_total[$__range]))) >= 0"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "сейчас в работе",
+          "expr": "sum(gateway_requests_active)"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "выходов готово",
+          "expr": "sum(gateway_routes{gateway_route_state=\"available\"})"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "выключается",
+          "expr": "sum(gateway_draining) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "locale",
+          "noValue": "нет данных"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.8
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 22
+        }
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Запросы шлюза по исходам",
+      "description": "Чем кончились запросы за каждые 15 минут. Успешно — шлюз принёс страницу; не удалось — запрос дошёл до сайта, но страницы нет; отказ шлюза — не нашлось выхода в интернет или не решилась капча.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_requests_total{gateway_outcome=\"done\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "успешно"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_requests_total{gateway_outcome=\"failed\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "не удалось"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_requests_total{gateway_outcome=\"unavailable\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "отказ шлюза"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 70,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "успешно"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "не удалось"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "отказ шлюза"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "15m",
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 9
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Запросы по сайтам",
+      "description": "Для каких сайтов работает шлюз: сколько запросов, какая доля принесла страницу и сколько в среднем длится запрос вместе с решением капчи. Сайта без запросов в таблице нет.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (gateway_site) (round(increase(gateway_requests_total[$__range]))) > 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(((sum by (gateway_site) (increase(gateway_requests_total{gateway_outcome=\"done\"}[$__range])) or 0 * sum by (gateway_site) (increase(gateway_requests_total[$__range]))) / sum by (gateway_site) (increase(gateway_requests_total[$__range]))) >= 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((sum by (gateway_site) (increase(gateway_request_duration_seconds_sum[$__range])) / sum by (gateway_site) (increase(gateway_request_duration_seconds_count[$__range]))) >= 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сайт"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Всего"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 57
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Успешно"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Среднее"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "gateway_site": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "gateway_site": "Сайт",
+              "Value #A": "Всего",
+              "Value #B": "Успешно",
+              "Value #C": "Среднее"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Всего",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 3,
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 9
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Почему запросы не удались",
+      "description": "Причины неудач и отказов за выбранный период, частые сверху. no healthy provider — нет рабочего выхода в интернет; external bridge unavailable — нет туннеля для браузера решателя капч; request failed — сайт не ответил; attempts exhausted — попытки кончились.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (gateway_site, error_type) (round(increase(gateway_requests_total{gateway_outcome!=\"done\", error_type!=\"\"}[$__range]))) > 0), \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1: $2\", \"error_type\", \"([^:]+):([^ ].*)\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Причина"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сайт"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 108
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Раз"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 53
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "parser_task_kind"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "parser_task_kind": true
+            },
+            "indexByName": {
+              "error_type": 0,
+              "gateway_site": 1,
+              "Value": 9
+            },
+            "renameByName": {
+              "error_type": "Причина",
+              "gateway_site": "Сайт",
+              "Value": "Раз"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Раз",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Выходы в интернет",
+      "description": "Сети, через которые шлюз выходит в интернет: сколько выходов готово прямо сейчас, сколько настроено и сколько принято данных за выбранный период.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (gateway_route_provider) (gateway_routes{gateway_route_state=\"available\"}), \"gateway_route_provider\", \"Opera VPN\", \"gateway_route_provider\", \"opera\"), \"gateway_route_provider\", \"Psiphon\", \"gateway_route_provider\", \"psiphon\"), \"gateway_route_provider\", \"Tor\", \"gateway_route_provider\", \"tor\"), \"gateway_route_provider\", \"Proton VPN\", \"gateway_route_provider\", \"proton\"), \"gateway_route_provider\", \"hide.me\", \"gateway_route_provider\", \"hide_me\"), \"gateway_route_provider\", \"Cloudflare WARP\", \"gateway_route_provider\", \"warp\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (gateway_route_provider) (gateway_routes{gateway_route_state=\"configured\"}), \"gateway_route_provider\", \"Opera VPN\", \"gateway_route_provider\", \"opera\"), \"gateway_route_provider\", \"Psiphon\", \"gateway_route_provider\", \"psiphon\"), \"gateway_route_provider\", \"Tor\", \"gateway_route_provider\", \"tor\"), \"gateway_route_provider\", \"Proton VPN\", \"gateway_route_provider\", \"proton\"), \"gateway_route_provider\", \"hide.me\", \"gateway_route_provider\", \"hide_me\"), \"gateway_route_provider\", \"Cloudflare WARP\", \"gateway_route_provider\", \"warp\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (gateway_route_provider) (increase(gateway_route_traffic_bytes_total{network_io_direction=\"receive\"}[$__range])), \"gateway_route_provider\", \"Opera VPN\", \"gateway_route_provider\", \"opera\"), \"gateway_route_provider\", \"Psiphon\", \"gateway_route_provider\", \"psiphon\"), \"gateway_route_provider\", \"Tor\", \"gateway_route_provider\", \"tor\"), \"gateway_route_provider\", \"Proton VPN\", \"gateway_route_provider\", \"proton\"), \"gateway_route_provider\", \"hide.me\", \"gateway_route_provider\", \"hide_me\"), \"gateway_route_provider\", \"Cloudflare WARP\", \"gateway_route_provider\", \"warp\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сеть"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Готово"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Всего"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 53
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Принято"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "gateway_route_provider": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "gateway_route_provider": "Сеть",
+              "Value #A": "Готово",
+              "Value #B": "Всего",
+              "Value #C": "Принято"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Готово",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 5,
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Капчи: решено и не удалось",
+      "description": "Сколько капч шлюз решил и не смог решить за каждые 15 минут для всех площадок. Много красного при малом зелёном — сбор стоит на капчах.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_captcha_solves_total{gateway_outcome=\"done\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "решено"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_captcha_solves_total{gateway_outcome=\"failed\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "не удалось"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 70,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "решено"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "не удалось"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "15m",
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "table",
+      "title": "Кто решает капчи",
+      "description": "Сервисы решения капч за выбранный период: сколько решили и сколько не смогли.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (gateway_solver) (round(increase(gateway_captcha_solves_total{gateway_outcome=\"done\"}[$__range])))",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (gateway_solver) (round(increase(gateway_captcha_solves_total{gateway_outcome=\"failed\"}[$__range])))",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сервис"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Решено"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 68
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Не удалось"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 93
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "gateway_solver": 0,
+              "Value #A": 1,
+              "Value #B": 2
+            },
+            "renameByName": {
+              "gateway_solver": "Сервис",
+              "Value #A": "Решено",
+              "Value #B": "Не удалось"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Решено",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "id": 7,
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    }
+  ]
+}

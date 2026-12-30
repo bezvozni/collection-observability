@@ -4,10 +4,11 @@ and the page kind as a dimension, stack/compose.yaml); outcomes, records, queue 
 metrics. parser_task_duration_seconds is not used: its buckets are the SDK defaults for milliseconds (0, 5, 10,
 25, …) while it records seconds, so every page under 5 s falls into one bucket."""
 
-from boards.grafana import PROMETHEUS, Board, dashboard, named, panel, thresholds, ts_options
+from boards.grafana import PROMETHEUS, Board, dashboard, named, panel, pause_note, thresholds, ts_options
 from boards.nav import LINKS
 from boards.otel import (ERROR_WIDTH, NOW_PAGES, OUTCOMES, instant, kinded, logs_panel, outcome_mappings, pages_panel,
                          relabel, series, service)
+from boards.platforms import PAUSED
 
 
 STAGES = [  # span name of a stage and its Russian name, in the order a page goes through them
@@ -290,8 +291,11 @@ def captcha_cost(p):
         options={"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                  "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"})
 
+
 def page(p):
     d = Board()
+    if p["id"] in PAUSED:
+        d.add(pause_note(), 24, 3, newline=True)
     d.add(collector_counts(p), 24, 3, newline=True)
     d.add(stages_table(p), 11, 12, x=0)
     d.add(workers_series(p), 13, 12, x=11, newline=True)

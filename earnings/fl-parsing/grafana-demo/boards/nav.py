@@ -4,7 +4,7 @@ tab, the tests and verify.py read their pages from them."""
 
 from typing import NamedTuple
 
-from boards.platforms import PLATFORMS, SHORT
+from boards.platforms import PAUSED, PLATFORMS, SHORT
 
 
 class Tab(NamedTuple):
@@ -14,33 +14,54 @@ class Tab(NamedTuple):
     tooltip: str | None = None
 
 
-TABS = [
+# The pages of a platform: they go last while it is paused (D-075).
+PLATFORM_PAGES = {"upwork": ("collector-upwork", "upwork-db", "m-upwork"),
+                  "freelancehunt": ("collector-freelancehunt", "fh-db", "m-freelancehunt"),
+                  "fiverr": ("collector-fiverr", "fiverr-db", "m-fiverr")}
+
+
+def paused_last(tabs):
+    resting = {uid for platform in PAUSED for uid in PLATFORM_PAGES[platform]}
+    return ([tab for tab in tabs if tab.uid not in resting]
+            + [tab._replace(tooltip="На паузе. " + (tab.tooltip or "")) for tab in tabs if tab.uid in resting])
+
+
+def collector_tab(uid):
+    title = next(p["title"] for p in PLATFORMS if p["id"] == uid)
+    return Tab(f"collector-{uid}", SHORT[uid], f"Сборщик {title}: этапы, виды страниц, сбои")
+
+
+# Short titles: with «Период» the links must fit one strip at 1536 px (D-063).
+TABS = paused_last([
     Tab("now", "Сейчас"),
     Tab("collection", "Сбор"),
-    *(Tab(f"collector-{p['id']}", SHORT[p["id"]], f"Сборщик {p['title']}: этапы, виды страниц, сбои")
-      for p in PLATFORMS),
+    collector_tab("upwork"),
+    Tab("trends-db", "Trends", "Сбор Google Trends по его базе: схема, лента, ритм"),
+    Tab("gateway", "Шлюз", "Запросы шлюза: сколько удалось, для каких сайтов и почему нет"),
+    collector_tab("freelancehunt"),
+    collector_tab("fiverr"),
     Tab("databases", "Базы"),
-    Tab("trends-db", "База Trends"),
-    Tab("trends-branches", "Ветки Trends"),
-    Tab("trends-finds", "Находки Trends"),
-    Tab("fiverr-db", "База Fiverr"),
     Tab("upwork-db", "База Upwork"),
+    Tab("trends-branches", "Ветки", "Ветки Google Trends: карта запросов деревом"),
+    Tab("trends-finds", "Находки", "Находки Google Trends: подборка фраз на каждый день"),
     Tab("fh-db", "База FH"),
+    Tab("fiverr-db", "База Fiverr"),
     Tab("visits", "Гости", "Кто открывал публичные страницы: время, IP, страница"),
-]
+])
 
 # The phone has pages of its own (D-072): one column, few links, what the owner looks at from a phone. They are
 # not tabs of the PC pages; each names the PC page with the full picture, where its link «ПК» leads.
-PHONE_TABS = [
-    Tab("m-now", "Всё", "Главное: идёт ли сбор, капчи, свежие заказы"),
+PHONE_TABS = paused_last([
+    Tab("m-now", "Всё", "Главное: идёт ли сбор, шлюз, капчи, свежие заказы"),
     Tab("m-upwork", "Upwork"),
-    Tab("m-freelancehunt", "FH"),
     Tab("m-trends", "Trends"),
+    Tab("m-gateway", "Шлюз"),
+    Tab("m-freelancehunt", "FH"),
     Tab("m-fiverr", "Fiverr"),
     Tab("m-visits", "Гости", "Кто открывал публичные страницы: время, IP, страница"),
-]
+])
 PC_PAGE = {"m-now": "now", "m-upwork": "collector-upwork", "m-freelancehunt": "collector-freelancehunt",
-           "m-trends": "trends-db", "m-fiverr": "collector-fiverr", "m-visits": "visits"}
+           "m-trends": "trends-db", "m-gateway": "gateway", "m-fiverr": "collector-fiverr", "m-visits": "visits"}
 
 
 def page_link(tab):
@@ -67,7 +88,7 @@ LINKS = [
 
 def phone_links(uid):
     """The header of a phone page: the other phone pages and the PC page with the same subject. A page does not
-    link to itself: with six links the last one started a line of its own on a 360 px screen."""
+    link to itself: with all the links the last one started a line of its own on a 360 px screen."""
     return [*(page_link(tab) for tab in PHONE_TABS if tab.uid != uid),
             {"title": "ПК", "tooltip": "Полная страница для большого экрана", "type": "link",
              "url": f"/d/{PC_PAGE[uid]}?kiosk"}]

@@ -1,7 +1,7 @@
 {
   "uid": "now",
   "title": "Сейчас",
-  "description": "Что делают сборщики трёх площадок прямо сейчас и что пишется в их базы (D-040, D-051).",
+  "description": "Upwork, Google Trends и шлюз прямо сейчас; площадки на паузе — строкой внизу (D-040, D-051, D-075).",
   "tags": [
     "telemetry"
   ],
@@ -58,22 +58,22 @@
       "url": "/d/collection?kiosk"
     },
     {
-      "title": "FH",
-      "tooltip": "Сборщик Freelancehunt: этапы, виды страниц, сбои",
-      "type": "link",
-      "url": "/d/collector-freelancehunt?kiosk"
-    },
-    {
-      "title": "Fiverr",
-      "tooltip": "Сборщик Fiverr: этапы, виды страниц, сбои",
-      "type": "link",
-      "url": "/d/collector-fiverr?kiosk"
-    },
-    {
       "title": "Upwork",
       "tooltip": "Сборщик Upwork: этапы, виды страниц, сбои",
       "type": "link",
       "url": "/d/collector-upwork?kiosk"
+    },
+    {
+      "title": "Trends",
+      "tooltip": "Сбор Google Trends по его базе: схема, лента, ритм",
+      "type": "link",
+      "url": "/d/trends-db?kiosk"
+    },
+    {
+      "title": "Шлюз",
+      "tooltip": "Запросы шлюза: сколько удалось, для каких сайтов и почему нет",
+      "type": "link",
+      "url": "/d/gateway?kiosk"
     },
     {
       "title": "Базы",
@@ -81,40 +81,51 @@
       "url": "/d/databases?kiosk"
     },
     {
-      "title": "База Trends",
-      "type": "link",
-      "url": "/d/trends-db?kiosk"
-    },
-    {
-      "title": "Ветки Trends",
-      "type": "link",
-      "url": "/d/trends-branches?kiosk"
-    },
-    {
-      "title": "Находки Trends",
-      "type": "link",
-      "url": "/d/trends-finds?kiosk"
-    },
-    {
-      "title": "База Fiverr",
-      "type": "link",
-      "url": "/d/fiverr-db?kiosk"
-    },
-    {
       "title": "База Upwork",
       "type": "link",
       "url": "/d/upwork-db?kiosk"
     },
     {
-      "title": "База FH",
+      "title": "Ветки",
+      "tooltip": "Ветки Google Trends: карта запросов деревом",
       "type": "link",
-      "url": "/d/fh-db?kiosk"
+      "url": "/d/trends-branches?kiosk"
+    },
+    {
+      "title": "Находки",
+      "tooltip": "Находки Google Trends: подборка фраз на каждый день",
+      "type": "link",
+      "url": "/d/trends-finds?kiosk"
     },
     {
       "title": "Гости",
       "tooltip": "Кто открывал публичные страницы: время, IP, страница",
       "type": "link",
       "url": "/d/visits?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "На паузе. Сборщик Freelancehunt: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "На паузе. Сборщик Fiverr: этапы, виды страниц, сбои",
+      "type": "link",
+      "url": "/d/collector-fiverr?kiosk"
+    },
+    {
+      "title": "База FH",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/fh-db?kiosk"
+    },
+    {
+      "title": "База Fiverr",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/fiverr-db?kiosk"
     },
     {
       "title": "Логи",
@@ -145,690 +156,6 @@
     }
   ],
   "panels": [
-    {
-      "type": "table",
-      "title": "Freelancehunt: страницы сейчас",
-      "description": "Последние 30 страниц, которые собрал сборщик за 5 минут, из трасс Tempo: вид страницы, исход, сколько длился сбор и страница. Исход: новое — записана новая версия; без изменений — страница та же; снята — 404 или 410; повтор — сбой, сборщик повторит; брошена — попытки кончились; отложена — шлюз был недоступен, страница ждёт его, это не сбой (причина шлюза — в трассе). Время открывает трассу страницы: взять задачу, запрос через шлюз, разбор, запись; страница — её адрес на площадке.",
-      "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "traceql",
-          "query": "{resource.service.name=\"parser-freelancehunt\" && name=\"collect page\"} | select(span.parser.task.kind, span.parser.outcome, span.url.full) with (most_recent=true)",
-          "limit": 30,
-          "spss": 1,
-          "tableType": "spans"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "left",
-            "cellOptions": {
-              "type": "auto"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Время"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:HH:mm:ss"
-              },
-              {
-                "id": "custom.width",
-                "value": 74
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Трасса страницы",
-                    "url": "",
-                    "internal": {
-                      "query": {
-                        "query": "${__data.fields.traceIdHidden}",
-                        "queryType": "traceql"
-                      },
-                      "datasourceUid": "tempo",
-                      "datasourceName": "Tempo"
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Вид"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "directory": {
-                        "text": "каталог",
-                        "color": "purple",
-                        "index": 0
-                      },
-                      "listing": {
-                        "text": "выдача",
-                        "color": "purple",
-                        "index": 1
-                      },
-                      "search": {
-                        "text": "выдача",
-                        "color": "purple",
-                        "index": 2
-                      },
-                      "head": {
-                        "text": "свежая выдача",
-                        "color": "purple",
-                        "index": 3
-                      },
-                      "feed": {
-                        "text": "лента API",
-                        "color": "purple",
-                        "index": 4
-                      },
-                      "gig": {
-                        "text": "гиг",
-                        "color": "green",
-                        "index": 5
-                      },
-                      "job": {
-                        "text": "заказ",
-                        "color": "green",
-                        "index": 6
-                      },
-                      "project": {
-                        "text": "проект",
-                        "color": "green",
-                        "index": 7
-                      },
-                      "seller": {
-                        "text": "продавец",
-                        "color": "blue",
-                        "index": 8
-                      },
-                      "freelancer": {
-                        "text": "фрилансер",
-                        "color": "blue",
-                        "index": 9
-                      },
-                      "employer": {
-                        "text": "заказчик",
-                        "color": "blue",
-                        "index": 10
-                      },
-                      "reviews": {
-                        "text": "отзывы",
-                        "color": "yellow",
-                        "index": 11
-                      },
-                      "portfolio": {
-                        "text": "портфолио",
-                        "color": "orange",
-                        "index": 12
-                      },
-                      "work": {
-                        "text": "работа",
-                        "color": "orange",
-                        "index": 13
-                      },
-                      "category": {
-                        "text": "категория",
-                        "color": "text",
-                        "index": 14
-                      },
-                      "media": {
-                        "text": "файл",
-                        "color": "#8e8e8e",
-                        "index": 15
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.width",
-                "value": 89
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Исход"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "done": {
-                        "text": "новое",
-                        "color": "green",
-                        "index": 0
-                      },
-                      "unchanged": {
-                        "text": "без изменений",
-                        "color": "text",
-                        "index": 1
-                      },
-                      "unavailable": {
-                        "text": "снята",
-                        "color": "purple",
-                        "index": 2
-                      },
-                      "retry": {
-                        "text": "повтор",
-                        "color": "orange",
-                        "index": 3
-                      },
-                      "failed": {
-                        "text": "брошена",
-                        "color": "red",
-                        "index": 4
-                      },
-                      "postponed": {
-                        "text": "отложена",
-                        "color": "blue",
-                        "index": 5
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.width",
-                "value": 117
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Страница"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Открыть на площадке",
-                    "url": "${__value.raw}",
-                    "targetBlank": true
-                  }
-                ]
-              },
-              {
-                "id": "custom.minWidth",
-                "value": 80
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": "^https?://[^/]+(.*)$",
-                      "result": {
-                        "text": "$1",
-                        "index": 0
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Длится"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "ns"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "custom.width",
-                "value": 63
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "transformations": [
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "time",
-                "desc": true
-              }
-            ]
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "traceService": true,
-              "traceName": true,
-              "name": true,
-              "service.name": true,
-              "spanID": true,
-              "status": true
-            },
-            "indexByName": {
-              "Start time": 0,
-              "parser.task.kind": 1,
-              "parser.outcome": 2,
-              "Duration": 3,
-              "url.full": 4
-            },
-            "renameByName": {
-              "Start time": "Время",
-              "parser.task.kind": "Вид",
-              "parser.outcome": "Исход",
-              "Duration": "Длится",
-              "url.full": "Страница"
-            }
-          }
-        }
-      ],
-      "id": 1,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 8,
-        "h": 7
-      }
-    },
-    {
-      "type": "table",
-      "title": "Fiverr: страницы сейчас",
-      "description": "Последние 30 страниц, которые собрал сборщик за 5 минут, из трасс Tempo: вид страницы, исход, сколько длился сбор и страница. Исход: новое — записана новая версия; без изменений — страница та же; снята — 404 или 410; повтор — сбой, сборщик повторит; брошена — попытки кончились; отложена — шлюз был недоступен, страница ждёт его, это не сбой (причина шлюза — в трассе). Время открывает трассу страницы: взять задачу, запрос через шлюз, разбор, запись; страница — её адрес на площадке.",
-      "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "traceql",
-          "query": "{resource.service.name=\"parser-fiverr\" && name=\"collect page\"} | select(span.parser.task.kind, span.parser.outcome, span.url.full) with (most_recent=true)",
-          "limit": 30,
-          "spss": 1,
-          "tableType": "spans"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "left",
-            "cellOptions": {
-              "type": "auto"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Время"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:HH:mm:ss"
-              },
-              {
-                "id": "custom.width",
-                "value": 74
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Трасса страницы",
-                    "url": "",
-                    "internal": {
-                      "query": {
-                        "query": "${__data.fields.traceIdHidden}",
-                        "queryType": "traceql"
-                      },
-                      "datasourceUid": "tempo",
-                      "datasourceName": "Tempo"
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Вид"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "directory": {
-                        "text": "каталог",
-                        "color": "purple",
-                        "index": 0
-                      },
-                      "listing": {
-                        "text": "выдача",
-                        "color": "purple",
-                        "index": 1
-                      },
-                      "search": {
-                        "text": "выдача",
-                        "color": "purple",
-                        "index": 2
-                      },
-                      "head": {
-                        "text": "свежая выдача",
-                        "color": "purple",
-                        "index": 3
-                      },
-                      "feed": {
-                        "text": "лента API",
-                        "color": "purple",
-                        "index": 4
-                      },
-                      "gig": {
-                        "text": "гиг",
-                        "color": "green",
-                        "index": 5
-                      },
-                      "job": {
-                        "text": "заказ",
-                        "color": "green",
-                        "index": 6
-                      },
-                      "project": {
-                        "text": "проект",
-                        "color": "green",
-                        "index": 7
-                      },
-                      "seller": {
-                        "text": "продавец",
-                        "color": "blue",
-                        "index": 8
-                      },
-                      "freelancer": {
-                        "text": "фрилансер",
-                        "color": "blue",
-                        "index": 9
-                      },
-                      "employer": {
-                        "text": "заказчик",
-                        "color": "blue",
-                        "index": 10
-                      },
-                      "reviews": {
-                        "text": "отзывы",
-                        "color": "yellow",
-                        "index": 11
-                      },
-                      "portfolio": {
-                        "text": "портфолио",
-                        "color": "orange",
-                        "index": 12
-                      },
-                      "work": {
-                        "text": "работа",
-                        "color": "orange",
-                        "index": 13
-                      },
-                      "category": {
-                        "text": "категория",
-                        "color": "text",
-                        "index": 14
-                      },
-                      "media": {
-                        "text": "файл",
-                        "color": "#8e8e8e",
-                        "index": 15
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.width",
-                "value": 88
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Исход"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "done": {
-                        "text": "новое",
-                        "color": "green",
-                        "index": 0
-                      },
-                      "unchanged": {
-                        "text": "без изменений",
-                        "color": "text",
-                        "index": 1
-                      },
-                      "unavailable": {
-                        "text": "снята",
-                        "color": "purple",
-                        "index": 2
-                      },
-                      "retry": {
-                        "text": "повтор",
-                        "color": "orange",
-                        "index": 3
-                      },
-                      "failed": {
-                        "text": "брошена",
-                        "color": "red",
-                        "index": 4
-                      },
-                      "postponed": {
-                        "text": "отложена",
-                        "color": "blue",
-                        "index": 5
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.width",
-                "value": 117
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Страница"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Открыть на площадке",
-                    "url": "${__value.raw}",
-                    "targetBlank": true
-                  }
-                ]
-              },
-              {
-                "id": "custom.minWidth",
-                "value": 80
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": "^https?://[^/]+(.*)$",
-                      "result": {
-                        "text": "$1",
-                        "index": 0
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Длится"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "ns"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "custom.width",
-                "value": 63
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "transformations": [
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "time",
-                "desc": true
-              }
-            ]
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "traceService": true,
-              "traceName": true,
-              "name": true,
-              "service.name": true,
-              "spanID": true,
-              "status": true
-            },
-            "indexByName": {
-              "Start time": 0,
-              "parser.task.kind": 1,
-              "parser.outcome": 2,
-              "Duration": 3,
-              "url.full": 4
-            },
-            "renameByName": {
-              "Start time": "Время",
-              "parser.task.kind": "Вид",
-              "parser.outcome": "Исход",
-              "Duration": "Длится",
-              "url.full": "Страница"
-            }
-          }
-        }
-      ],
-      "id": 2,
-      "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 8,
-        "h": 7
-      }
-    },
     {
       "type": "table",
       "title": "Upwork: страницы сейчас",
@@ -1163,582 +490,12 @@
           }
         }
       ],
-      "id": 3,
+      "id": 1,
       "gridPos": {
-        "x": 16,
+        "x": 0,
         "y": 0,
         "w": 8,
         "h": 7
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Freelancehunt: за 5 минут",
-      "description": "Из метрик сборщика (Prometheus), за 5 минут: сколько страниц дали новое (0 — красным: сбор не пишет), сколько страниц можно собрать прямо сейчас, а если было — сколько страниц без изменений, снято с сайта (404 или 410), ушло на повтор после сбоя, брошено, отложено до шлюза (ожидание, не сбой), сколько раз сборщик ждал недоступный шлюз или пустую очередь.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "новое",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"done\"}[5m]))) or vector(0)"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "без изменений",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"unchanged\"}[5m]))) > 0"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "снята",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"unavailable\"}[5m]))) > 0"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "повтор",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"retry\"}[5m]))) > 0"
-        },
-        {
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "брошена",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"failed\"}[5m]))) > 0"
-        },
-        {
-          "refId": "F",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "отложена",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=\"postponed\"}[5m]))) > 0"
-        },
-        {
-          "refId": "G",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "шлюз недоступен",
-          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-freelancehunt\", parser_wait_reason=\"gateway_unavailable\"}[5m]))) > 0"
-        },
-        {
-          "refId": "H",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "очередь пуста",
-          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-freelancehunt\", parser_wait_reason=\"queue_empty\"}[5m]))) > 0"
-        },
-        {
-          "refId": "I",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "можно собрать",
-          "expr": "sum(parser_queue_ready{job=\"coding-agents/parser-freelancehunt\"}) or vector(0)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "decimals": 0,
-          "unit": "none",
-          "noValue": "нет данных за 5 минут"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "green",
-                      "value": 1
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "C"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "purple"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "D"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "E"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "F"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "G"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "H"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 20
-        }
-      },
-      "id": 4,
-      "gridPos": {
-        "x": 0,
-        "y": 7,
-        "w": 8,
-        "h": 5
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Fiverr: за 5 минут",
-      "description": "Из метрик сборщика (Prometheus), за 5 минут: сколько страниц дали новое (0 — красным: сбор не пишет), сколько страниц можно собрать прямо сейчас, а если было — сколько страниц без изменений, снято с сайта (404 или 410), ушло на повтор после сбоя, брошено, отложено до шлюза (ожидание, не сбой), сколько раз сборщик ждал недоступный шлюз или пустую очередь.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "новое",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"done\"}[5m]))) or vector(0)"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "без изменений",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"unchanged\"}[5m]))) > 0"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "снята",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"unavailable\"}[5m]))) > 0"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "повтор",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"retry\"}[5m]))) > 0"
-        },
-        {
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "брошена",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"failed\"}[5m]))) > 0"
-        },
-        {
-          "refId": "F",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "отложена",
-          "expr": "sum(round(increase(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=\"postponed\"}[5m]))) > 0"
-        },
-        {
-          "refId": "G",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "шлюз недоступен",
-          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-fiverr\", parser_wait_reason=\"gateway_unavailable\"}[5m]))) > 0"
-        },
-        {
-          "refId": "H",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "очередь пуста",
-          "expr": "sum(round(increase(parser_waits_total{job=\"coding-agents/parser-fiverr\", parser_wait_reason=\"queue_empty\"}[5m]))) > 0"
-        },
-        {
-          "refId": "I",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false,
-          "legendFormat": "можно собрать",
-          "expr": "sum(parser_queue_ready{job=\"coding-agents/parser-fiverr\"}) or vector(0)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "decimals": 0,
-          "unit": "none",
-          "noValue": "нет данных за 5 минут"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "green",
-                      "value": 1
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "C"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "purple"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "D"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "E"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "F"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "G"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "H"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 20
-        }
-      },
-      "id": 5,
-      "gridPos": {
-        "x": 8,
-        "y": 7,
-        "w": 8,
-        "h": 5
       }
     },
     {
@@ -2018,564 +775,12 @@
           "valueSize": 20
         }
       },
-      "id": 6,
+      "id": 2,
       "gridPos": {
-        "x": 16,
+        "x": 0,
         "y": 7,
         "w": 8,
         "h": 5
-      }
-    },
-    {
-      "type": "table",
-      "title": "Freelancehunt: что пишется в базу",
-      "description": "Та же лента, что на странице «База Freelancehunt»: последние записи базы Freelancehunt вперемешку, свежие сверху, только чтение. «Запись»: новая — такого в базе ещё не было; изменена — появилась новая версия известной записи; прочитана — выдача или лента прочитана снова; ошибка — страница не прочиталась: сборщик повторит или бросил её; снята — сайт ответил 404 или 410, страницы больше нет. Название открывает страницу на площадке.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "freelancehunt"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "freelancehunt"
-          },
-          "queryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'проект', CASE WHEN NOT EXISTS (SELECT 1 FROM project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    v.title, coalesce(CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END || ' · ', 'бюджет не указан · ') || 'ставок: ' || (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = v.project_id), v.url\n    FROM project_version v ORDER BY v.version_id DESC LIMIT 12)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'страница проекта', CASE WHEN NOT EXISTS (SELECT 1 FROM project_page_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.project_id), 'просмотров: ' || coalesce(v.views, '?') || ' · ставок: ' || coalesce(v.bids_count, '?') || CASE WHEN v.bids_hidden_notice THEN ' (часть скрыта)' ELSE '' END, (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM project_page_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'ставка', CASE WHEN NOT EXISTS (SELECT 1 FROM bid_version o WHERE o.bid_id = v.bid_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.freelancer_login, '?') || coalesce(' · ' || CASE WHEN v.amount_cents IS NULL THEN NULL ELSE printf('%g', v.amount_cents / 100.0) || coalesce(' ' || v.currency, '') END, '') || coalesce(' · ' || v.days || ' дн.', ''), 'к проекту: ' || coalesce((SELECT p.title FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1), v.project_id), (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM bid_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'фрилансер', CASE WHEN NOT EXISTS (SELECT 1 FROM freelancer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, coalesce(v.availability || ' · ', '') || 'отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/freelancer/' || v.login || '.html'\n    FROM freelancer_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказчик', CASE WHEN NOT EXISTS (SELECT 1 FROM employer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, 'проектов: ' || coalesce(v.projects, '?') || ' · отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/employer/' || v.login || '.html'\n    FROM employer_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'работа', CASE WHEN NOT EXISTS (SELECT 1 FROM work_version o WHERE o.work_id = v.work_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.work_id), 'фрилансер ' || coalesce(v.freelancer_login, '?'), v.url\n    FROM work_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    CASE v.about WHEN 'employer' THEN 'о заказчике ' || v.employer_login ELSE 'о фрилансере ' || v.freelancer_login END || coalesce(' · ' || v.grade || '★', ''), substr(coalesce(v.comment, ''), 1, 100), CASE v.about WHEN 'employer' THEN 'https://freelancehunt.com/employer/' || v.employer_login || '.html' ELSE 'https://freelancehunt.com/freelancer/' || v.freelancer_login || '.html' END\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), 'читается раз в минуту', x.url\n    FROM queue x WHERE x.kind IN ('feed') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 2)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
-          "rawQueryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'проект', CASE WHEN NOT EXISTS (SELECT 1 FROM project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    v.title, coalesce(CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END || ' · ', 'бюджет не указан · ') || 'ставок: ' || (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = v.project_id), v.url\n    FROM project_version v ORDER BY v.version_id DESC LIMIT 12)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'страница проекта', CASE WHEN NOT EXISTS (SELECT 1 FROM project_page_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, v.project_id), 'просмотров: ' || coalesce(v.views, '?') || ' · ставок: ' || coalesce(v.bids_count, '?') || CASE WHEN v.bids_hidden_notice THEN ' (часть скрыта)' ELSE '' END, (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM project_page_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'ставка', CASE WHEN NOT EXISTS (SELECT 1 FROM bid_version o WHERE o.bid_id = v.bid_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.freelancer_login, '?') || coalesce(' · ' || CASE WHEN v.amount_cents IS NULL THEN NULL ELSE printf('%g', v.amount_cents / 100.0) || coalesce(' ' || v.currency, '') END, '') || coalesce(' · ' || v.days || ' дн.', ''), 'к проекту: ' || coalesce((SELECT p.title FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1), v.project_id), (SELECT p.url FROM project_version p WHERE p.project_id = v.project_id ORDER BY p.observed_at DESC LIMIT 1)\n    FROM bid_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'фрилансер', CASE WHEN NOT EXISTS (SELECT 1 FROM freelancer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, coalesce(v.availability || ' · ', '') || 'отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/freelancer/' || v.login || '.html'\n    FROM freelancer_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'заказчик', CASE WHEN NOT EXISTS (SELECT 1 FROM employer_version o WHERE o.login = v.login AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.name || ' · ', '') || v.login, 'проектов: ' || coalesce(v.projects, '?') || ' · отзывов: ' || coalesce(v.reviews_count, '?'), 'https://freelancehunt.com/employer/' || v.login || '.html'\n    FROM employer_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'работа', CASE WHEN NOT EXISTS (SELECT 1 FROM work_version o WHERE o.work_id = v.work_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.work_id), 'фрилансер ' || coalesce(v.freelancer_login, '?'), v.url\n    FROM work_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    CASE v.about WHEN 'employer' THEN 'о заказчике ' || v.employer_login ELSE 'о фрилансере ' || v.freelancer_login END || coalesce(' · ' || v.grade || '★', ''), substr(coalesce(v.comment, ''), 1, 100), CASE v.about WHEN 'employer' THEN 'https://freelancehunt.com/employer/' || v.employer_login || '.html' ELSE 'https://freelancehunt.com/freelancer/' || v.freelancer_login || '.html' END\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(x.done_at) - 2440587.5) * 86400.0), CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END, 'прочитана', substr(x.url, instr(substr(x.url, 9), '/') + 8), 'читается раз в минуту', x.url\n    FROM queue x WHERE x.kind IN ('feed') AND x.done_at IS NOT NULL ORDER BY x.done_at DESC LIMIT 2)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'feed' THEN 'лента API' WHEN 'project' THEN 'проект' WHEN 'employer' THEN 'заказчик' WHEN 'freelancer' THEN 'фрилансер' WHEN 'reviews' THEN 'отзывы' WHEN 'work' THEN 'работа' WHEN 'media' THEN 'файл' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
-          "queryType": "table",
-          "timeColumns": [
-            "time"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": true,
-            "filterable": false
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "custom.hidden",
-                "value": true
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Когда"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 74
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Что"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 138
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "выдача": {
-                        "color": "purple",
-                        "index": 0
-                      },
-                      "свежая выдача": {
-                        "color": "purple",
-                        "index": 1
-                      },
-                      "каталог": {
-                        "color": "purple",
-                        "index": 2
-                      },
-                      "лента API": {
-                        "color": "purple",
-                        "index": 3
-                      },
-                      "карточка": {
-                        "color": "purple",
-                        "index": 4
-                      },
-                      "гиг": {
-                        "color": "green",
-                        "index": 5
-                      },
-                      "заказ": {
-                        "color": "green",
-                        "index": 6
-                      },
-                      "проект": {
-                        "color": "green",
-                        "index": 7
-                      },
-                      "страница проекта": {
-                        "color": "green",
-                        "index": 8
-                      },
-                      "продавец": {
-                        "color": "blue",
-                        "index": 9
-                      },
-                      "фрилансер": {
-                        "color": "blue",
-                        "index": 10
-                      },
-                      "заказчик": {
-                        "color": "blue",
-                        "index": 11
-                      },
-                      "отзыв": {
-                        "color": "yellow",
-                        "index": 12
-                      },
-                      "отзывы": {
-                        "color": "yellow",
-                        "index": 13
-                      },
-                      "ставка": {
-                        "color": "yellow",
-                        "index": 14
-                      },
-                      "портфолио": {
-                        "color": "orange",
-                        "index": 15
-                      },
-                      "работа": {
-                        "color": "orange",
-                        "index": 16
-                      },
-                      "файл": {
-                        "color": "#8e8e8e",
-                        "index": 17
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Запись"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 86
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "новая": {
-                        "color": "green",
-                        "index": 0
-                      },
-                      "изменена": {
-                        "color": "blue",
-                        "index": 1
-                      },
-                      "прочитана": {
-                        "color": "text",
-                        "index": 2
-                      },
-                      "ошибка": {
-                        "color": "red",
-                        "index": 3
-                      },
-                      "снята": {
-                        "color": "purple",
-                        "index": 4
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Название"
-            },
-            "properties": [
-              {
-                "id": "custom.minWidth",
-                "value": 79
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Открыть",
-                    "url": "${__data.fields.url}",
-                    "targetBlank": true
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Подробно"
-            },
-            "properties": [
-              {
-                "id": "custom.hidden",
-                "value": true
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "url"
-            },
-            "properties": [
-              {
-                "id": "custom.hidden",
-                "value": true
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "footer": {
-          "show": false
-        }
-      },
-      "links": [
-        {
-          "title": "База Freelancehunt",
-          "url": "/d/fh-db?kiosk"
-        }
-      ],
-      "id": 7,
-      "gridPos": {
-        "x": 0,
-        "y": 12,
-        "w": 8,
-        "h": 7
-      }
-    },
-    {
-      "type": "table",
-      "title": "Fiverr: что пишется в базу",
-      "description": "Та же лента, что на странице «База Fiverr»: последние записи базы Fiverr вперемешку, свежие сверху, только чтение. «Запись»: новая — такого в базе ещё не было; изменена — появилась новая версия известной записи; прочитана — выдача или лента прочитана снова; ошибка — страница не прочиталась: сборщик повторит или бросил её; снята — сайт ответил 404 или 410, страницы больше нет. Название открывает страницу на площадке.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "fiverr"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "fiverr"
-          },
-          "queryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
-          "rawQueryText": "SELECT CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, state, name, detail, url) AS (\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'гиг', CASE WHEN NOT EXISTS (SELECT 1 FROM gig_version o WHERE o.gig_id = v.gig_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'гиг ' || v.gig_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · от ' || CASE WHEN v.min_price_cents IS NULL THEN NULL ELSE '$' || printf('%g', v.min_price_cents / 100.0) END, '') || coalesce(' · отзывов: ' || v.reviews_count, ''), v.url\n    FROM gig_version v ORDER BY v.version_id DESC LIMIT 20)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'продавец', CASE WHEN NOT EXISTS (SELECT 1 FROM seller_version o WHERE o.username = v.username AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.display_name || ' · ', '') || v.username, coalesce(CASE v.level WHEN 'NEW_SELLER' THEN 'новый продавец' WHEN 'LEVEL_ONE' THEN 'уровень 1' WHEN 'LEVEL_TWO' THEN 'уровень 2' WHEN 'TOP_RATED' THEN 'топ' WHEN 'NO_LEVEL' THEN 'без уровня' ELSE v.level END, '') || coalesce(' · ' || v.country, '') || coalesce(' · гигов: ' || v.approved_gigs, ''), 'https://www.fiverr.com/' || v.username\n    FROM seller_version v ORDER BY v.version_id DESC LIMIT 10)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'отзыв', CASE WHEN NOT EXISTS (SELECT 1 FROM review_version o WHERE o.review_id = v.review_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.reviewer, 'покупатель') || coalesce(' · ' || v.reviewer_country, ''), CASE WHEN v.rating IS NULL THEN '' ELSE printf('%g★ ', v.rating) END || substr(coalesce(v.comment, ''), 1, 100), (SELECT g.url FROM gig_version g WHERE g.gig_id = v.gig_id ORDER BY g.observed_at DESC LIMIT 1)\n    FROM review_version v ORDER BY v.version_id DESC LIMIT 15)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'портфолио', CASE WHEN NOT EXISTS (SELECT 1 FROM portfolio_project_version o WHERE o.project_id = v.project_id AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    coalesce(v.title, 'работа ' || v.project_id), 'продавец ' || coalesce(v.seller_username, '?') || coalesce(' · файлов: ' || v.items, ''), 'https://www.fiverr.com/' || v.seller_username\n    FROM portfolio_project_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(v.observed_at) - 2440587.5) * 86400.0), 'выдача', CASE WHEN NOT EXISTS (SELECT 1 FROM listing_page_version o WHERE o.page_url = v.page_url AND o.version_id < v.version_id) THEN 'новая' ELSE 'изменена' END,\n    replace(substr(v.path, length(rtrim(v.path, replace(v.path, '/', ''))) + 1), '-', ' ') || CASE WHEN v.filters LIKE '%filter=new%' THEN ' · новые' WHEN v.filters LIKE '%filter=rating%' THEN ' · по рейтингу' ELSE '' END || CASE WHEN v.filters LIKE '%seller_language%3A%' THEN ' · язык ' || substr(v.filters, instr(v.filters, 'seller_language%3A') + 18, 2) WHEN v.filters LIKE '%seller_location%3A%' THEN ' · страна ' || substr(v.filters, instr(v.filters, 'seller_location%3A') + 18, 2) ELSE '' END || ' · стр. ' || v.page, 'гигов на странице: ' || (SELECT count(*) FROM listing_page_gig o WHERE o.version_id = v.version_id) || coalesce(' · всего в выдаче: ' || v.reported_total, ''), v.page_url\n    FROM listing_page_version v ORDER BY v.version_id DESC LIMIT 8)\n  UNION ALL\n  SELECT * FROM (SELECT ((julianday(f.downloaded_at) - 2440587.5) * 86400.0), 'файл', 'новая', CASE WHEN f.content_type LIKE 'video/%' THEN 'видео' WHEN f.content_type LIKE 'image/%' THEN 'картинка' ELSE f.content_type END,\n    CASE WHEN f.bytes IS NULL THEN NULL WHEN f.bytes < 1048576 THEN max(1, f.bytes / 1024) || ' КБ' WHEN f.bytes < 1073741824 THEN replace(printf('%.1f', f.bytes / 1048576.0), '.', ',') || ' МБ' ELSE replace(printf('%.1f', f.bytes / 1073741824.0), '.', ',') || ' ГБ' END, f.url FROM files f ORDER BY f.downloaded_at DESC LIMIT 6)\n  UNION ALL\n  SELECT * FROM (SELECT x.ready_at - CASE min(max(x.attempts, 1), 5) WHEN 1 THEN 60 WHEN 2 THEN 300 WHEN 3 THEN 1800 WHEN 4 THEN 7200 ELSE 86400 END AS at, CASE x.kind WHEN 'directory' THEN 'каталог' WHEN 'listing' THEN 'выдача' WHEN 'gig' THEN 'гиг' WHEN 'seller' THEN 'продавец' WHEN 'reviews' THEN 'отзывы' WHEN 'portfolio' THEN 'портфолио' WHEN 'media' THEN 'файл' WHEN 'sitemap' THEN 'карта сайта' ELSE x.kind END,\n    CASE WHEN x.status = 'gone' THEN 'снята' ELSE 'ошибка' END, substr(x.url, instr(substr(x.url, 9), '/') + 8),\n    coalesce(x.error, 'ошибка') || CASE WHEN x.status = 'gone' THEN ' · страницы больше нет на сайте'\n      WHEN x.status = 'failed' THEN ' · брошена после попытки ' || x.attempts\n      ELSE ' · попытка ' || x.attempts || ' · повтор через ' || CASE WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 60 THEN max(0, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER)) || ' с' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 3600 THEN max(1, CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 60) || ' мин' WHEN CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) < 172800 THEN (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 3600) || ' ч ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) / 86400) || ' д ' || (CAST(x.ready_at - (SELECT now FROM k) AS INTEGER) % 86400 / 3600) || ' ч' END END, x.url\n    FROM queue x WHERE x.status <> 'done' AND x.error IS NOT NULL ORDER BY at DESC LIMIT 8))\nSELECT CAST(at AS INTEGER) AS time, what AS \"Что\",\n  state AS \"Запись\", name AS \"Название\", detail AS \"Подробно\", url\nFROM ev, k ORDER BY at DESC LIMIT 60\n)",
-          "queryType": "table",
-          "timeColumns": [
-            "time"
-          ]
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": true,
-            "filterable": false
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "custom.hidden",
-                "value": true
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Когда"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 74
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Что"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 88
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "выдача": {
-                        "color": "purple",
-                        "index": 0
-                      },
-                      "свежая выдача": {
-                        "color": "purple",
-                        "index": 1
-                      },
-                      "каталог": {
-                        "color": "purple",
-                        "index": 2
-                      },
-                      "лента API": {
-                        "color": "purple",
-                        "index": 3
-                      },
-                      "карточка": {
-                        "color": "purple",
-                        "index": 4
-                      },
-                      "гиг": {
-                        "color": "green",
-                        "index": 5
-                      },
-                      "заказ": {
-                        "color": "green",
-                        "index": 6
-                      },
-                      "проект": {
-                        "color": "green",
-                        "index": 7
-                      },
-                      "страница проекта": {
-                        "color": "green",
-                        "index": 8
-                      },
-                      "продавец": {
-                        "color": "blue",
-                        "index": 9
-                      },
-                      "фрилансер": {
-                        "color": "blue",
-                        "index": 10
-                      },
-                      "заказчик": {
-                        "color": "blue",
-                        "index": 11
-                      },
-                      "отзыв": {
-                        "color": "yellow",
-                        "index": 12
-                      },
-                      "отзывы": {
-                        "color": "yellow",
-                        "index": 13
-                      },
-                      "ставка": {
-                        "color": "yellow",
-                        "index": 14
-                      },
-                      "портфолио": {
-                        "color": "orange",
-                        "index": 15
-                      },
-                      "работа": {
-                        "color": "orange",
-                        "index": 16
-                      },
-                      "файл": {
-                        "color": "#8e8e8e",
-                        "index": 17
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Запись"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 86
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "новая": {
-                        "color": "green",
-                        "index": 0
-                      },
-                      "изменена": {
-                        "color": "blue",
-                        "index": 1
-                      },
-                      "прочитана": {
-                        "color": "text",
-                        "index": 2
-                      },
-                      "ошибка": {
-                        "color": "red",
-                        "index": 3
-                      },
-                      "снята": {
-                        "color": "purple",
-                        "index": 4
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Название"
-            },
-            "properties": [
-              {
-                "id": "custom.minWidth",
-                "value": 79
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Открыть",
-                    "url": "${__data.fields.url}",
-                    "targetBlank": true
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Подробно"
-            },
-            "properties": [
-              {
-                "id": "custom.hidden",
-                "value": true
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "url"
-            },
-            "properties": [
-              {
-                "id": "custom.hidden",
-                "value": true
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "footer": {
-          "show": false
-        }
-      },
-      "links": [
-        {
-          "title": "База Fiverr",
-          "url": "/d/fiverr-db?kiosk"
-        }
-      ],
-      "id": 8,
-      "gridPos": {
-        "x": 8,
-        "y": 12,
-        "w": 8,
-        "h": 7
       }
     },
     {
@@ -2846,110 +1051,12 @@
           "url": "/d/upwork-db?kiosk"
         }
       ],
-      "id": 9,
+      "id": 3,
       "gridPos": {
-        "x": 16,
+        "x": 0,
         "y": 12,
         "w": 8,
         "h": 7
-      }
-    },
-    {
-      "type": "logs",
-      "title": "Freelancehunt: важное за сутки",
-      "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "{service_name=\"parser-freelancehunt\"} | line_format `{{ if eq .severity_text \"ERROR\" }}✖ {{ else if hasPrefix \"WARN\" .severity_text }}⚠ {{ end }}{{ __line__ }}`",
-          "queryType": "range",
-          "maxLines": 100,
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "dedupStrategy": "none",
-        "showLabels": false,
-        "showCommonLabels": false,
-        "enableLogDetails": false,
-        "prettifyLogMessage": false,
-        "enableInfiniteScrolling": false,
-        "showControls": false,
-        "fontSize": "small",
-        "syntaxHighlighting": false
-      },
-      "timeFrom": "24h",
-      "hideTimeOverride": true,
-      "id": 10,
-      "gridPos": {
-        "x": 0,
-        "y": 19,
-        "w": 8,
-        "h": 5
-      }
-    },
-    {
-      "type": "logs",
-      "title": "Fiverr: важное за сутки",
-      "description": "Строки лога сборщика из Loki за 24 часа, свежие сверху: запуск, пауза шлюза, брошенная страница, ошибка очереди, падение. ✖ красным — ошибка, ⚠ оранжевым — предупреждение.",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "{service_name=\"parser-fiverr\"} | line_format `{{ if eq .severity_text \"ERROR\" }}✖ {{ else if hasPrefix \"WARN\" .severity_text }}⚠ {{ end }}{{ __line__ }}`",
-          "queryType": "range",
-          "maxLines": 100,
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "dedupStrategy": "none",
-        "showLabels": false,
-        "showCommonLabels": false,
-        "enableLogDetails": false,
-        "prettifyLogMessage": false,
-        "enableInfiniteScrolling": false,
-        "showControls": false,
-        "fontSize": "small",
-        "syntaxHighlighting": false
-      },
-      "timeFrom": "24h",
-      "hideTimeOverride": true,
-      "id": 11,
-      "gridPos": {
-        "x": 8,
-        "y": 19,
-        "w": 8,
-        "h": 5
       }
     },
     {
@@ -2993,11 +1100,1190 @@
       },
       "timeFrom": "24h",
       "hideTimeOverride": true,
-      "id": 12,
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "type": "table",
+      "title": "Google Trends: что сейчас",
+      "description": "Шлюз «на паузе» — сборщик сам ждёт, причина рядом. «Ответы» и «Новое» — за последний час.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH f AS MATERIALIZED (SELECT * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nq AS (SELECT count(*) AS total, sum(state = 'pending') AS pending, sum(state = 'done') AS done,\n  sum(state = 'failed') AS failed, max(depth) AS depth FROM query),\na AS (SELECT count(*) AS n FROM query WHERE rowid > (SELECT max(rowid) FROM query) - 20000 AND added >= (SELECT now FROM k) - 3600),\nb AS (SELECT count(*) AS n, count(DISTINCT provider) AS exits FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\nl AS (SELECT provider, fetched FROM batch ORDER BY id DESC LIMIT 1),\nw AS (SELECT count(*) AS n FROM weight WHERE measured >= (SELECT now FROM k) - 3600),\nr AS (SELECT count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\ng AS (SELECT max(until) AS until FROM route_pause WHERE key = 'gateway'),\ns AS (SELECT max(CASE WHEN key = 'gateway_pause_reason' THEN value END) AS reason,\n  max(CASE WHEN key = 'maintenance_pause' THEN value END) AS maintenance\n  FROM setting WHERE key IN ('gateway_pause_reason', 'maintenance_pause'))\nSELECT\n  (SELECT count(*) FROM branch_root) AS seeds,\n  'напр. ' || (SELECT group_concat(term, ', ') FROM (SELECT term FROM branch_root ORDER BY length(term) LIMIT 3)) || '…' AS seeds_note,\n  replace(printf('%,d', q.pending), ',', ' ') AS pending,\n  'ждут · готово ' || replace(printf('%,d', q.done), ',', ' ') || ' · не удалось ' || replace(printf('%,d', q.failed), ',', ' ') AS queue_note,\n  CASE WHEN s.maintenance = '1' THEN 'техпауза' WHEN g.until > k.now THEN 'на паузе' ELSE 'работает' END AS gateway,\n  CASE WHEN s.maintenance = '1' THEN 'сбор остановлен вручную'\n    WHEN g.until > k.now THEN 'ещё ' || CASE WHEN CAST(g.until - k.now AS INTEGER) < 60 THEN max(0, CAST(g.until - k.now AS INTEGER)) || ' с' WHEN CAST(g.until - k.now AS INTEGER) < 3600 THEN max(1, CAST(g.until - k.now AS INTEGER) / 60) || ' мин' WHEN CAST(g.until - k.now AS INTEGER) < 172800 THEN (CAST(g.until - k.now AS INTEGER) / 3600) || ' ч ' || (CAST(g.until - k.now AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(g.until - k.now AS INTEGER) / 86400) || ' д ' || (CAST(g.until - k.now AS INTEGER) % 86400 / 3600) || ' ч' END || ': ' || CASE s.reason\n      WHEN 'gateway unavailable' THEN 'шлюз недоступен или занят' WHEN 'rate limited' THEN 'Google ограничил частоту'\n      ELSE coalesce(s.reason, 'причина не записана') END\n    ELSE 'выходов за час: ' || b.exits || ' · последний ' || coalesce(l.provider, '—') END AS gateway_note,\n  replace(printf('%,d', b.n), ',', ' ') AS fetched,\n  CASE WHEN l.fetched IS NULL THEN 'ответов ещё не было'\n    ELSE 'измерено за час · последний ответ ' || CASE WHEN CAST(k.now - l.fetched AS INTEGER) < 60 THEN max(0, CAST(k.now - l.fetched AS INTEGER)) || ' с' WHEN CAST(k.now - l.fetched AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.fetched AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.fetched AS INTEGER) < 172800 THEN (CAST(k.now - l.fetched AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.fetched AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.fetched AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.fetched AS INTEGER) % 86400 / 3600) || ' ч' END || ' назад' END AS trends_note,\n  'рядов «интерес за год»: +' || replace(printf('%,d', b.n), ',', ' ') AS answer_series,\n  'замеров «общий вес»: +' || replace(printf('%,d', w.n), ',', ' ') AS answer_weight,\n  'ответов «с чем ещё ищут»: +' || replace(printf('%,d', r.n), ',', ' ') AS answer_related,\n  '+' || replace(printf('%,d', a.n), ',', ' ') AS added,\n  'за час · всего фраз ' || replace(printf('%,d', q.total), ',', ' ') || ' · связей ' || replace(printf('%,d', (SELECT count(*) FROM edge)), ',', ' ')\n    || ' · шагов от начальных тем: до ' || q.depth AS added_note,\n  CASE WHEN g.until > k.now OR s.maintenance = '1' THEN 'пауза' WHEN l.fetched IS NULL THEN 'нет данных'\n    WHEN k.now - l.fetched <= 300 THEN 'идёт' ELSE 'стоит' END AS flow\nFROM k, q, a, b, w, r, g, s LEFT JOIN l ON 1\n))\nSELECT 1 AS ord, 'Шлюз' AS \"Что\", gateway AS \"Сейчас\", gateway_note AS \"Подробно\" FROM f\nUNION ALL SELECT 2, 'Ответы', fetched, trends_note FROM f\nUNION ALL SELECT 3, 'Очередь', pending, queue_note FROM f\nUNION ALL SELECT 4, 'Новое', added, added_note FROM f\nORDER BY ord",
+          "rawQueryText": "WITH f AS MATERIALIZED (SELECT * FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nq AS (SELECT count(*) AS total, sum(state = 'pending') AS pending, sum(state = 'done') AS done,\n  sum(state = 'failed') AS failed, max(depth) AS depth FROM query),\na AS (SELECT count(*) AS n FROM query WHERE rowid > (SELECT max(rowid) FROM query) - 20000 AND added >= (SELECT now FROM k) - 3600),\nb AS (SELECT count(*) AS n, count(DISTINCT provider) AS exits FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\nl AS (SELECT provider, fetched FROM batch ORDER BY id DESC LIMIT 1),\nw AS (SELECT count(*) AS n FROM weight WHERE measured >= (SELECT now FROM k) - 3600),\nr AS (SELECT count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT now FROM k) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (SELECT now FROM k) - 3600),\ng AS (SELECT max(until) AS until FROM route_pause WHERE key = 'gateway'),\ns AS (SELECT max(CASE WHEN key = 'gateway_pause_reason' THEN value END) AS reason,\n  max(CASE WHEN key = 'maintenance_pause' THEN value END) AS maintenance\n  FROM setting WHERE key IN ('gateway_pause_reason', 'maintenance_pause'))\nSELECT\n  (SELECT count(*) FROM branch_root) AS seeds,\n  'напр. ' || (SELECT group_concat(term, ', ') FROM (SELECT term FROM branch_root ORDER BY length(term) LIMIT 3)) || '…' AS seeds_note,\n  replace(printf('%,d', q.pending), ',', ' ') AS pending,\n  'ждут · готово ' || replace(printf('%,d', q.done), ',', ' ') || ' · не удалось ' || replace(printf('%,d', q.failed), ',', ' ') AS queue_note,\n  CASE WHEN s.maintenance = '1' THEN 'техпауза' WHEN g.until > k.now THEN 'на паузе' ELSE 'работает' END AS gateway,\n  CASE WHEN s.maintenance = '1' THEN 'сбор остановлен вручную'\n    WHEN g.until > k.now THEN 'ещё ' || CASE WHEN CAST(g.until - k.now AS INTEGER) < 60 THEN max(0, CAST(g.until - k.now AS INTEGER)) || ' с' WHEN CAST(g.until - k.now AS INTEGER) < 3600 THEN max(1, CAST(g.until - k.now AS INTEGER) / 60) || ' мин' WHEN CAST(g.until - k.now AS INTEGER) < 172800 THEN (CAST(g.until - k.now AS INTEGER) / 3600) || ' ч ' || (CAST(g.until - k.now AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(g.until - k.now AS INTEGER) / 86400) || ' д ' || (CAST(g.until - k.now AS INTEGER) % 86400 / 3600) || ' ч' END || ': ' || CASE s.reason\n      WHEN 'gateway unavailable' THEN 'шлюз недоступен или занят' WHEN 'rate limited' THEN 'Google ограничил частоту'\n      ELSE coalesce(s.reason, 'причина не записана') END\n    ELSE 'выходов за час: ' || b.exits || ' · последний ' || coalesce(l.provider, '—') END AS gateway_note,\n  replace(printf('%,d', b.n), ',', ' ') AS fetched,\n  CASE WHEN l.fetched IS NULL THEN 'ответов ещё не было'\n    ELSE 'измерено за час · последний ответ ' || CASE WHEN CAST(k.now - l.fetched AS INTEGER) < 60 THEN max(0, CAST(k.now - l.fetched AS INTEGER)) || ' с' WHEN CAST(k.now - l.fetched AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.fetched AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.fetched AS INTEGER) < 172800 THEN (CAST(k.now - l.fetched AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.fetched AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.fetched AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.fetched AS INTEGER) % 86400 / 3600) || ' ч' END || ' назад' END AS trends_note,\n  'рядов «интерес за год»: +' || replace(printf('%,d', b.n), ',', ' ') AS answer_series,\n  'замеров «общий вес»: +' || replace(printf('%,d', w.n), ',', ' ') AS answer_weight,\n  'ответов «с чем ещё ищут»: +' || replace(printf('%,d', r.n), ',', ' ') AS answer_related,\n  '+' || replace(printf('%,d', a.n), ',', ' ') AS added,\n  'за час · всего фраз ' || replace(printf('%,d', q.total), ',', ' ') || ' · связей ' || replace(printf('%,d', (SELECT count(*) FROM edge)), ',', ' ')\n    || ' · шагов от начальных тем: до ' || q.depth AS added_note,\n  CASE WHEN g.until > k.now OR s.maintenance = '1' THEN 'пауза' WHEN l.fetched IS NULL THEN 'нет данных'\n    WHEN k.now - l.fetched <= 300 THEN 'идёт' ELSE 'стоит' END AS flow\nFROM k, q, a, b, w, r, g, s LEFT JOIN l ON 1\n))\nSELECT 1 AS ord, 'Шлюз' AS \"Что\", gateway AS \"Сейчас\", gateway_note AS \"Подробно\" FROM f\nUNION ALL SELECT 2, 'Ответы', fetched, trends_note FROM f\nUNION ALL SELECT 3, 'Очередь', pending, queue_note FROM f\nUNION ALL SELECT 4, 'Новое', added, added_note FROM f\nORDER BY ord",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ord"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Что"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сейчас"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "работает": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "на паузе": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "техпауза": {
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Подробно"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Google Trends: записей за 5 минут",
+      "description": "Ответы Google и новые фразы за каждые 5 минут выбранного периода. Провал до нуля — сбор стоял.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nc AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\nr AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\na AS (SELECT CAST(added AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM query\n  WHERE rowid >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM query), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND added >= (($__from/1000)/300)*300 GROUP BY 1)\nSELECT b.time AS time, coalesce(c.n, 0) AS \"Интерес за год\", coalesce(r.n, 0) AS \"С чем ещё ищут\",\n  coalesce(a.n, 0) AS \"Новые фразы\"\nFROM b LEFT JOIN c USING(time) LEFT JOIN r USING(time) LEFT JOIN a USING(time) ORDER BY 1",
+          "rawQueryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nc AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\nr AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\na AS (SELECT CAST(added AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM query\n  WHERE rowid >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM query), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND added >= (($__from/1000)/300)*300 GROUP BY 1)\nSELECT b.time AS time, coalesce(c.n, 0) AS \"Интерес за год\", coalesce(r.n, 0) AS \"С чем ещё ищут\",\n  coalesce(a.n, 0) AS \"Новые фразы\"\nFROM b LEFT JOIN c USING(time) LEFT JOIN r USING(time) LEFT JOIN a USING(time) ORDER BY 1",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Интерес за год"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "С чем ещё ищут"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Новые фразы"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "6h",
+      "hideTimeOverride": true,
+      "id": 6,
+      "gridPos": {
+        "x": 8,
+        "y": 7,
+        "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "type": "table",
+      "title": "Google Trends: что записано последним",
+      "description": "Последние записи сборщика, свежие сверху: что Google ответил и про какую фразу.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
+          },
+          "queryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", \"Событие\", \"Фраза\" FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, term, via, detail) AS (\n  SELECT * FROM (SELECT fetched, 'интерес за год', term, provider, 'недель: ' || rows FROM batch ORDER BY id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT r.fetched, 'с чем ещё ищут', r.parent, r.provider,\n      CASE (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) WHEN 0 THEN 'Google ничего не предложил'\n      ELSE 'соседних фраз: ' || (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) END\n    FROM related_response r ORDER BY r.id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT measured, 'общий вес', term, '',\n      'вес ' || printf('%.3g', value) || ' (vpn = 1), сравнили с «' || coalesce(anchor, '—') || '»'\n    FROM weight ORDER BY rowid DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT max(added), 'новые фразы', coalesce(parent, '(начальная тема)'), '',\n      'в очередь: +' || count(*) || ', шаг ' || max(depth) || ', напр. «' || min(term) || '»'\n    FROM (SELECT term, parent, depth, added FROM query ORDER BY rowid DESC LIMIT 400)\n    GROUP BY parent, CAST(added AS INTEGER) ORDER BY 1 DESC LIMIT 20))\nSELECT CAST(at AS INTEGER) AS time, CASE WHEN CAST(k.now - at AS INTEGER) < 60 THEN max(0, CAST(k.now - at AS INTEGER)) || ' с' WHEN CAST(k.now - at AS INTEGER) < 3600 THEN max(1, CAST(k.now - at AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - at AS INTEGER) < 172800 THEN (CAST(k.now - at AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - at AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - at AS INTEGER) / 86400) || ' д ' || (CAST(k.now - at AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Назад\", what AS \"Событие\", term AS \"Фраза\",\n  via AS \"Выход шлюза\", detail AS \"Подробно\"\nFROM ev, k ORDER BY at DESC LIMIT 60\n) LIMIT 15",
+          "rawQueryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M:%S', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", \"Событие\", \"Фраза\" FROM (\nWITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)),\nev(at, what, term, via, detail) AS (\n  SELECT * FROM (SELECT fetched, 'интерес за год', term, provider, 'недель: ' || rows FROM batch ORDER BY id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT r.fetched, 'с чем ещё ищут', r.parent, r.provider,\n      CASE (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) WHEN 0 THEN 'Google ничего не предложил'\n      ELSE 'соседних фраз: ' || (SELECT count(*) FROM related_edge e WHERE e.response_id = r.id) END\n    FROM related_response r ORDER BY r.id DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT measured, 'общий вес', term, '',\n      'вес ' || printf('%.3g', value) || ' (vpn = 1), сравнили с «' || coalesce(anchor, '—') || '»'\n    FROM weight ORDER BY rowid DESC LIMIT 40)\n  UNION ALL SELECT * FROM (SELECT max(added), 'новые фразы', coalesce(parent, '(начальная тема)'), '',\n      'в очередь: +' || count(*) || ', шаг ' || max(depth) || ', напр. «' || min(term) || '»'\n    FROM (SELECT term, parent, depth, added FROM query ORDER BY rowid DESC LIMIT 400)\n    GROUP BY parent, CAST(added AS INTEGER) ORDER BY 1 DESC LIMIT 20))\nSELECT CAST(at AS INTEGER) AS time, CASE WHEN CAST(k.now - at AS INTEGER) < 60 THEN max(0, CAST(k.now - at AS INTEGER)) || ' с' WHEN CAST(k.now - at AS INTEGER) < 3600 THEN max(1, CAST(k.now - at AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - at AS INTEGER) < 172800 THEN (CAST(k.now - at AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - at AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - at AS INTEGER) / 86400) || ' д ' || (CAST(k.now - at AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Назад\", what AS \"Событие\", term AS \"Фраза\",\n  via AS \"Выход шлюза\", detail AS \"Подробно\"\nFROM ev, k ORDER BY at DESC LIMIT 60\n) LIMIT 15",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Когда"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Событие"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 122
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "интерес за год": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "общий вес": {
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "с чем ещё ищут": {
+                        "color": "yellow",
+                        "index": 2
+                      },
+                      "новые фразы": {
+                        "color": "blue",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Фраза"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 12
+      }
+    },
+    {
+      "type": "table",
+      "title": "Шлюз: запросы по сайтам за час",
+      "description": "Для каких сайтов работает шлюз: сколько запросов, какая доля принесла страницу и сколько в среднем длится запрос вместе с решением капчи. Сайта без запросов в таблице нет.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (gateway_site) (round(increase(gateway_requests_total[$__range]))) > 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(((sum by (gateway_site) (increase(gateway_requests_total{gateway_outcome=\"done\"}[$__range])) or 0 * sum by (gateway_site) (increase(gateway_requests_total[$__range]))) / sum by (gateway_site) (increase(gateway_requests_total[$__range]))) >= 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((sum by (gateway_site) (increase(gateway_request_duration_seconds_sum[$__range])) / sum by (gateway_site) (increase(gateway_request_duration_seconds_count[$__range]))) >= 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сайт"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Всего"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 57
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Успешно"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Среднее"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "gateway_site": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "gateway_site": "Сайт",
+              "Value #A": "Всего",
+              "Value #B": "Успешно",
+              "Value #C": "Среднее"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Всего",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "timeFrom": "1h",
+      "hideTimeOverride": true,
+      "id": 8,
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Шлюз: за час",
+      "description": "Сколько запросов сборщиков прошло через шлюз, какая доля принесла страницу и сколько запросов он делает прямо сейчас. Выходов готово — через сколько адресов он может выйти в интернет. «Нет данных» — шлюз не присылает метрики.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "запросов",
+          "expr": "sum(round(increase(gateway_requests_total[$__range])))"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "успешно",
+          "expr": "((sum(increase(gateway_requests_total{gateway_outcome=\"done\"}[$__range])) or vector(0)) / sum(increase(gateway_requests_total[$__range]))) >= 0"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "сейчас в работе",
+          "expr": "sum(gateway_requests_active)"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "выходов готово",
+          "expr": "sum(gateway_routes{gateway_route_state=\"available\"})"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "выключается",
+          "expr": "sum(gateway_draining) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "locale",
+          "noValue": "нет данных"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.8
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 22
+        }
+      },
+      "timeFrom": "1h",
+      "hideTimeOverride": true,
+      "id": 9,
+      "gridPos": {
+        "x": 16,
+        "y": 7,
+        "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Шлюз: запросы по исходам",
+      "description": "Чем кончились запросы за каждые 15 минут. Успешно — шлюз принёс страницу; не удалось — запрос дошёл до сайта, но страницы нет; отказ шлюза — не нашлось выхода в интернет или не решилась капча.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_requests_total{gateway_outcome=\"done\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "успешно"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_requests_total{gateway_outcome=\"failed\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "не удалось"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(gateway_requests_total{gateway_outcome=\"unavailable\"}[15m]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "отказ шлюза"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 70,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "успешно"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "не удалось"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "отказ шлюза"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "15m",
+      "timeFrom": "6h",
+      "hideTimeOverride": true,
+      "id": 10,
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "Шлюз: почему не удалось, за час",
+      "description": "Причины неудач и отказов за выбранный период, частые сверху. no healthy provider — нет рабочего выхода в интернет; external bridge unavailable — нет туннеля для браузера решателя капч; request failed — сайт не ответил; attempts exhausted — попытки кончились.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (gateway_site, error_type) (round(increase(gateway_requests_total{gateway_outcome!=\"done\", error_type!=\"\"}[$__range]))) > 0), \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1: $2\", \"error_type\", \"([^:]+):([^ ].*)\")",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Причина"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сайт"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 108
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Раз"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 53
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "parser_task_kind"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "parser_task_kind": true
+            },
+            "indexByName": {
+              "error_type": 0,
+              "gateway_site": 1,
+              "Value": 9
+            },
+            "renameByName": {
+              "error_type": "Причина",
+              "gateway_site": "Сайт",
+              "Value": "Раз"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Раз",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "timeFrom": "1h",
+      "hideTimeOverride": true,
+      "id": 11,
       "gridPos": {
         "x": 16,
         "y": 19,
         "w": 8,
+        "h": 5
+      }
+    },
+    {
+      "type": "table",
+      "title": "На паузе",
+      "description": "По базам сборщиков: «стоит» — новых записей нет 10 минут и дольше; «на паузе» — сбор остановили намеренно, это не поломка. «Запись» — сколько назад была последняя запись. Название открывает страницу площадки. Ошибок сборщика вердикт не видит: они на странице площадки.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "freelancehunt"
+          },
+          "queryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'collector-freelancehunt' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM project_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM bid_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM freelancer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM employer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM work_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 0 AS ord, 'Freelancehunt' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'на паузе' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'остановили намеренно, нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
+          "rawQueryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'collector-freelancehunt' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM project_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM bid_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM freelancer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM employer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM work_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 0 AS ord, 'Freelancehunt' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'на паузе' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'остановили намеренно, нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
+          "queryType": "table",
+          "timeColumns": []
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "fiverr"
+          },
+          "queryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'collector-fiverr' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM gig_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM seller_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM portfolio_project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM listing_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 1 AS ord, 'Fiverr' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'на паузе' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'остановили намеренно, нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
+          "rawQueryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'collector-fiverr' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM gig_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM seller_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM portfolio_project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM listing_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 1 AS ord, 'Fiverr' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'на паузе' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'остановили намеренно, нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 40
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Площадка"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть",
+                    "url": "/d/${__data.fields.page}?kiosk"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Сбор"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "идёт": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "стоит": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "на паузе": {
+                        "color": "#8e8e8e",
+                        "index": 2
+                      },
+                      "нет данных": {
+                        "color": "#8e8e8e",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Последняя запись"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Запись"
+              },
+              {
+                "id": "custom.width",
+                "value": 63
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Записей за час"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "За час"
+              },
+              {
+                "id": "custom.width",
+                "value": 58
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "page"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "ord"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "ord": true
+            }
+          }
+        }
+      ],
+      "id": 12,
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
         "h": 5
       }
     }

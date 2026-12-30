@@ -13,13 +13,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-from boards import (fiverr, freelancehunt, phone, platforms, public, site, trends_branches, trends_finds,  # noqa: E402
+from boards import (collection, fiverr, freelancehunt, nav, phone, platforms, public, site, trends_branches, trends_finds,  # noqa: E402
                     upwork)
 from boards.collection import PAUSED_SOURCES  # noqa: E402
 from boards.grafana import PERIODS, REFRESH_INTERVALS, all_panels  # noqa: E402
 from boards.nav import LINKS, PC_PAGE, PHONE_TABS, TABS  # noqa: E402
-from boards.now import DATABASE_PAGES  # noqa: E402
-from boards.platforms import PLATFORMS, journal  # noqa: E402
+from boards.platforms import PAUSED, PLATFORMS, journal  # noqa: E402
 from boards.site import render  # noqa: E402
 from boards.sql import NBSP, dated, rowid_since, when_sql  # noqa: E402
 from boards.trends_map import TREND_DAY, daily  # noqa: E402
@@ -122,14 +121,14 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(r["noDataState"], "OK")
         # D-049 paused the rules while the databases were replaced; D-050 runs them on the new databases.
         self.assertEqual({r["data"][0]["datasourceUid"] for r in rules if r["isPaused"]}, PAUSED_SOURCES)
-        self.assertEqual(PAUSED_SOURCES, set())
+        self.assertEqual(PAUSED_SOURCES, set(PAUSED))  # D-075
 
     def test_verdict_by_databases_does_not_read_telemetry(self):
         # D-034: the verdict panel reads only the platform databases.
         board = rendered()["dashboards/collection.json"]
         panels = {p["title"]: p for p in board["panels"]}
         self.assertEqual([t["datasource"]["uid"] for t in panels["Сбор по базам площадок"]["targets"]],
-                         [p["id"] for p in PLATFORMS])
+                         [*(p["id"] for p in PLATFORMS), "trends"])
         self.assertNotIn("Ошибки сборщиков за час", panels)
         self.assertIn("неполный", panels["Что учитывает вердикт"]["options"]["content"])
 
@@ -176,7 +175,7 @@ class BuildTest(unittest.TestCase):
         # D-038: the summary on :8883 and its parsers/growth.py are removed (D-037); the rules moved here.
         self.assertEqual(Path(platforms.__file__).resolve().parent, ROOT / "boards")
         self.assertNotIn("growth", sys.modules)
-        self.assertEqual([p["id"] for p in PLATFORMS], ["freelancehunt", "fiverr", "upwork"])
+        self.assertEqual([p["id"] for p in PLATFORMS], ["upwork", "freelancehunt", "fiverr"])
         self.assertTrue(all(journal(p) for p in PLATFORMS))
 
     def test_telemetry_stack_sources_and_drilldown(self):
@@ -206,7 +205,7 @@ class BuildTest(unittest.TestCase):
 
     def test_now_is_home_and_live(self):
         # D-040, D-051: «Сейчас» is the home page, refreshes every 5 s (its slowest query, D-060) and has
-        # a column per platform: pages from Tempo, counts from Prometheus, what goes into the database from
+        # for Upwork the pages from Tempo, counts from Prometheus, what goes into the database from
         # SQLite, the log from Loki. The collectors' services are parser-<platform> (fl-curiosity PR 140).
         ini = (ROOT / "grafana.ini").read_text(encoding="utf-8")
         self.assertIn(f"cfg:dashboards.default_home_dashboard_path={ROOT.as_posix()}/dashboards/now.json",
@@ -217,46 +216,74 @@ class BuildTest(unittest.TestCase):
         # Links open the pages in kiosk mode: no Grafana menu, full width for the three columns.
         self.assertEqual(LINKS[0]["url"], "/d/now?kiosk")
         self.assertTrue(board["timepicker"]["hidden"], "no panel of «Сейчас» follows the time picker")
-        names = [p["title"] for p in PLATFORMS]
-        rows = [("страницы сейчас", "tempo"), ("за 5 минут", "prometheus"), ("что пишется в базу", None),
-                ("важное за сутки", "loki")]
-        self.assertEqual(len(board["panels"]), 12)
-        for i, panel in enumerate(board["panels"]):
-            (suffix, source), column = rows[i // 3], i % 3
-            service = f"parser-{PLATFORMS[column]['id']}"
-            self.assertEqual(panel["title"], f"{names[column]}: {suffix}")
-            self.assertEqual(panel["gridPos"]["x"], 8 * column)
-            self.assertEqual(panel["gridPos"]["w"], 8)
-            for target in panel["targets"]:
-                self.assertEqual(target["datasource"]["uid"], source or PLATFORMS[column]["id"])
-            if suffix == "страницы сейчас":
-                [target] = panel["targets"]
-                self.assertIn(f'resource.service.name="{service}" && name="collect page"', target["query"])
-            elif suffix == "за 5 минут":
-                for target in panel["targets"]:
-                    self.assertIn(f'job="coding-agents/{service}"', target["expr"])
-                # PR 154: a page postponed for the gateway is counted apart from the failures, and the queue
-                # is what can be taken now, not every pending page.
-                by_label = {t["legendFormat"]: t["expr"] for t in panel["targets"]}
-                self.assertIn('parser_outcome="postponed"', by_label["отложена"])
-                self.assertIn('parser_outcome="retry"', by_label["повтор"])
-                self.assertIn('parser_outcome="failed"', by_label["брошена"])
-                self.assertIn("parser_queue_ready", by_label["можно собрать"])
-                self.assertNotIn("parser_queue_size", " ".join(by_label.values()))
-            elif suffix == "важное за сутки":
-                [target] = panel["targets"]
-                self.assertTrue(target["expr"].startswith(f'{{service_name="{service}"}}'))
-                self.assertEqual(panel["timeFrom"], "24h")
-                self.assertEqual(panel["type"], "logs")  # a third of the page: a long address must wrap (D-073)
-            else:
-                # D-048: the same feed as the platform's database page, linked from the panel.
-                [target] = panel["targets"]
-                uid, title, feed = DATABASE_PAGES[PLATFORMS[column]["id"]]
-                self.assertEqual(target["queryText"], dated(feed, "%H:%M:%S"))
-                self.assertEqual(panel["links"], [{"title": title, "url": f"/d/{uid}?kiosk"}])
-                page = rendered()[f"dashboards/{uid}.json"]
-                self.assertIn(dated(feed, "%H:%M:%S"), [t["queryText"] for p in all_panels(page) for t in p.get("targets", [])])
-        self.assertTrue(sum(p["gridPos"]["h"] for p in board["panels"][::3]) <= 30)
+        # D-075: a column for Upwork, Google Trends and the gateway, and a line for what is on a pause.
+        columns = {x: [p for p in board["panels"] if p["gridPos"]["x"] == x and p["gridPos"]["w"] == 8] for x in (0, 8, 16)}
+        paused = board["panels"][-1]
+        self.assertEqual(sum(map(len, columns.values())) + 1, len(board["panels"]))
+        for x, name in ((0, "Upwork"), (8, "Google Trends"), (16, "Шлюз")):
+            self.assertTrue(all(p["title"].startswith(name + ":") for p in columns[x]), name)
+            self.assertEqual(sum(p["gridPos"]["h"] for p in columns[x]), paused["gridPos"]["y"])
+        self.assertLessEqual(paused["gridPos"]["y"] + paused["gridPos"]["h"], 30)
+        self.assertEqual((paused["title"], [t["datasource"]["uid"] for t in paused["targets"]]), ("На паузе", list(PAUSED)))
+        pages, counts, feed, log = columns[0]
+        self.assertIn('resource.service.name="parser-upwork" && name="collect page"', pages["targets"][0]["query"])
+        # PR 154: a page postponed for the gateway is counted apart from the failures, and the queue is what can be
+        # taken now, not every pending page.
+        by_label = {t["legendFormat"]: t["expr"] for t in counts["targets"]}
+        self.assertTrue(all('job="coding-agents/parser-upwork"' in expr for expr in by_label.values()))
+        self.assertIn('parser_outcome="postponed"', by_label["отложена"])
+        self.assertIn('parser_outcome="retry"', by_label["повтор"])
+        self.assertIn('parser_outcome="failed"', by_label["брошена"])
+        self.assertIn("parser_queue_ready", by_label["можно собрать"])
+        self.assertNotIn("parser_queue_size", " ".join(by_label.values()))
+        # D-048: the same feed as the platform's database page, linked from the panel.
+        sql = dated(upwork.PAGE.feed, "%H:%M:%S")
+        self.assertEqual(feed["targets"][0]["queryText"], sql)
+        self.assertEqual(feed["links"], [{"title": upwork.PAGE.title, "url": "/d/upwork-db?kiosk"}])
+        page = rendered()["dashboards/upwork-db.json"]
+        self.assertIn(sql, [t["queryText"] for p in all_panels(page) for t in p.get("targets", [])])
+        self.assertTrue(log["targets"][0]["expr"].startswith('{service_name="parser-upwork"}'))
+        self.assertEqual((log["timeFrom"], log["type"]), ("24h", "logs"))  # a third of the page: a long address must wrap
+        self.assertEqual({t["datasource"]["uid"] for p in columns[8] for t in p["targets"]}, {"trends"})
+        self.assertEqual({t["datasource"]["uid"] for p in columns[16] for t in p["targets"]}, {"prometheus"})
+
+    def test_a_paused_platform_is_not_a_failure(self):
+        # D-075: the owner stopped Freelancehunt and Fiverr. They are «на паузе», never «стоит», their pages stay, say
+        # so and go last; the rest is judged as before.
+        self.assertEqual(set(PAUSED), {"freelancehunt", "fiverr"})
+        for p in PLATFORMS:
+            sql, resting = collection.db_verdict_sql(p, 0), p["id"] in PAUSED
+            self.assertEqual(("'на паузе'" in sql, "'стоит'" in sql), (resting, not resting), p["id"])
+            for uid in (*nav.PLATFORM_PAGES[p["id"]], f"public-{p['id']}"):
+                first = rendered()[f"dashboards/{uid}.json"]["panels"][:2]
+                said = any("Сбор на паузе" in q["options"].get("content", "") for q in first)
+                self.assertEqual(said, resting, uid)
+        for tabs in (TABS, PHONE_TABS):
+            rest = [any(tab.uid in nav.PLATFORM_PAGES[uid] for uid in PAUSED) for tab in tabs]
+            self.assertEqual(rest, sorted(rest))
+        # What is drawn over time leaves them out: a line at zero looks like a failure.
+        charts = {p["title"]: p for p in rendered()["dashboards/collection.json"]["panels"]}
+        self.assertEqual([t["datasource"]["uid"] for t in charts["Записи журнала по 10 минут"]["targets"]], ["upwork", "trends"])
+
+    def test_gateway_pages(self):
+        # D-075: the public page of the gateway tells how it does, not through which networks, solvers or why it fails.
+        for uid in ("gateway", "m-gateway", "public-gateway"):
+            text = json.dumps(rendered()[f"dashboards/{uid}.json"], ensure_ascii=False)
+            self.assertIn("gateway_requests_total", text)
+            for word in ("gateway_route", "gateway_solver", "error_type"):
+                self.assertEqual(word in text, uid != "public-gateway", (uid, word))
+        text = json.dumps(rendered()["dashboards/public-now.json"], ensure_ascii=False)
+        self.assertNotIn("gateway_route", text)
+
+    def test_page_titles_differ(self):
+        # Two pages of one title in a folder, and Grafana stops rereading the whole folder: seen 30.12.2026 with «Шлюз».
+        titles = [json.loads(text)["title"] if isinstance(text, str) else text["title"]
+                  for name, text in rendered().items() if name.startswith("dashboards/")]
+        self.assertEqual(sorted(titles), sorted(set(titles)))
+
+    def test_public_addresses_never_change(self):
+        self.assertEqual({p.path: int(p.token) for p in public.PAGES}, {
+            "/": 1, "/upwork": 2, "/freelancehunt": 3, "/trends": 4, "/fiverr": 5, "/gateway": 6})
 
     def assert_live_page(self, board, uid, title, source):
         """D-045: a database page reads only its own read-only source, refreshes as often as its queries allow (D-060), opens with a
@@ -293,14 +320,14 @@ class BuildTest(unittest.TestCase):
         self.assertIn("path: D:/coding-agents/earnings/headless/google-trends.data/queue/trends.sqlite", text)
 
     def test_platform_pages(self):
-        # D-047: Fiverr, Upwork and Freelancehunt databases drawn like the Trends page, in the user's order.
+        # D-047: Fiverr, Upwork and Freelancehunt databases drawn like the Trends page; a paused platform last (D-075).
         boards = rendered()
         for uid, (title, source) in PLATFORM_PAGES.items():
             with self.subTest(uid):
                 self.assert_live_page(boards[f"dashboards/{uid}.json"], uid, title, source)
         urls = [link["url"] for link in LINKS]
         self.assertEqual([u for u in urls if u.endswith("-db?kiosk")],
-                         ["/d/trends-db?kiosk", "/d/fiverr-db?kiosk", "/d/upwork-db?kiosk", "/d/fh-db?kiosk"])
+                         ["/d/trends-db?kiosk", "/d/upwork-db?kiosk", "/d/fh-db?kiosk", "/d/fiverr-db?kiosk"])
         self.assertTrue(all(u.endswith("?kiosk") for u in urls if u.startswith("/d/")))
 
     def test_header_controls_really_control(self):
@@ -378,7 +405,7 @@ class BuildTest(unittest.TestCase):
                 with self.subTest(f"{name}: {p['title']}"):
                     self.assertLessEqual(total, inside[p["gridPos"]["w"]], widths)
                 checked += 1
-        self.assertEqual(checked, 3 + 3 + 3 + 3 + 3)
+        self.assertEqual(checked, 2 + 3 + 3 + 3)  # «Сейчас», last failures, feeds, fresh items
         now = rendered()["dashboards/now.json"]
         for p in now["panels"]:
             if p["title"].endswith("страницы сейчас"):
@@ -407,8 +434,8 @@ class BuildTest(unittest.TestCase):
             for p in board["panels"]:
                 with self.subTest(f"{name}: {p['title']}"):
                     self.assertEqual((p["gridPos"]["x"], p["gridPos"]["w"]), (0, 24))
-                    self.assertNotIn(p["type"], ("row", "canvas", "text"))
-                    self.assertTrue(p["description"])
+                    self.assertNotIn(p["type"], ("row", "canvas"))
+                    self.assertTrue(p["description"] or p["title"] == "На паузе")
                     if p["type"] == "timeseries":
                         self.assertEqual(p["options"]["legend"]["placement"], "bottom")
                     if p["type"] == "table":
@@ -494,7 +521,7 @@ class BuildTest(unittest.TestCase):
                         self.assertTrue(p["description"], p["title"])
                     for t in p.get("targets", []):
                         self.assertEqual(t["datasource"]["uid"], "trends", p["title"])
-        self.assertEqual(urls.index("/d/trends-branches?kiosk"), urls.index("/d/trends-db?kiosk") + 1)
+        self.assertEqual(urls.index("/d/trends-branches?kiosk"), urls.index("/d/upwork-db?kiosk") + 1)
         phrase = boards["dashboards/trends-finds.json"]["templating"]["list"][0]
         self.assertEqual((phrase["name"], phrase["hide"], phrase["datasource"]["uid"]), ("phrase", 2, "trends"))
 

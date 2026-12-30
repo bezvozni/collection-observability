@@ -3,9 +3,11 @@
 from boards.grafana import (DASHBOARD_DS, EXPR, MIXED, Board, annotation, dashboard, ds, fit, fixed_color, panel,
                             target, thresholds, ts_options)
 from boards.nav import LINKS
-from boards.platforms import COLORS, PLATFORMS, SHORT, STALL_MINUTES, STALL_SECONDS, WINDOW, entities, journal
+from boards.platforms import (ACTIVE, COLORS, PAUSE_COLOR, PAUSED, PLATFORMS, SHORT, STALL_MINUTES, STALL_SECONDS, WINDOW,
+                              entities, journal, standing)
 from boards.sql import (FROM_S, MINUTE_EPOCH, MINUTES, NOW, TO_S, buckets, duration_sql, epoch, iso, rowid_first,
                         rowid_since)
+from boards.trends_map import TRENDS
 
 
 def since_cond(t, since_sql):
@@ -117,6 +119,34 @@ FIVERR_CATEGORIES_SQL = (
     "GROUP BY 1 ORDER BY 2 DESC LIMIT 15")
 
 
+def pause_reason(uid):
+    return ("остановили намеренно, " if uid in PAUSED else "") + "нет новых записей "
+
+
+def trends_verdict_sql(i):
+    """The row of Google Trends in the columns of db_verdict_sql; a record is an answer of Google."""
+    idle = "(k.now - l.t)"
+
+    def since(seconds):
+        first = rowid_first("batch", "fetched", f"{NOW} - {seconds}")
+        return f"(SELECT count(*) FROM batch WHERE id >= {first} AND fetched >= {NOW} - {seconds})"
+    return (f"WITH k(now) AS (SELECT {NOW}), l(t) AS (SELECT (SELECT fetched FROM batch ORDER BY id DESC LIMIT 1))\n"
+            f"SELECT {i} AS ord, 'Google Trends' AS \"Площадка\",\n"
+            f"  CASE WHEN l.t IS NULL THEN 'нет данных' WHEN {idle} >= {STALL_SECONDS} THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n"
+            f"  CASE WHEN {idle} >= {STALL_SECONDS} THEN 'нет новых ответов ' || {duration_sql(idle)} ELSE '' END AS \"Причина\",\n"
+            f"  max(0, {idle}) / 60.0 AS \"Последняя запись\", {since(3600)} AS \"Записей за час\",\n"
+            f"  {since(86400)} AS \"Записей за сутки\"\nFROM k, l")
+
+
+def trends_series_sql(step):
+    """Answers of Google per bucket of `step` seconds, zero-filled."""
+    since = f"({FROM_S}/{step})*{step}"
+    return (f"WITH RECURSIVE {buckets(step)},\n"
+            f"c AS (SELECT CAST(fetched AS INTEGER)/{step}*{step} AS time, count(*) AS n FROM batch\n"
+            f"  WHERE id >= {rowid_first('batch', 'fetched', since)} GROUP BY 1)\n"
+            f"SELECT b.time AS time, coalesce(c.n, 0) AS \"Google Trends\" FROM b LEFT JOIN c USING(time) ORDER BY 1")
+
+
 def db_verdict_sql(p, i):
     """«Сбор по базам площадок» for one platform: one row, the journal rules of the former :8883 (D-025).
 
@@ -135,9 +165,9 @@ def db_verdict_sql(p, i):
     return (f"WITH k(now, h, d) AS (SELECT n, {iso(f'n - {WINDOW}')}, {iso('n - 86400')} FROM (SELECT {NOW} AS n)),\n"
             f"l(last_t, h1, d1) AS (SELECT {epoch('max(t)')}, sum(h1), sum(d1) FROM ({per_table}))\n"
             f"SELECT {i} AS ord, '{p['title']}' AS \"Площадка\",\n"
-            f"  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN {idle} >= {STALL_SECONDS} THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n"
+            f"  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN {idle} >= {STALL_SECONDS} THEN '{standing(p['id'])}' ELSE 'идёт' END AS \"Сбор\",\n"
             f"  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n"
-            f"    WHEN {idle} >= {STALL_SECONDS} THEN 'нет новых записей ' || {duration_sql(idle)} ELSE '' END AS \"Причина\",\n"
+            f"    WHEN {idle} >= {STALL_SECONDS} THEN '{pause_reason(p['id'])}' || {duration_sql(idle)} ELSE '' END AS \"Причина\",\n"
             f"  max(0, {idle}) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n"
             f"  coalesce(l.d1, 0) AS \"Записей за сутки\"\n"
             f"FROM k, l")
@@ -150,7 +180,7 @@ def color_overrides(names_to_ids):
 
 
 def platform_overrides():
-    return color_overrides([(p["title"], p["id"]) for p in PLATFORMS])
+    return color_overrides([(p["title"], p["id"]) for p in PLATFORMS] + [("Google Trends", "trends")])
 
 
 def bar_gauge_options(display_mode, values=False):
@@ -164,8 +194,7 @@ def bar_gauge_options(display_mode, values=False):
 def page():
     d = Board()
     d.row("Идёт ли сбор: базы площадок")
-    minutes = {"unit": "m", "decimals": 0, "color": {"mode": "thresholds"},
-               "thresholds": thresholds("green", 5, "orange", STALL_MINUTES, "red")}
+    minutes = {"unit": "m", "decimals": 0}  # no colour: a pause would be red (D-075), the verdict beside it has one
     # Headers wrap instead of being cut; long cells open in full with the inspect button.
     wrap = {"custom": {"align": "auto", "inspect": True, "wrapHeaderText": True,
                        "cellOptions": {"type": "auto", "wrapText": True}}}
@@ -173,17 +202,18 @@ def page():
 
     def minutes_column(name, title):
         return {"matcher": {"id": "byName", "options": name},
-                "properties": [{"id": "displayName", "value": title}, {"id": "custom.width", "value": 100},
-                               {"id": "custom.cellOptions", "value": {"type": "color-text"}}]
+                "properties": [{"id": "displayName", "value": title}, {"id": "custom.width", "value": 100}]
                 + [{"id": k, "value": v} for k, v in minutes.items()]}
 
     d.add(panel(
         "table", "Сбор по базам площадок",
         f"Вердикт только по базам площадок, правило бывшей сводки :8883 (D-025): стоит — в журналах базы нет новых "
         f"записей {STALL_MINUTES} мин и дольше, иначе идёт. Рост — записи журнала за час и за сутки. Ошибки "
-        "сборщиков (задания, капча, шлюз, инциденты) этот вердикт не учитывает. Три запроса к базам склеены "
+        "сборщиков (задания, капча, шлюз, инциденты) этот вердикт не учитывает. На паузе — сбор остановили намеренно, это "
+        "не поломка (D-075). Запросы к базам склеены "
         "трансформацией Merge.",
-        [target(chr(65 + i), ds(p["id"]), db_verdict_sql(p, i), time_cols=()) for i, p in enumerate(PLATFORMS)],
+        [target(chr(65 + i), ds(p["id"]), db_verdict_sql(p, 2 * i), time_cols=()) for i, p in enumerate(PLATFORMS)]
+        + [target("T", TRENDS, trends_verdict_sql(1), time_cols=())],  # after Upwork
         MIXED, defaults=wrap,
         overrides=[
             {"matcher": {"id": "byName", "options": "Площадка"}, "properties": [{"id": "custom.width", "value": 120}]},
@@ -194,7 +224,8 @@ def page():
                             {"id": "custom.cellOptions", "value": {"type": "color-text"}},
                             {"id": "mappings", "value": [{"type": "value", "options": {
                                 "идёт": {"color": "green", "index": 0}, "стоит": {"color": "red", "index": 1},
-                                "нет данных": {"color": "gray", "index": 2}}}]}]},
+                                "нет данных": {"color": "gray", "index": 2},
+                                "на паузе": {"color": PAUSE_COLOR, "index": 3}}}]}]},
             minutes_column("Последняя запись", "Последняя запись, мин"),
             {"matcher": {"id": "byRegexp", "options": "/^Записей/"},
              "properties": [{"id": "custom.width", "value": 100}, {"id": "unit", "value": "short"}]},
@@ -202,7 +233,7 @@ def page():
         options={"showHeader": True, "cellHeight": "md"},
         transformations=[{"id": "merge", "options": {}},
                          {"id": "sortBy", "options": {"sort": [{"field": "ord"}]}},
-                         {"id": "organize", "options": {"excludeByName": {"ord": True}}}]), 16, 7, x=0)
+                         {"id": "organize", "options": {"excludeByName": {"ord": True}}}]), 16, 8, x=0)
     d.add(panel(
         "text", "Что учитывает вердикт",
         "Пояснение к таблице слева.", [], None,
@@ -211,7 +242,7 @@ def page():
             f"{STALL_MINUTES} минут; «идёт» — записи появляются.\n\n"
             "Ошибки заданий, капчи, шлюза и инциденты здесь не видны: их считала шина событий, она снята "
             "(D-042). Ход сборщиков — на «Сейчас». Поэтому «идёт» не значит «без ошибок».")}),
-          8, 7, x=16, newline=True)
+          8, 8, x=16, newline=True)
 
     d.row("Алерты: базы")
     d.add(panel("alertlist", "Алерты",
@@ -229,10 +260,10 @@ def page():
 
     journal_chart = d.add(panel(
         "timeseries", "Записи журнала по 10 минут",
-        "Mixed: три базы на одном графике. Пустые интервалы заполнены нулями (рекурсивный SQL). "
+        "Базы работающих сборщиков на одном графике; тех, что на паузе, здесь нет. Пустые интервалы заполнены нулями (рекурсивный SQL). "
         "Аннотации сверху: простои из самих баз и смены состояния алертов.",
         [target(chr(65 + i), ds(p["id"]), series_sql(journal(p), 600, p["title"]))
-         for i, p in enumerate(PLATFORMS)], MIXED,
+         for i, p in enumerate(ACTIVE)] + [target("T", TRENDS, trends_series_sql(600))], MIXED,
         defaults={"unit": "short", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 12,
                                               "showPoints": "never", "spanNulls": False}},
         overrides=platform_overrides(), options=ts_options()), 16, 9, x=0)
@@ -438,8 +469,8 @@ def page():
     variables = []
     only = [journal_chart["id"]]
     annotations = [annotation(f"Простои: {p['title']}", ds(p["id"]), gaps_sql(p), COLORS[p["id"]], panels=only)
-                   for p in PLATFORMS]
-    return dashboard("collection", "Сбор", "Идёт ли сбор трёх площадок и правильно ли он идёт: правила бывшей сводки :8883, "
+                   for p in ACTIVE]
+    return dashboard("collection", "Сбор", "Идёт ли сбор и правильно ли он идёт: правила бывшей сводки :8883, "
                      "алерты и разрезы баз (D-032, D-034).",
                      d, variables, annotations, "12h", LINKS, period=True,
                      refresh="10s")  # one refresh 3-5 s (D-060)
@@ -467,7 +498,7 @@ def rule(uid, title, datasource_uid, sql, above, summary, description, chart, la
 
 # D-049 paused the rules while the collectors' databases were being replaced; the developers sent the paths
 # of the relational layout on 07.12.2026 and the rules run again (D-050). A source listed here keeps its rule paused.
-PAUSED_SOURCES = set()
+PAUSED_SOURCES = set(PAUSED)  # a collector stopped on purpose is not an alert (D-075)
 
 # Rules of the removed event bus (D-042): provisioning keeps a rule until it is deleted by uid.
 REMOVED_RULES = ("collector-tasks", "collector-captcha", "collector-gateway", "collector-incidents",

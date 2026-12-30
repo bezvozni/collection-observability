@@ -91,7 +91,7 @@
   "links": [
     {
       "title": "Всё",
-      "tooltip": "Главное: идёт ли сбор, капчи, свежие заказы",
+      "tooltip": "Главное: идёт ли сбор, шлюз, капчи, свежие заказы",
       "type": "link",
       "url": "/d/m-now?kiosk"
     },
@@ -106,15 +106,21 @@
       "url": "/d/m-trends?kiosk"
     },
     {
-      "title": "Fiverr",
+      "title": "Шлюз",
       "type": "link",
-      "url": "/d/m-fiverr?kiosk"
+      "url": "/d/m-gateway?kiosk"
     },
     {
       "title": "Гости",
       "tooltip": "Кто открывал публичные страницы: время, IP, страница",
       "type": "link",
       "url": "/d/m-visits?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/m-fiverr?kiosk"
     },
     {
       "title": "ПК",
@@ -124,6 +130,28 @@
     }
   ],
   "panels": [
+    {
+      "type": "text",
+      "title": "На паузе",
+      "description": "",
+      "datasource": null,
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Сбор на паузе:** его остановили намеренно, это не поломка. Ниже — то, что собрано до паузы."
+      },
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      }
+    },
     {
       "type": "stat",
       "title": "Freelancehunt: за период",
@@ -412,10 +440,10 @@
           "valueSize": 22
         }
       },
-      "id": 1,
+      "id": 2,
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 4,
         "w": 24,
         "h": 6
       },
@@ -543,10 +571,10 @@
         "showHeader": true,
         "cellHeight": "sm"
       },
-      "id": 2,
+      "id": 3,
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 10,
         "w": 24,
         "h": 12
       },
@@ -718,10 +746,10 @@
         }
       },
       "interval": "5m",
-      "id": 3,
+      "id": 4,
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 22,
         "w": 24,
         "h": 7
       },
@@ -821,10 +849,10 @@
         }
       },
       "interval": "15m",
-      "id": 4,
+      "id": 5,
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 29,
         "w": 24,
         "h": 6
       },
@@ -963,10 +991,10 @@
           }
         }
       ],
-      "id": 5,
+      "id": 6,
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 35,
         "w": 24,
         "h": 7
       },
@@ -1105,10 +1133,10 @@
           }
         }
       ],
-      "id": 6,
+      "id": 7,
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 42,
         "w": 24,
         "h": 8
       },
@@ -1156,10 +1184,10 @@
       },
       "timeFrom": "24h",
       "hideTimeOverride": true,
-      "id": 7,
+      "id": 8,
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 50,
         "w": 24,
         "h": 8
       }

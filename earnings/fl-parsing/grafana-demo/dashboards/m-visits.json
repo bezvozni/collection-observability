@@ -1,6 +1,6 @@
 {
   "uid": "m-visits",
-  "title": "Гости",
+  "title": "Гости коротко",
   "description": "Кто открывал публичные страницы: время, IP, страница (D-074).",
   "tags": [
     "telemetry"
@@ -91,7 +91,7 @@
   "links": [
     {
       "title": "Всё",
-      "tooltip": "Главное: идёт ли сбор, капчи, свежие заказы",
+      "tooltip": "Главное: идёт ли сбор, шлюз, капчи, свежие заказы",
       "type": "link",
       "url": "/d/m-now?kiosk"
     },
@@ -101,17 +101,24 @@
       "url": "/d/m-upwork?kiosk"
     },
     {
-      "title": "FH",
-      "type": "link",
-      "url": "/d/m-freelancehunt?kiosk"
-    },
-    {
       "title": "Trends",
       "type": "link",
       "url": "/d/m-trends?kiosk"
     },
     {
+      "title": "Шлюз",
+      "type": "link",
+      "url": "/d/m-gateway?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/m-freelancehunt?kiosk"
+    },
+    {
       "title": "Fiverr",
+      "tooltip": "На паузе. ",
       "type": "link",
       "url": "/d/m-fiverr?kiosk"
     },

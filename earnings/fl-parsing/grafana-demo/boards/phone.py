@@ -5,19 +5,19 @@ widths. These pages are built for that column: every panel is full width, a tabl
 fit WIDTH and wraps its long text, legends sit under the chart. No live scheme and no introduction: the link «ПК»
 opens the full page. The queries are those of the PC pages, so both show the same numbers."""
 
-from boards import collectors, fiverr, freelancehunt, trends, upwork
+from boards import collectors, fiverr, freelancehunt, gateway, trends, upwork
 from boards.collection import db_verdict_sql
 from boards.grafana import (CLOCK_PX, LOKI, MIXED, PROMETHEUS, TIME_PX, Board, dashboard, ds, fit, fixed_color, named, panel,
-                            target, value_colors)
+                            pause_note, target, value_colors)
 from boards.nav import phone_links
 from boards.otel import instant, kinded, log_lines, series, service
-from boards.platforms import COLORS, PLATFORMS, STALL_MINUTES
+from boards.platforms import ACTIVE, COLORS, PAUSE_COLOR, PAUSED, PLATFORMS, STALL_MINUTES
 from boards.sql import NOW, duration_sql, rowid_first, when_sql
 from boards.trends_map import TRENDS
 
 WIDTH = 310  # px inside a table panel on a 360 px screen (measured), the narrowest phone the pages are made for
 RANGE = "6h"
-ORDER = ("upwork", "freelancehunt", "fiverr")  # the owner, 27.12.2026: Upwork and FH first, Fiverr last
+ORDER = ("upwork", "trends", "freelancehunt", "fiverr")  # the owner, 30.12.2026: Upwork and Trends first (D-075)
 FRESH = {"upwork": ("Новые заказы", upwork.NEW_JOBS_SQL, "Заказ", "Оплата", fit(89)),
          "freelancehunt": ("Новые проекты", freelancehunt.NEW_PROJECTS_SQL, "Проект", "Бюджет", fit(85)),
          "fiverr": ("Новые гиги", fiverr.NEW_GIGS_SQL, "Гиг", "Цена", fit(51))}
@@ -52,7 +52,7 @@ def table(title, description, targets, datasource, overrides, **extra):
                  overrides=overrides, options={"showHeader": True, "cellHeight": "sm"}, **extra)
 
 
-def trends_verdict_sql(ord_):
+def trends_verdict_sql(ord_, page):
     """The row of Google Trends in «Идёт ли сбор», in the columns of db_verdict_sql: an answer of Google is a
     record, and collection stands by the same threshold as on the platforms."""
     return (f"WITH k(now) AS (SELECT {NOW}), l(t) AS (SELECT (SELECT fetched FROM batch ORDER BY id DESC LIMIT 1))\n"
@@ -61,33 +61,36 @@ def trends_verdict_sql(ord_):
             f"ELSE 'идёт' END AS \"Сбор\",\n"
             f"  {duration_sql('max(0, k.now - l.t)')} AS \"Последняя запись\",\n"
             f"  (SELECT count(*) FROM batch WHERE id >= {rowid_first('batch', 'fetched', f'{NOW} - 3600')} "
-            f"AND fetched >= {NOW} - 3600) AS \"Записей за час\", 'm-trends' AS page\nFROM k, l")
+            f"AND fetched >= {NOW} - 3600) AS \"Записей за час\", '{page}' AS page\nFROM k, l")
 
 
 AGO = duration_sql('CAST("Последняя запись" * 60 AS INTEGER)')
 
 
-def verdict_targets():
+def verdict_targets(uids, prefix):
     out = []
-    for i, uid in enumerate(ORDER):
-        sql = (f"SELECT ord, \"Площадка\", \"Сбор\", {AGO} AS \"Последняя запись\", \"Записей за час\", 'm-{uid}' AS page\n"
-               f"FROM ({db_verdict_sql(BY_ID[uid], i * 2)})")
+    for i, uid in enumerate(uids):
+        if uid == "trends":
+            out.append(target(chr(65 + i), TRENDS, trends_verdict_sql(i, prefix + uid), time_cols=()))
+            continue
+        sql = (f"SELECT ord, \"Площадка\", \"Сбор\", {AGO} AS \"Последняя запись\", \"Записей за час\", '{prefix}{uid}' AS page\n"
+               f"FROM ({db_verdict_sql(BY_ID[uid], i)})")
         out.append(target(chr(65 + i), ds(uid), sql, time_cols=()))
-    out.append(target("D", TRENDS, trends_verdict_sql(3), time_cols=()))  # after FH (2), before Fiverr (4)
     return out
 
 
-def verdict_panel():
+def verdict_panel(title="Идёт ли сбор", uids=ORDER, prefix="m-"):
+    """A row per source; its name opens the page `prefix` + its id."""
     return table(
-        "Идёт ли сбор",
-        f"По базам сборщиков: «стоит» — новых записей нет {STALL_MINUTES} минут и дольше. «Последняя» — сколько "
-        "назад была запись. Название открывает страницу площадки. Ошибок сборщика вердикт не видит: они на "
-        "странице площадки.",
-        verdict_targets(), MIXED,
+        title,
+        f"По базам сборщиков: «стоит» — новых записей нет {STALL_MINUTES} минут и дольше; «на паузе» — сбор остановили "
+        "намеренно, это не поломка. «Запись» — сколько назад была последняя запись. Название открывает "
+        "страницу площадки. Ошибок сборщика вердикт не видит: они на странице площадки.",
+        verdict_targets(uids, prefix), MIXED if len(uids) > 1 else ds(uids[0]),
         [named("Площадка", ("links", [{"title": "Открыть", "url": "/d/${__data.fields.page}?kiosk"}])),
-         named("Сбор", ("custom.width", fit(42)), ("custom.cellOptions", {"type": "color-text", "wrapText": True}),
-               ("mappings", value_colors({"идёт": "green", "стоит": "red", "нет данных": "#8e8e8e"}))),
-         named("Последняя запись", ("displayName", "Последняя"), ("custom.width", fit(77)), WRAPPED),
+         named("Сбор", ("custom.width", fit(62)), ("custom.cellOptions", {"type": "color-text", "wrapText": True}),
+               ("mappings", value_colors({"идёт": "green", "стоит": "red", "на паузе": PAUSE_COLOR, "нет данных": "#8e8e8e"}))),
+         named("Последняя запись", ("displayName", "Запись"), ("custom.width", fit(51)), WRAPPED),
          named("Записей за час", ("displayName", "За час"), ("custom.width", fit(46)), ("unit", "locale")),
          named("page", ("custom.hidden", True))],
         transformations=[{"id": "merge", "options": {}},
@@ -118,10 +121,10 @@ def fresh_panel(title, description, uids, limit):
 
 
 def pages_series():
-    """Pages a minute of the three collectors on one chart: a dip shows who stopped."""
-    names = [(BY_ID[uid]["title"], uid) for uid in ORDER]
+    """Pages a minute of the working collectors on one chart: a dip shows who stopped."""
+    names = [(p["title"], p["id"]) for p in ACTIVE]
     return panel(
-        "timeseries", "Страниц в минуту",
+        "timeseries", f"{', '.join(title for title, _ in names)}: страниц в минуту",
         "Сколько страниц в минуту сборщик довёл до конца с новым или прежним содержимым; повторы и отложенные не "
         "считаются. Линия на нуле — сборщик ничего не собирает.",
         [series(chr(65 + i), f'sum(rate(parser_tasks_total{{job="coding-agents/{service(BY_ID[uid])}", '
@@ -203,6 +206,13 @@ def counts(p):
     return out
 
 
+def fresh_orders(limit, make=fresh_panel):
+    """The newest orders of the sites that have orders and are not paused."""
+    uids = tuple(uid for uid in ("upwork", "freelancehunt") if uid not in PAUSED)
+    names = " и ".join(BY_ID[uid]["title"] for uid in uids)
+    return make("Свежие заказы", f"Последние заказы {names}, новые сверху.", uids, limit)
+
+
 def add(d, item, h):
     d.add(item, 24, h, newline=True)
 
@@ -210,11 +220,12 @@ def add(d, item, h):
 def now_page():
     d = Board()
     add(d, verdict_panel(), 7)
+    add(d, gateway.counts(), 6)
     add(d, solves_series(), 6)
     add(d, pages_series(), 7)
-    add(d, fresh_panel("Свежие заказы", "Последние заказы Upwork и проекты Freelancehunt вместе, новые сверху.",
-                       ("upwork", "freelancehunt"), 8), 14)
-    return dashboard("m-now", "Главное", "Телефон: идёт ли сбор, капчи и свежие заказы (D-072).", d, [], [], RANGE,
+    add(d, trends_rhythm("Trends: записей за 5 минут"), 7)
+    add(d, fresh_orders(8), 14)
+    return dashboard("m-now", "Главное", "Телефон: идёт ли сбор, шлюз, капчи и свежие заказы (D-072, D-075).", d, [], [], RANGE,
                      phone_links("m-now"), period=True, refresh="10s")
 
 
@@ -222,6 +233,8 @@ def platform_page(p):
     uid = p["id"]
     title = FRESH[uid][0]
     d = Board()
+    if uid in PAUSED:
+        add(d, pause_note(), 4)
     add(d, counts(p), 6)
     add(d, fresh_panel(title, f"{title}, которые сборщик нашёл последними, свежие сверху.", (uid,), 10), 12)
     add(d, outcome_series(p), 7)
@@ -244,32 +257,40 @@ UNION ALL SELECT 4, 'Новое', added, added_note FROM f
 ORDER BY ord"""
 
 
-def trends_page():
-    d = Board()
-    add(d, table(
+def trends_state():
+    return table(
         "Google Trends: что сейчас",
         "Шлюз «на паузе» — сборщик сам ждёт, причина рядом. «Ответы» и «Новое» — за последний час.",
         [target("A", TRENDS, TRENDS_STATE_SQL, time_cols=())], TRENDS,
         [named("ord", ("custom.hidden", True)), named("Что", ("custom.width", fit(62))),
          named("Сейчас", ("custom.width", fit(70)), ("custom.cellOptions", {"type": "color-text"}),
                ("color", {"mode": "fixed", "fixedColor": "text"}), ("mappings", value_colors({"работает": "green", "на паузе": "orange", "техпауза": "orange"}))),
-         named("Подробно", WRAPPED)]), 12)
-    add(d, panel(
-        "timeseries", "Записей за каждые 5 минут",
+         named("Подробно", WRAPPED)])
+
+
+def trends_rhythm(title="Записей за каждые 5 минут"):
+    return panel(
+        "timeseries", title,
         "Ответы Google и новые фразы за каждые 5 минут выбранного периода. Провал до нуля — сбор стоял.",
         [target("A", TRENDS, trends.RHYTHM_SQL)], TRENDS,
         defaults={"unit": "short", "min": 0, "decimals": 0, "custom": LINE},
         overrides=[fixed_color("Интерес за год", "green"), fixed_color("С чем ещё ищут", "yellow"),
-                   fixed_color("Новые фразы", "blue")], options=LEGEND), 7)
-    add(d, panel(
+                   fixed_color("Новые фразы", "blue")], options=LEGEND)
+
+
+def trends_networks():
+    return panel(
         "bargauge", "Через какие сети шли ответы",
         "Сколько ответов Google пришло через каждую сеть шлюза за выбранный период.",
         [target("A", TRENDS, trends.EXIT_SHARE_SQL, time_cols=())], TRENDS,
         defaults={"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "purple"}},
         options={"orientation": "horizontal", "displayMode": "gradient", "showUnfilled": True, "valueMode": "color",
                  "namePlacement": "left", "sizing": "auto", "text": {"titleSize": 13, "valueSize": 16},
-                 "reduceOptions": {"values": True, "calcs": [], "fields": "/^Ответов$/"}}), 7)
-    add(d, table(
+                 "reduceOptions": {"values": True, "calcs": [], "fields": "/^Ответов$/"}})
+
+
+def trends_feed():
+    return table(
         "Что записано последним",
         "Последние записи сборщика, свежие сверху: что Google ответил и про какую фразу.",
         [target("A", TRENDS, f'SELECT time, {when_sql("%H:%M:%S")}, "Событие", "Фраза" FROM (\n{trends.FEED_SQL}\n) LIMIT 15')], TRENDS,
@@ -277,6 +298,12 @@ def trends_page():
          named("Событие", ("custom.width", fit(110)), ("custom.cellOptions", {"type": "color-text"}),
                ("mappings", value_colors({"интерес за год": "green", "общий вес": "purple", "с чем ещё ищут": "yellow",
                                           "новые фразы": "blue"}))),
-         named("Фраза", WRAPPED)]), 14)
+         named("Фраза", WRAPPED)])
+
+
+def trends_page():
+    d = Board()
+    for item, h in ((trends_state(), 12), (trends_rhythm(), 7), (trends_networks(), 7), (trends_feed(), 14)):
+        add(d, item, h)
     return dashboard("m-trends", "Google Trends", "Телефон: сбор Google Trends (D-072).", d, [], [], RANGE,
                      phone_links("m-trends"), period=True, refresh="10s")

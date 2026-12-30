@@ -119,7 +119,7 @@ MEASURE = """() => {
   };
 }"""
 LINK_LINES = """titles => new Set([...document.querySelectorAll('a')]
-  .filter(a => titles.includes(a.innerText.trim())).map(a => Math.round(a.getBoundingClientRect().top))).size"""
+  .filter(a => !a.closest('section') && titles.includes(a.innerText.trim())).map(a => Math.round(a.getBoundingClientRect().top))).size"""
 
 
 def plugin(folder):
@@ -201,7 +201,7 @@ def flat(panels):
         yield from flat(p.get("panels", []))
 
 
-def visit(browser, dashboards, uid, size, picture):
+def visit(browser, dashboards, uid, size, picture, address):
     """Open a page, its collapsed rows too, and take its picture: the context, the page and what was measured. The
     window is as tall as the page: Grafana draws only the panels in view."""
     board = json.loads((dashboards / f"{uid}.json").read_text(encoding="utf-8"))
@@ -211,7 +211,7 @@ def visit(browser, dashboards, uid, size, picture):
     context = browser.new_context(viewport={"width": size[0], "height": height}, locale="ru-RU",
                                   timezone_id="Europe/Kyiv", **phone)
     page = context.new_page()
-    page.goto(PUBLIC.get(uid, f"{URL}/d/{uid}?kiosk"))
+    page.goto(address)
     for row in (p["title"] for p in board["panels"] if p.get("collapsed")):
         page.get_by_text(row, exact=True).click()
         page.wait_for_timeout(300)
@@ -236,7 +236,8 @@ def check_page(uid, size, out):
     phone, public = size in PHONES, uid in PUBLIC
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("VISUAL_CHROMIUM"))
-        context, page, panels, seen = visit(browser, ROOT / "dashboards", uid, size, out / f"{uid}-{size[0]}.png")
+        context, page, panels, seen = visit(browser, ROOT / "dashboards", uid, size, out / f"{uid}-{size[0]}.png",
+                                            PUBLIC.get(uid, f"{URL}/d/{uid}?kiosk"))
         found = []
         expected = sorted(p["title"] for p in panels if "$" not in p["title"])
         missing = [title for title in expected if title not in seen["titles"]]
@@ -271,11 +272,11 @@ def check_page(uid, size, out):
 
 
 def take(dashboards, uid, size, picture):
-    """The picture alone, of a page as it was."""
+    """The picture alone, of a page as it was: a public one straight from Grafana, the proxy runs only for the new pages."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("VISUAL_CHROMIUM"))
-        visit(browser, dashboards, uid, size, picture)
+        visit(browser, dashboards, uid, size, picture, f"{URL}/d/{uid}?kiosk")
         browser.close()
 
 

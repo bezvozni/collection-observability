@@ -1,7 +1,7 @@
 {
   "uid": "m-now",
   "title": "Главное",
-  "description": "Телефон: идёт ли сбор, капчи и свежие заказы (D-072).",
+  "description": "Телефон: идёт ли сбор, шлюз, капчи и свежие заказы (D-072, D-075).",
   "tags": [
     "telemetry"
   ],
@@ -95,25 +95,32 @@
       "url": "/d/m-upwork?kiosk"
     },
     {
-      "title": "FH",
-      "type": "link",
-      "url": "/d/m-freelancehunt?kiosk"
-    },
-    {
       "title": "Trends",
       "type": "link",
       "url": "/d/m-trends?kiosk"
     },
     {
-      "title": "Fiverr",
+      "title": "Шлюз",
       "type": "link",
-      "url": "/d/m-fiverr?kiosk"
+      "url": "/d/m-gateway?kiosk"
     },
     {
       "title": "Гости",
       "tooltip": "Кто открывал публичные страницы: время, IP, страница",
       "type": "link",
       "url": "/d/m-visits?kiosk"
+    },
+    {
+      "title": "FH",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/m-freelancehunt?kiosk"
+    },
+    {
+      "title": "Fiverr",
+      "tooltip": "На паузе. ",
+      "type": "link",
+      "url": "/d/m-fiverr?kiosk"
     },
     {
       "title": "ПК",
@@ -126,7 +133,7 @@
     {
       "type": "table",
       "title": "Идёт ли сбор",
-      "description": "По базам сборщиков: «стоит» — новых записей нет 10 минут и дольше. «Последняя» — сколько назад была запись. Название открывает страницу площадки. Ошибок сборщика вердикт не видит: они на странице площадки.",
+      "description": "По базам сборщиков: «стоит» — новых записей нет 10 минут и дольше; «на паузе» — сбор остановили намеренно, это не поломка. «Запись» — сколько назад была последняя запись. Название открывает страницу площадки. Ошибок сборщика вердикт не видит: они на странице площадки.",
       "datasource": {
         "type": "datasource",
         "uid": "-- Mixed --"
@@ -147,10 +154,10 @@
           "refId": "B",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "freelancehunt"
+            "uid": "trends"
           },
-          "queryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'm-freelancehunt' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM project_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM bid_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM freelancer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM employer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM work_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 2 AS ord, 'Freelancehunt' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
-          "rawQueryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'm-freelancehunt' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM project_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM bid_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM freelancer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM employer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM work_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 2 AS ord, 'Freelancehunt' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
+          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)), l(t) AS (SELECT (SELECT fetched FROM batch ORDER BY id DESC LIMIT 1))\nSELECT 1 AS ord, 'Trends' AS \"Площадка\",\n  CASE WHEN l.t IS NULL THEN 'нет данных' WHEN k.now - l.t >= 600 THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 60 THEN max(0, CAST(max(0, k.now - l.t) AS INTEGER)) || ' с' WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 3600 THEN max(1, CAST(max(0, k.now - l.t) AS INTEGER) / 60) || ' мин' WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 172800 THEN (CAST(max(0, k.now - l.t) AS INTEGER) / 3600) || ' ч ' || (CAST(max(0, k.now - l.t) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(max(0, k.now - l.t) AS INTEGER) / 86400) || ' д ' || (CAST(max(0, k.now - l.t) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\",\n  (SELECT count(*) FROM batch WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= CAST(strftime('%s','now') AS INTEGER) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= CAST(strftime('%s','now') AS INTEGER) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= CAST(strftime('%s','now') AS INTEGER) - 3600) AS \"Записей за час\", 'm-trends' AS page\nFROM k, l",
+          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)), l(t) AS (SELECT (SELECT fetched FROM batch ORDER BY id DESC LIMIT 1))\nSELECT 1 AS ord, 'Trends' AS \"Площадка\",\n  CASE WHEN l.t IS NULL THEN 'нет данных' WHEN k.now - l.t >= 600 THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 60 THEN max(0, CAST(max(0, k.now - l.t) AS INTEGER)) || ' с' WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 3600 THEN max(1, CAST(max(0, k.now - l.t) AS INTEGER) / 60) || ' мин' WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 172800 THEN (CAST(max(0, k.now - l.t) AS INTEGER) / 3600) || ' ч ' || (CAST(max(0, k.now - l.t) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(max(0, k.now - l.t) AS INTEGER) / 86400) || ' д ' || (CAST(max(0, k.now - l.t) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\",\n  (SELECT count(*) FROM batch WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= CAST(strftime('%s','now') AS INTEGER) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= CAST(strftime('%s','now') AS INTEGER) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= CAST(strftime('%s','now') AS INTEGER) - 3600) AS \"Записей за час\", 'm-trends' AS page\nFROM k, l",
           "queryType": "table",
           "timeColumns": []
         },
@@ -158,10 +165,10 @@
           "refId": "C",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "fiverr"
+            "uid": "freelancehunt"
           },
-          "queryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'm-fiverr' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM gig_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM seller_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM portfolio_project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM listing_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 4 AS ord, 'Fiverr' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
-          "rawQueryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'm-fiverr' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM gig_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM seller_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM portfolio_project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM listing_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 4 AS ord, 'Fiverr' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
+          "queryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'm-freelancehunt' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM project_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM bid_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM freelancer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM employer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM work_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 2 AS ord, 'Freelancehunt' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'на паузе' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'остановили намеренно, нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
+          "rawQueryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'm-freelancehunt' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM project_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM project_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM project_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM project_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM bid_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM bid_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM bid_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM bid_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM freelancer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM freelancer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM freelancer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM freelancer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM employer_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM employer_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM employer_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM employer_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM work_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM work_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM work_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM work_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 2 AS ord, 'Freelancehunt' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'на паузе' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'остановили намеренно, нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
           "queryType": "table",
           "timeColumns": []
         },
@@ -169,10 +176,10 @@
           "refId": "D",
           "datasource": {
             "type": "frser-sqlite-datasource",
-            "uid": "trends"
+            "uid": "fiverr"
           },
-          "queryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)), l(t) AS (SELECT (SELECT fetched FROM batch ORDER BY id DESC LIMIT 1))\nSELECT 3 AS ord, 'Trends' AS \"Площадка\",\n  CASE WHEN l.t IS NULL THEN 'нет данных' WHEN k.now - l.t >= 600 THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 60 THEN max(0, CAST(max(0, k.now - l.t) AS INTEGER)) || ' с' WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 3600 THEN max(1, CAST(max(0, k.now - l.t) AS INTEGER) / 60) || ' мин' WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 172800 THEN (CAST(max(0, k.now - l.t) AS INTEGER) / 3600) || ' ч ' || (CAST(max(0, k.now - l.t) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(max(0, k.now - l.t) AS INTEGER) / 86400) || ' д ' || (CAST(max(0, k.now - l.t) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\",\n  (SELECT count(*) FROM batch WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= CAST(strftime('%s','now') AS INTEGER) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= CAST(strftime('%s','now') AS INTEGER) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= CAST(strftime('%s','now') AS INTEGER) - 3600) AS \"Записей за час\", 'm-trends' AS page\nFROM k, l",
-          "rawQueryText": "WITH k(now) AS (SELECT CAST(strftime('%s','now') AS INTEGER)), l(t) AS (SELECT (SELECT fetched FROM batch ORDER BY id DESC LIMIT 1))\nSELECT 3 AS ord, 'Trends' AS \"Площадка\",\n  CASE WHEN l.t IS NULL THEN 'нет данных' WHEN k.now - l.t >= 600 THEN 'стоит' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 60 THEN max(0, CAST(max(0, k.now - l.t) AS INTEGER)) || ' с' WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 3600 THEN max(1, CAST(max(0, k.now - l.t) AS INTEGER) / 60) || ' мин' WHEN CAST(max(0, k.now - l.t) AS INTEGER) < 172800 THEN (CAST(max(0, k.now - l.t) AS INTEGER) / 3600) || ' ч ' || (CAST(max(0, k.now - l.t) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(max(0, k.now - l.t) AS INTEGER) / 86400) || ' д ' || (CAST(max(0, k.now - l.t) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\",\n  (SELECT count(*) FROM batch WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= CAST(strftime('%s','now') AS INTEGER) - 3600 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= CAST(strftime('%s','now') AS INTEGER) - 3600 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= CAST(strftime('%s','now') AS INTEGER) - 3600) AS \"Записей за час\", 'm-trends' AS page\nFROM k, l",
+          "queryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'm-fiverr' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM gig_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM seller_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM portfolio_project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM listing_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 3 AS ord, 'Fiverr' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'на паузе' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'остановили намеренно, нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
+          "rawQueryText": "SELECT ord, \"Площадка\", \"Сбор\", CASE WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 60 THEN max(0, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER)) || ' с' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 3600 THEN max(1, CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 60) || ' мин' WHEN CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) < 172800 THEN (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 3600) || ' ч ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) / 86400) || ' д ' || (CAST(CAST(\"Последняя запись\" * 60 AS INTEGER) AS INTEGER) % 86400 / 3600) || ' ч' END AS \"Последняя запись\", \"Записей за час\", 'm-fiverr' AS page\nFROM (WITH k(now, h, d) AS (SELECT n, strftime('%Y-%m-%dT%H:%M:%S', n - 3600, 'unixepoch'), strftime('%Y-%m-%dT%H:%M:%S', n - 86400, 'unixepoch') FROM (SELECT CAST(strftime('%s','now') AS INTEGER) AS n)),\nl(last_t, h1, d1) AS (SELECT CAST(strftime('%s', substr(max(t),1,19)) AS INTEGER), sum(h1), sum(d1) FROM (SELECT (SELECT observed_at FROM gig_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM gig_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM gig_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM gig_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM seller_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM seller_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM seller_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM seller_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM review_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM review_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM review_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM review_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM portfolio_project_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM portfolio_project_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM portfolio_project_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT (SELECT observed_at FROM listing_page_version ORDER BY rowid DESC LIMIT 1) AS t, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT h FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS h1, (coalesce((SELECT max(rowid) FROM listing_page_version), 0) - (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM listing_page_version), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT observed_at FROM listing_page_version WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (SELECT d FROM k) THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) + 1) AS d1 UNION ALL SELECT max(done_at) AS t, sum(done_at >= (SELECT h FROM k)) AS h1, sum(done_at >= (SELECT d FROM k)) AS d1 FROM queue))\nSELECT 3 AS ord, 'Fiverr' AS \"Площадка\",\n  CASE WHEN l.last_t IS NULL THEN 'нет данных' WHEN k.now - l.last_t >= 600 THEN 'на паузе' ELSE 'идёт' END AS \"Сбор\",\n  CASE WHEN l.last_t IS NULL THEN 'в журналах снимков базы нет записей'\n    WHEN k.now - l.last_t >= 600 THEN 'остановили намеренно, нет новых записей ' || CASE WHEN CAST(k.now - l.last_t AS INTEGER) < 60 THEN max(0, CAST(k.now - l.last_t AS INTEGER)) || ' с' WHEN CAST(k.now - l.last_t AS INTEGER) < 3600 THEN max(1, CAST(k.now - l.last_t AS INTEGER) / 60) || ' мин' WHEN CAST(k.now - l.last_t AS INTEGER) < 172800 THEN (CAST(k.now - l.last_t AS INTEGER) / 3600) || ' ч ' || (CAST(k.now - l.last_t AS INTEGER) % 3600 / 60) || ' мин' ELSE (CAST(k.now - l.last_t AS INTEGER) / 86400) || ' д ' || (CAST(k.now - l.last_t AS INTEGER) % 86400 / 3600) || ' ч' END ELSE '' END AS \"Причина\",\n  max(0, k.now - l.last_t) / 60.0 AS \"Последняя запись\", coalesce(l.h1, 0) AS \"Записей за час\",\n  coalesce(l.d1, 0) AS \"Записей за сутки\"\nFROM k, l)",
           "queryType": "table",
           "timeColumns": []
         }
@@ -213,7 +220,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 54
+                "value": 74
               },
               {
                 "id": "custom.cellOptions",
@@ -236,9 +243,13 @@
                         "color": "red",
                         "index": 1
                       },
-                      "нет данных": {
+                      "на паузе": {
                         "color": "#8e8e8e",
                         "index": 2
+                      },
+                      "нет данных": {
+                        "color": "#8e8e8e",
+                        "index": 3
                       }
                     }
                   }
@@ -254,11 +265,11 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Последняя"
+                "value": "Запись"
               },
               {
                 "id": "custom.width",
-                "value": 89
+                "value": 63
               },
               {
                 "id": "custom.cellOptions",
@@ -337,6 +348,167 @@
         "y": 0,
         "w": 24,
         "h": 7
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "stat",
+      "title": "Шлюз: за период",
+      "description": "Сколько запросов сборщиков прошло через шлюз, какая доля принесла страницу и сколько запросов он делает прямо сейчас. Выходов готово — через сколько адресов он может выйти в интернет. «Нет данных» — шлюз не присылает метрики.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "запросов",
+          "expr": "sum(round(increase(gateway_requests_total[$__range])))"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "успешно",
+          "expr": "((sum(increase(gateway_requests_total{gateway_outcome=\"done\"}[$__range])) or vector(0)) / sum(increase(gateway_requests_total[$__range]))) >= 0"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "сейчас в работе",
+          "expr": "sum(gateway_requests_active)"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "выходов готово",
+          "expr": "sum(gateway_routes{gateway_route_state=\"available\"})"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false,
+          "legendFormat": "выключается",
+          "expr": "sum(gateway_draining) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0,
+          "unit": "locale",
+          "noValue": "нет данных"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.8
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 22
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 6
       },
       "timeFrom": "$period",
       "hideTimeOverride": true
@@ -434,10 +606,10 @@
         }
       },
       "interval": "15m",
-      "id": 2,
+      "id": 3,
       "gridPos": {
         "x": 0,
-        "y": 7,
+        "y": 13,
         "w": 24,
         "h": 6
       },
@@ -446,7 +618,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Страниц в минуту",
+      "title": "Upwork: страниц в минуту",
       "description": "Сколько страниц в минуту сборщик довёл до конца с новым или прежним содержимым; повторы и отложенные не считаются. Линия на нуле — сборщик ничего не собирает.",
       "datasource": {
         "type": "prometheus",
@@ -463,28 +635,6 @@
           "instant": false,
           "range": true,
           "legendFormat": "Upwork"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(rate(parser_tasks_total{job=\"coding-agents/parser-freelancehunt\", parser_outcome=~\"done|unchanged\"}[$__rate_interval])) * 60",
-          "instant": false,
-          "range": true,
-          "legendFormat": "Freelancehunt"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(rate(parser_tasks_total{job=\"coding-agents/parser-fiverr\", parser_outcome=~\"done|unchanged\"}[$__rate_interval])) * 60",
-          "instant": false,
-          "range": true,
-          "legendFormat": "Fiverr"
         }
       ],
       "fieldConfig": {
@@ -514,26 +664,71 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m",
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 7
+      },
+      "timeFrom": "$period",
+      "hideTimeOverride": true
+    },
+    {
+      "type": "timeseries",
+      "title": "Trends: записей за 5 минут",
+      "description": "Ответы Google и новые фразы за каждые 5 минут выбранного периода. Провал до нуля — сбор стоял.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "trends"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "trends"
           },
+          "queryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nc AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\nr AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\na AS (SELECT CAST(added AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM query\n  WHERE rowid >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM query), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND added >= (($__from/1000)/300)*300 GROUP BY 1)\nSELECT b.time AS time, coalesce(c.n, 0) AS \"Интерес за год\", coalesce(r.n, 0) AS \"С чем ещё ищут\",\n  coalesce(a.n, 0) AS \"Новые фразы\"\nFROM b LEFT JOIN c USING(time) LEFT JOIN r USING(time) LEFT JOIN a USING(time) ORDER BY 1",
+          "rawQueryText": "WITH RECURSIVE b(time) AS (SELECT (($__from/1000)/300)*300 UNION ALL SELECT time+300 FROM b WHERE time+300 <= ($__to/1000)),\nc AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM batch\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM batch), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM batch WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\nr AS (SELECT CAST(fetched AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM related_response\n  WHERE id >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM related_response), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT fetched FROM related_response WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND fetched >= (($__from/1000)/300)*300 GROUP BY 1),\na AS (SELECT CAST(added AS INTEGER) / 300 * 300 AS time, count(*) AS n FROM query\n  WHERE rowid >= (WITH RECURSIVE s(lo, hi) AS (SELECT 0, coalesce((SELECT max(rowid) FROM query), 0) + 1\n    UNION ALL SELECT CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN lo ELSE (lo + hi) / 2 END,\n      CASE WHEN (SELECT added FROM query WHERE rowid >= (lo + hi) / 2 ORDER BY rowid LIMIT 1) >= (($__from/1000)/300)*300 THEN (lo + hi) / 2 ELSE hi END FROM s WHERE hi - lo > 1)\n  SELECT min(hi) FROM s) AND added >= (($__from/1000)/300)*300 GROUP BY 1)\nSELECT b.time AS time, coalesce(c.n, 0) AS \"Интерес за год\", coalesce(r.n, 0) AS \"С чем ещё ищут\",\n  coalesce(a.n, 0) AS \"Новые фразы\"\nFROM b LEFT JOIN c USING(time) LEFT JOIN r USING(time) LEFT JOIN a USING(time) ORDER BY 1",
+          "queryType": "table",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Freelancehunt"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fiverr"
+              "options": "Интерес за год"
             },
             "properties": [
               {
@@ -541,6 +736,36 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "С чем ещё ищут"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Новые фразы"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
                 }
               }
             ]
@@ -558,11 +783,10 @@
           "sort": "desc"
         }
       },
-      "interval": "5m",
-      "id": 3,
+      "id": 5,
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 26,
         "w": 24,
         "h": 7
       },
@@ -572,10 +796,10 @@
     {
       "type": "table",
       "title": "Свежие заказы",
-      "description": "Последние заказы Upwork и проекты Freelancehunt вместе, новые сверху. Название открывает страницу на площадке.",
+      "description": "Последние заказы Upwork, новые сверху. Название открывает страницу на площадке.",
       "datasource": {
-        "type": "datasource",
-        "uid": "-- Mixed --"
+        "type": "frser-sqlite-datasource",
+        "uid": "upwork"
       },
       "targets": [
         {
@@ -586,19 +810,6 @@
           },
           "queryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Заказ\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Оплата\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(c.first_seen_at,1,19)) AS INTEGER) AS time, c.title AS \"Заказ\", CASE WHEN c.budget_cents IS NOT NULL THEN '$' || printf('%g', c.budget_cents / 100.0) || ' фикс' WHEN c.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', c.hourly_min_cents / 100.0) || CASE WHEN c.hourly_max_cents > c.hourly_min_cents THEN '–' || printf('%g', c.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN c.contract_type = 'hourly' THEN 'почасовая' WHEN c.contract_type = 'fixed' THEN 'фикс' END AS \"Оплата\",\n  CASE WHEN c.published_at IS NULL THEN NULL ELSE replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END AS \"Нашли через\",\n  'стр. ' || c.page || ', № ' || c.position AS \"Место\",\n  'https://www.upwork.com/jobs/' || c.job_id AS url\nFROM (SELECT rowid AS rid, * FROM job_card ORDER BY rowid DESC LIMIT 40) c\nORDER BY c.rid DESC\n) LIMIT 8",
           "rawQueryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Заказ\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Оплата\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(c.first_seen_at,1,19)) AS INTEGER) AS time, c.title AS \"Заказ\", CASE WHEN c.budget_cents IS NOT NULL THEN '$' || printf('%g', c.budget_cents / 100.0) || ' фикс' WHEN c.hourly_min_cents IS NOT NULL THEN '$' || printf('%g', c.hourly_min_cents / 100.0) || CASE WHEN c.hourly_max_cents > c.hourly_min_cents THEN '–' || printf('%g', c.hourly_max_cents / 100.0) ELSE '' END || '/ч' WHEN c.contract_type = 'hourly' THEN 'почасовая' WHEN c.contract_type = 'fixed' THEN 'фикс' END AS \"Оплата\",\n  CASE WHEN c.published_at IS NULL THEN NULL ELSE replace(printf('%.1f', (julianday(c.first_seen_at) - julianday(c.published_at)) * 1440), '.', ',') || ' мин' END AS \"Нашли через\",\n  'стр. ' || c.page || ', № ' || c.position AS \"Место\",\n  'https://www.upwork.com/jobs/' || c.job_id AS url\nFROM (SELECT rowid AS rid, * FROM job_card ORDER BY rowid DESC LIMIT 40) c\nORDER BY c.rid DESC\n) LIMIT 8",
-          "queryType": "table",
-          "timeColumns": [
-            "time"
-          ]
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "freelancehunt"
-          },
-          "queryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 8",
-          "rawQueryText": "SELECT time, CASE WHEN date(time, 'unixepoch', 'localtime') = date('now', 'localtime') THEN strftime('%H:%M', time, 'unixepoch', 'localtime') ELSE strftime('%d.%m', time, 'unixepoch', 'localtime') END AS \"Когда\", replace(replace(replace(\"Проект\", ' / ', '/'), '/', ' / '), '_', ' ') AS \"Что\", \"Бюджет\" AS \"Сколько\", url FROM (\nSELECT CAST(strftime('%s', substr(p.first_seen_at,1,19)) AS INTEGER) AS time, v.title AS \"Проект\",\n  CASE WHEN v.budget_cents IS NULL THEN NULL ELSE printf('%g', v.budget_cents / 100.0) || coalesce(' ' || v.currency, '') END AS \"Бюджет\", (SELECT count(DISTINCT b.bid_id) FROM bid_version b WHERE b.project_id = p.project_id) AS \"Ставок\",\n  v.employer_login AS \"Заказчик\", v.url\nFROM (SELECT * FROM project ORDER BY first_seen_at DESC LIMIT 30) p\n  LEFT JOIN project_version v ON v.version_id = p.current_version_id\nORDER BY p.first_seen_at DESC\n) LIMIT 8",
           "queryType": "table",
           "timeColumns": [
             "time"
@@ -703,27 +914,10 @@
         "showHeader": true,
         "cellHeight": "sm"
       },
-      "transformations": [
-        {
-          "id": "merge",
-          "options": {}
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "time",
-                "desc": true
-              }
-            ]
-          }
-        }
-      ],
-      "id": 4,
+      "id": 6,
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 33,
         "w": 24,
         "h": 14
       },

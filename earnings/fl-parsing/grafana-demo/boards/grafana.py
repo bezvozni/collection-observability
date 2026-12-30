@@ -154,6 +154,14 @@ TIME_PX, CLOCK_PX = 62, 41  # «20:53:46», «20:53»
 DURATION_PX = 51  # «820 ms», as wide as the header «Длится»
 
 
+def pause_note():
+    """The first panel of a paused platform's page (D-075)."""
+    return panel("text", "На паузе", "", [], None, options={"mode": "markdown", "content": PAUSE_TEXT})
+
+
+PAUSE_TEXT = "**Сбор на паузе:** его остановили намеренно, это не поломка. Ниже — то, что собрано до паузы."
+
+
 def named(name, *properties):
     return {"matcher": {"id": "byName", "options": name}, "properties": [{"id": k, "value": v} for k, v in properties]}
 
