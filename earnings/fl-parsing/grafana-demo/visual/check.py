@@ -119,7 +119,7 @@ MEASURE = """() => {
   };
 }"""
 LINK_LINES = """titles => new Set([...document.querySelectorAll('a')]
-  .filter(a => titles.includes(a.innerText.trim())).map(a => Math.round(a.getBoundingClientRect().top))).size"""
+  .filter(a => !a.closest('section') && titles.includes(a.innerText.trim())).map(a => Math.round(a.getBoundingClientRect().top))).size"""
 
 
 def plugin(folder):

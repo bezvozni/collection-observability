@@ -10,8 +10,8 @@ from boards.otel import instant, relabel, series
 
 REQUESTS = "gateway_requests_total"
 RANGE = "6h"
-SITES = [("upwork", "Upwork"), ("trends", "Google Trends"), ("freelancehunt", "Freelancehunt"),
-         ("freelancehunt-api", "Freelancehunt API"), ("fiverr", "Fiverr")]
+SITES = [("upwork", "Upwork"), ("trends", "Trends"), ("freelancehunt", "Freelancehunt"),
+         ("freelancehunt-api", "FH API"), ("fiverr", "Fiverr")]
 NETWORKS = [("opera", "Opera VPN"), ("psiphon", "Psiphon"), ("tor", "Tor"), ("proton", "Proton VPN"),
             ("hide_me", "hide.me"), ("warp", "Cloudflare WARP")]
 OUTCOMES = [("done", "успешно", "green"), ("failed", "не удалось", "red"), ("unavailable", "отказ шлюза", "orange")]
@@ -35,7 +35,7 @@ def counts(title="Шлюз: за период", public=False):
             ("сейчас в работе", "sum(gateway_requests_active)", [])]
     if not public:
         rows.append(("выходов готово", 'sum(gateway_routes{gateway_route_state="available"})', []))
-    rows.append(("останавливается", "sum(gateway_draining) > 0", [("color", {"mode": "fixed", "fixedColor": "orange"})]))
+    rows.append(("выключается", "sum(gateway_draining) > 0", [("color", {"mode": "fixed", "fixedColor": "orange"})]))
     return panel(
         "stat", title,
         "Сколько запросов сборщиков прошло через шлюз, какая доля принесла страницу и сколько запросов он делает прямо "

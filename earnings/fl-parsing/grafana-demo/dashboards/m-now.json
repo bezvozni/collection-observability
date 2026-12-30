@@ -413,7 +413,7 @@
           },
           "instant": true,
           "range": false,
-          "legendFormat": "останавливается",
+          "legendFormat": "выключается",
           "expr": "sum(gateway_draining) > 0"
         }
       ],

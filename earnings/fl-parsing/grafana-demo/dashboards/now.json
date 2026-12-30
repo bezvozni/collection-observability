@@ -1490,7 +1490,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (gateway_site) (round(increase(gateway_requests_total[$__range]))) > 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Google Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"Freelancehunt API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (gateway_site) (round(increase(gateway_requests_total[$__range]))) > 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1501,7 +1501,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(((sum by (gateway_site) (increase(gateway_requests_total{gateway_outcome=\"done\"}[$__range])) or 0 * sum by (gateway_site) (increase(gateway_requests_total[$__range]))) / sum by (gateway_site) (increase(gateway_requests_total[$__range]))) >= 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Google Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"Freelancehunt API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(((sum by (gateway_site) (increase(gateway_requests_total{gateway_outcome=\"done\"}[$__range])) or 0 * sum by (gateway_site) (increase(gateway_requests_total[$__range]))) / sum by (gateway_site) (increase(gateway_requests_total[$__range]))) >= 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1512,7 +1512,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((sum by (gateway_site) (increase(gateway_request_duration_seconds_sum[$__range])) / sum by (gateway_site) (increase(gateway_request_duration_seconds_count[$__range]))) >= 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Google Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"Freelancehunt API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((sum by (gateway_site) (increase(gateway_request_duration_seconds_sum[$__range])) / sum by (gateway_site) (increase(gateway_request_duration_seconds_count[$__range]))) >= 0, \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\")",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1718,7 +1718,7 @@
           },
           "instant": true,
           "range": false,
-          "legendFormat": "останавливается",
+          "legendFormat": "выключается",
           "expr": "sum(gateway_draining) > 0"
         }
       ],
@@ -1962,7 +1962,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (gateway_site, error_type) (round(increase(gateway_requests_total{gateway_outcome!=\"done\", error_type!=\"\"}[$__range]))) > 0), \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Google Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"Freelancehunt API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1: $2\", \"error_type\", \"([^:]+):([^ ].*)\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (gateway_site, error_type) (round(increase(gateway_requests_total{gateway_outcome!=\"done\", error_type!=\"\"}[$__range]))) > 0), \"gateway_site\", \"Upwork\", \"gateway_site\", \"upwork\"), \"gateway_site\", \"Trends\", \"gateway_site\", \"trends\"), \"gateway_site\", \"Freelancehunt\", \"gateway_site\", \"freelancehunt\"), \"gateway_site\", \"FH API\", \"gateway_site\", \"freelancehunt-api\"), \"gateway_site\", \"Fiverr\", \"gateway_site\", \"fiverr\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1 $2\", \"error_type\", \"([^_]+)_(.+)\"), \"error_type\", \"$1: $2\", \"error_type\", \"([^:]+):([^ ].*)\")",
           "instant": true,
           "range": false,
           "format": "table"
