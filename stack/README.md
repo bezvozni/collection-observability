@@ -37,8 +37,21 @@ Grafana :8890 (Windows) ◄── 127.0.0.1:3100, 127.0.0.1:9090, 127.0.0.1:3200
                                                           └─ строка о посещении ──► Alloy ──► Loki ──► «Гости»
 ```
 
-- Первый вход: `docker compose -f stack/compose.yaml logs funnel` печатает ссылку на login.tailscale.com; её открывает
-  владелец. В его сети должны быть включены HTTPS и Funnel. Вход хранит том `telemetry_funnel`.
+- Адрес: https://monitors.tail2988b6.ts.net (с 30.12.2026).
+- Вход в Tailscale (первый раз, если вход слетел или том удалён). Сам `funnel` ждёт входа 60 секунд и перезапускается с
+  новой ссылкой, открыть её не успеть. Поэтому вход идёт через временный контейнер на том же томе:
+
+  ```powershell
+  docker compose -f stack/compose.yaml stop funnel
+  docker run -d --name funnel-login --network collection-observability_default -v telemetry_funnel:/var/lib/tailscale `
+    --entrypoint tailscaled <образ funnel из compose.yaml> --tun=userspace-networking --statedir=/var/lib/tailscale
+  docker exec -d funnel-login tailscale up --hostname=monitors --accept-dns=false
+  docker exec funnel-login tailscale status --json   # AuthURL: ссылка, её открывает владелец
+  docker rm -f funnel-login                          # после входа
+  docker compose -f stack/compose.yaml start funnel
+  ```
+
+  В сети Tailscale должны быть разрешены HTTPS и Funnel.
 - Проверка: `python -X utf8 -B earnings/fl-parsing/grafana-demo/visual/door.py http://127.0.0.1:8891`, затем то же с
   адресом в интернете. Она же проходит в CI.
 - Выключить: `docker compose -f stack/compose.yaml stop funnel`; включить снова — `start funnel`.
